@@ -1,0 +1,3 @@
+package com.cobbleserverutils.platform.client.item.v1;
+import java.util.List;import net.minecraft.network.chat.Component;import net.minecraft.world.item.*;import com.cobbleserverutils.platform.event.Event;
+public interface ItemTooltipCallback{Event<ItemTooltipCallback> EVENT=new Event<>(ItemTooltipCallback.class);void getTooltip(ItemStack stack,Item.TooltipContext context,TooltipFlag flags,List<Component> lines);}

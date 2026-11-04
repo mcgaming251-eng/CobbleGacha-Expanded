@@ -1,0 +1,2 @@
+Silhouette outlines derived from Pokemon Dream World vector artwork distributed by PokeAPI/sprites. Pokemon characters and artwork belong to their respective rights holders.
+Source: https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/dream-world

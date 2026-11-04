@@ -1,0 +1,7 @@
+CobbleGacha Expanded Alpha 3.7.9
+
+UI spacing cleanup on top of Alpha 3.7.8:
+- Arceus's Wishes moved from pt()+184 to pt()+174 so the text no longer touches/overlaps the top of the Pokeball.
+- The active 50/50 guarantee indicator no longer sits behind VIEW POKEMON + RATES.
+- Guarantee indicator is now a compact GUARANTEED badge placed to the left of that button on the same row.
+- Existing 3.7.7 regional-form/aspect logic and 3.7.8 editor preview-overlap fix are unchanged.

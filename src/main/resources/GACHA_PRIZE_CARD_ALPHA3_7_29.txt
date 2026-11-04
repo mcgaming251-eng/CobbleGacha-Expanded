@@ -1,0 +1,14 @@
+CobbleGacha Expanded Alpha 3.7.29
+
+Pokemon card renderer correction:
+- 3.7.28 proved the temporary PokemonEntity path works, but its scale calculation
+  was wildly too large for Cobblemon model geometry.
+- Cobblemon models can be much larger than their collision box, so values up to 82
+  could leave only a tiny tail/wing fragment inside the preview (as seen with Zygarde).
+- Entity preview scale is now conservatively capped at 24.
+- The full rotation is slowed to ~12 seconds.
+- An explicit GUI camera orientation is now supplied, matching vanilla inventory
+  entity rendering more closely instead of inheriting the world camera.
+- Preview clipping remains enabled so models cannot draw over neighbouring cards.
+- Redstone/item aliases from 3.7.28 remain intact.
+- Pull logic, IVs, rates, rewards and card layout are unchanged.

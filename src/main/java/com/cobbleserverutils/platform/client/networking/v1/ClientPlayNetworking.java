@@ -1,0 +1,5 @@
+package com.cobbleserverutils.platform.client.networking.v1;
+import java.util.function.*;import net.minecraft.client.Minecraft;import net.minecraft.network.protocol.common.custom.CustomPacketPayload;import net.neoforged.neoforge.network.PacketDistributor;import com.cobbleserverutils.platform.networking.v1.PayloadTypeRegistry;
+public final class ClientPlayNetworking{public record Context(){public Minecraft client(){return Minecraft.getInstance();}public net.minecraft.client.player.LocalPlayer player(){return client().player;}}
+public static <T extends CustomPacketPayload> void registerGlobalReceiver(CustomPacketPayload.Type<T> type,BiConsumer<T,Context> handler){PayloadTypeRegistry.receiver(type,true,(p,c)->handler.accept(p,new Context()));}public static boolean canSend(CustomPacketPayload.Type<?> type){var connection=Minecraft.getInstance().getConnection();return connection!=null&&connection.hasChannel(type.id());}
+public static void send(CustomPacketPayload payload){PacketDistributor.sendToServer(payload);}}

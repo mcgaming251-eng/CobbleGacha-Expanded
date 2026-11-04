@@ -1,0 +1,12 @@
+CobbleGacha Expanded Alpha 3.7.10
+
+Animated Arceus Wish item icon:
+- Replaces the old 16x16 yellow wish/star icon with the selected cosmic Pokemon-themed orb.
+- 16-frame animated 64x64 texture.
+- Soft breathing aura and central star pulse.
+- Cyan, magenta, and gold sparkles orbit the icon.
+- Additional staggered star twinkles.
+- Minecraft texture interpolation enabled for smoother motion.
+- Uses the existing desejo_de_arceus item model, so the new icon appears wherever the wish item is rendered.
+- No gameplay, gacha logic, banner logic, or compiled class behavior changed.
+- All Alpha 3.7.7 regional-form fixes, Alpha 3.7.8 preview fix, and Alpha 3.7.9 UI spacing fixes remain intact.

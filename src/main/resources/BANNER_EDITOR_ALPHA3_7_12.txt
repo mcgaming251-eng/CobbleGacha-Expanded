@@ -1,0 +1,8 @@
+CobbleGacha Expanded Alpha 3.7.12
+
+Wish item visual upgrade:
+- Re-aligned the central pulse/glow to better match the icon artwork's actual star center.
+- Added a real 3D item model for Arceus's Wish.
+- Model style: thin cosmic medallion / token with visible thickness and luminous side rim.
+- Keeps the animated front texture from 3.7.11.
+- No gameplay logic or compiled .class behavior changed.

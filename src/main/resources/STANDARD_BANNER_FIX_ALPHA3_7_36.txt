@@ -1,0 +1,22 @@
+CobbleGacha Expanded Alpha 3.7.36
+
+Hotfix for 3.7.35 startup failure under NeoForge + Sinytra Connector.
+
+Cause:
+- 3.7.35 changed conditional jumps inside BannerEditorHooks and BannerEditorServerNet.
+- The rewritten bytecode retained incompatible stack/max metadata.
+- Sinytra Connector rejected BannerEditorHooks during transformation before the server could start.
+
+Fix:
+- Rebuilt the two delete-guard patches without changing control-flow targets.
+- The original permanent boolean is safely replaced with false while preserving the same stack shape.
+- ASM BasicVerifier passes both patched classes.
+
+3.7.35 behavior retained:
+- Standard/permanent banners can be deleted from the editor.
+- Standard is not silently re-created after deletion.
+- visibleBanners no longer manufactures Standard when no banner is active.
+- customPools=true no longer silently falls back to legacy/global rewards when a custom pool is empty.
+- Legacy customPools=false behavior remains for backwards compatibility.
+
+No rates, pity, 50/50, IV generation, artwork, or gacha animation changes.

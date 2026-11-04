@@ -1,0 +1,6 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.7.6
+- Fixes the live Pokemon viewer in Pokemon Settings
+- Corrects the preview renderer to use BannerEditorHooks' working reflected drawItem Method field
+- Restores large scaled Pokemon preview rendering
+- Falls back to a small centered icon only if matrix scaling is unavailable
+- Leaves the stable 3.7.5 settings controls/layout unchanged

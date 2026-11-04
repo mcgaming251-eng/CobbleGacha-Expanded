@@ -1,0 +1,12 @@
+.gradle/
+.gradle-user-home/
+.port-cache/
+build/
+runs/
+run/
+delivery/
+run-client/
+vendor/
+.idea/
+*.iml
+.DS_Store

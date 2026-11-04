@@ -1,0 +1,13 @@
+CobbleGacha Expanded Alpha 3.7.24
+
+Second prize-card crash fix:
+- 3.7.23 corrected Component from class -> interface.
+- The remaining crash was a different mismatch: Component.literal(String) returns
+  MutableComponent, not Component.
+- Correct intermediary descriptor:
+  class_2561.method_43470(String) -> class_5250
+- Correct Mojmap descriptor after Sinytra remapping:
+  Component.literal(String) -> MutableComponent
+- MultiPrizeCardHooks and PrizeCardHooks were recompiled with that exact descriptor.
+- GachaScreen, GachaLogic, pull probabilities, IV generation, and animation logic
+  are unchanged from 3.7.23.

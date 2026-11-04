@@ -1,0 +1,309 @@
+package com.cobbleserverutils.economy;
+
+import net.minecraft.*;
+import com.cobbleserverutils.platform.client.networking.v1.ClientPlayNetworking;
+import java.util.*;
+import static com.cobbleserverutils.economy.ShopModel67.*;
+
+public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen {
+    public static void refreshWishMode(){if(net.minecraft.client.Minecraft.getInstance().screen instanceof ShopScreen67 s)ShopClient67.open(s.state.mode.equals("EDIT"));}
+    java.util.function.Consumer<Offer> questRewardSave;
+    State state;final net.minecraft.client.gui.screens.Screen previous;String exchange="WISHLIGHT";WishKind27 conversionKind=WishKind27.GACHA;int page,conversionAmount=1;Offer editing,details;
+    int w=900;final int h=600;double scale,ox,oy;boolean waiting,settings,autoManagement,confirmReset,draggingDaySlider,confirmPrismReset;AutoShopSettings autoDraft;PotentialPrismSettings prismDraft;long revealStart,stateReceivedNanos=System.nanoTime();
+    private boolean wideShop(){return com.cobbleserverutils.client.UiStyle36.modern()&&state.mode.equals("SHOP")&&questRewardSave==null;}
+    private int offerWidth(){return wideShop()?ShopLayout37.offerWidth(w):280;}
+    private int offerX(int index){return wideShop()?ShopLayout37.offerX(w,index):24+(index%3)*288;}
+    final Map<String,net.minecraft.client.gui.components.EditBox> fields=new LinkedHashMap<>();final ShopPreview69 previews=new ShopPreview69();String choosing;List<String> choices=List.of();
+    ShopScreen67(State state,net.minecraft.client.gui.screens.Screen previous){super(net.minecraft.network.chat.Component.literal("Wish Exchange"));this.state=state;this.previous=previous;this.autoDraft=copyAuto(state.autoShop);this.prismDraft=copyPrism(state.prismSettings);this.stateReceivedNanos=System.nanoTime();}
+    public static void editQuestReward(Offer reward,java.util.function.Consumer<Offer> save){
+        State state=new State();state.mode="EDIT";state.admin=true;
+        ShopScreen67 screen=new ShopScreen67(state,net.minecraft.client.Minecraft.getInstance().screen);
+        screen.questRewardSave=save;screen.editing=reward==null?new Offer():Economy67.JSON.fromJson(Economy67.JSON.toJson(reward),Offer.class);
+        screen.editing.id="quest_reward";screen.editing.price=1;
+        net.minecraft.client.Minecraft.getInstance().setScreen(screen);
+    }
+    private void buildQuestReward(){
+        input("Reward name",editing.name,40,148,512);
+        action(40,201,512,26,"SELECT "+editing.kind+"...",()->{if(capture())ShopPicker68.open(this);});
+        input("Quantity",String.valueOf(editing.quantity),40,263,245);
+        if(editing.kind.equals("POKEMON"))input("Pokemon level",String.valueOf(editing.level),300,263,252);
+        action(40,324,512,28,"REWARD: "+editing.kind+" / CHANGE",()->{if(capture()){editing.kind=editing.kind.equals("ITEM")?"POKEMON":"ITEM";editing.value=editing.kind.equals("ITEM")?"minecraft:diamond":"cobblemon:eevee";editing.name="";editing.quantity=1;init();}});
+        if(editing.kind.equals("POKEMON")){
+            action(40,383,245,28,editing.shiny?"APPEARANCE: SHINY":"APPEARANCE: NORMAL",()->{if(capture()){editing.shiny=!editing.shiny;init();}});
+            action(300,383,252,28,"POKEMON EDITOR",()->{if(capture()){settings=true;init();}});
+        }
+        action(40,530,240,28,"USE THIS QUEST REWARD",()->{if(capture())try{ShopModel67.validate(editing);questRewardSave.accept(Economy67.JSON.fromJson(Economy67.JSON.toJson(editing),Offer.class));minecraft.setScreen(previous);}catch(Exception ex){state.message=ex.getMessage();}});
+        action(302,530,130,28,"CANCEL",()->minecraft.setScreen(previous));
+    }
+    void update(State next){state=next;stateReceivedNanos=System.nanoTime();waiting=false;previews.clear();if(autoManagement){autoDraft=copyAuto(next.autoShop);confirmReset=false;}if(next.mode.equals("PRISM_ADMIN")){prismDraft=copyPrism(next.prismSettings);confirmPrismReset=false;}if(editing!=null&&next.message.equals("Offer saved")){String id=editing.id;next.offers.stream().filter(o->o.id.equals(id)).findFirst().ifPresent(o->editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class));}if(next.purchase!=null){editing=null;details=null;settings=false;autoManagement=false;revealStart=System.nanoTime();}init();}
+    private void send(String action,String id,Offer offer){if(waiting)return;Request r=new Request();r.action=action;r.id=id;r.offer=offer;r.nonce=state.nonce;waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
+    private void sendAuto(String action){if(waiting)return;Request r=new Request();r.action=action;r.nonce=state.nonce;r.autoShop=copyAuto(autoDraft);waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
+    private void sendPrism(String action){if(waiting)return;Request r=new Request();r.action=action;r.nonce=state.nonce;r.prismSettings=copyPrism(prismDraft);waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
+    private static AutoShopSettings copyAuto(AutoShopSettings in){AutoShopSettings a=new AutoShopSettings();if(in==null)return a;a.bannerPokemonEnabled=in.bannerPokemonEnabled;a.bannerPokemonMaxIvs=in.bannerPokemonMaxIvs;a.bannerPokemonShiny=in.bannerPokemonShiny;a.bannerPokemonPrice=Math.max(1,Math.min(1_000_000,in.bannerPokemonPrice));a.weeklyResetDay=Math.max(1,Math.min(7,in.weeklyResetDay));return a;}
+    private static PotentialPrismSettings copyPrism(PotentialPrismSettings in){return PotentialPrismRules25.copySettings(in);}
+    public void renderBackground(net.minecraft.client.gui.GuiGraphics g,int mouseX,int mouseY,float delta){}
+    public boolean isPauseScreen(){return false;}
+    public void onClose(){if(state.purchase!=null){state.purchase=null;init();return;}if(choosing!=null){choosing=null;init();return;}if(settings){if(captureSettings()){settings=false;init();}return;}if(autoManagement){autoManagement=false;confirmReset=false;autoDraft=copyAuto(state.autoShop);init();return;}if(details!=null){details=null;init();return;}if(questRewardSave!=null){minecraft.setScreen(previous);return;}if(editing!=null){editing=null;init();return;}minecraft.setScreen(previous);if(previous instanceof com.cobbleserverutils.GachaScreen)ClientPlayNetworking.send(new com.cobbleserverutils.OpenGachaC2S());}
+    protected void init(){
+        clearWidgets();fields.clear();w=900;scale=Math.min(width/900d,height/600d);if(wideShop()){scale=height/600d;w=ShopLayout37.canvasWidth(width,height);}ox=(width-w*scale)/2;oy=(height-h*scale)/2;
+        if(state.purchase!=null){action(350,548,200,26,"CONTINUE",()->{state.purchase=null;init();});return;}
+        action(w-78,16,58,22,"CLOSE",this::onClose);
+        if(state.mode.equals("PRISM_ADMIN")){buildPotentialPrismManagement();return;}
+        if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=24+(i%3)*286,y=120+(i/3)*170;String label="UPGRADE "+cfg.statsPerUse+" IV"+(cfg.statsPerUse==1?"":"S")+" TO "+cfg.targetIv;Action a=action(x+10,y+119,260,26,label,()->send("IV",p.uuid,null));a.active=cfg.enabled&&state.prismUsesRemaining!=0&&!eligible(p.ivs,cfg.targetIv).isEmpty();}return;}
+        if(settings){buildSettings();return;}
+        if(autoManagement){buildAutoManagement();return;}
+        if(details!=null){boolean available=offerAvailable(details);String buyLabel=!available?(details.rotatingLimited?"EXPIRED":"WEEKLY LIMIT REACHED"):"BUY / "+details.price+" "+currencyShort(details.currency);action(270,544,260,28,buyLabel,()->send("BUY",details.id,null)).active=available&&balance(details)>=details.price;action(548,544,100,28,"BACK",()->{details=null;init();});return;}
+        if(questRewardSave!=null){buildQuestReward();return;}
+        int tabW=wideShop()?ShopLayout37.tabWidth(w):185,tabGap=10;
+        action(24,76,tabW,26,"WISHLIGHT EXCHANGE",()->{exchange="WISHLIGHT";page=0;editing=null;init();});
+        action(24+tabW+tabGap,76,tabW,26,"WISHPRISM EXCHANGE",()->{exchange="WISHPRISM";page=0;editing=null;init();});
+        if(state.mode.equals("EDIT")){
+            action(505,76,205,26,"AUTO SHOP MANAGEMENT",()->{autoManagement=true;confirmReset=false;autoDraft=copyAuto(state.autoShop);init();});
+            action(726,76,150,26,"+ NEW OFFER",()->{editing=new Offer();editing.currency=exchange;init();});
+        }
+        if(editing!=null){buildForm();return;}
+        if(!state.mode.equals("EDIT")){
+            action(wideShop()?24+2*(tabW+tabGap):414,76,tabW,26,"WISHSTONE CONVERTER",()->{exchange="CONVERT";page=0;init();});
+            if(exchange.equals("CONVERT")){buildConversion();return;}
+        }
+        List<Offer> list=list();int pages=Math.max(1,(list.size()+5)/6);page=Math.max(0,Math.min(page,pages-1));
+        for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=118+(i/3)*214;
+            action(x+10,y+178,offerWidth()-22,24,state.mode.equals("EDIT")?"EDIT OFFER":"VIEW / "+o.price+" "+currencyShort(o.currency),()->{if(state.mode.equals("EDIT")){editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class);}else details=o;init();});
+        }
+        action(24,566,42,22,"<",()->{page--;init();}).active=page>0;
+        action(w-66,566,42,22,">",()->{page++;init();}).active=page+1<pages;
+    }
+    private void buildPotentialPrismManagement(){
+        action(84,94,350,28,prismDraft.enabled?"PRISM USE: ENABLED":"PRISM USE: DISABLED",()->{if(capturePrism()){prismDraft.enabled=!prismDraft.enabled;confirmPrismReset=false;init();}});
+        action(466,94,350,28,"STAT CHOICE: "+(prismDraft.statSelection.equals("LOWEST")?"LOWEST IV FIRST":"RANDOM"),()->{if(capturePrism()){prismDraft.statSelection=prismDraft.statSelection.equals("LOWEST")?"RANDOM":"LOWEST";confirmPrismReset=false;init();}});
+        input("Target IV",String.valueOf(prismDraft.targetIv),84,158,210);
+        input("Stats upgraded per use",String.valueOf(prismDraft.statsPerUse),315,158,210);
+        input("Prisms consumed per use",String.valueOf(prismDraft.prismsPerUse),546,158,270);
+        action(84,236,350,28,"USE LIMIT: "+prismDraft.useLimitPeriod,()->{if(capturePrism()){prismDraft.useLimitPeriod=switch(prismDraft.useLimitPeriod){case "NONE"->"WEEKLY";case "WEEKLY"->"MONTHLY";default->"NONE";};if(prismDraft.useLimitPeriod.equals("NONE"))prismDraft.useLimit=0;else if(prismDraft.useLimit<1)prismDraft.useLimit=1;confirmPrismReset=false;init();}});
+        input("Uses per player per period",String.valueOf(prismDraft.useLimit),466,236,350);
+        action(84,324,350,28,prismDraft.wishlightShopEnabled?"WISHLIGHT SHOP: ENABLED":"WISHLIGHT SHOP: DISABLED",()->{if(capturePrism()){prismDraft.wishlightShopEnabled=!prismDraft.wishlightShopEnabled;init();}});
+        input("Wishlight price",String.valueOf(prismDraft.wishlightPrice),466,324,165);
+        input("Wishlight weekly stock",String.valueOf(prismDraft.wishlightWeeklyStock),651,324,165);
+        action(84,386,350,28,prismDraft.wishprismShopEnabled?"WISHPRISM SHOP: ENABLED":"WISHPRISM SHOP: DISABLED",()->{if(capturePrism()){prismDraft.wishprismShopEnabled=!prismDraft.wishprismShopEnabled;init();}});
+        input("Wishprism price",String.valueOf(prismDraft.wishprismPrice),466,386,165);
+        input("Wishprism weekly stock",String.valueOf(prismDraft.wishprismWeeklyStock),651,386,165);
+        action(84,478,350,28,confirmPrismReset?"CONFIRM RESET USE COUNTS":"RESET EVERYONE'S USE COUNTS",()->{if(confirmPrismReset){if(capturePrism())sendPrism("PRISM_RESET_USES");}else{confirmPrismReset=true;init();}});
+        action(466,520,210,30,"SAVE PRISM SETTINGS",()->{if(capturePrism())sendPrism("PRISM_SAVE");});
+        action(696,520,120,30,"BACK",this::onClose);
+    }
+    private boolean capturePrism(){try{
+        prismDraft.targetIv=Integer.parseInt(text("Target IV"));
+        prismDraft.statsPerUse=Integer.parseInt(text("Stats upgraded per use"));
+        prismDraft.prismsPerUse=Integer.parseInt(text("Prisms consumed per use"));
+        prismDraft.useLimit=Integer.parseInt(text("Uses per player per period"));
+        prismDraft.wishlightPrice=Integer.parseInt(text("Wishlight price"));
+        prismDraft.wishlightWeeklyStock=Integer.parseInt(text("Wishlight weekly stock"));
+        prismDraft.wishprismPrice=Integer.parseInt(text("Wishprism price"));
+        prismDraft.wishprismWeeklyStock=Integer.parseInt(text("Wishprism weekly stock"));
+        PotentialPrismRules25.validate(prismDraft);return true;
+    }catch(Exception e){state.message=e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():"Potential Prism settings must use whole numbers in the allowed ranges.";return false;}}
+    private long conversionBank(){return state.wishBanks.getOrDefault(conversionKind.name(),conversionKind==WishKind27.GACHA?state.bankedWishes:0L);}
+    private long conversionLimit(){return Math.max(0,Math.min(10000,Math.min(state.wishstone/Wishstone17.RATE,Wishstone17.LIMIT-conversionBank())));}
+    private void buildConversion(){
+        if(state.regularWishOnly)conversionKind=WishKind27.GACHA;
+        action(230,185,440,24,conversionKind.label,()->{conversionKind=WishKind27.values()[(conversionKind.ordinal()+1)%4];conversionAmount=1;init();}).active=!state.regularWishOnly;
+        long max=conversionLimit();conversionAmount=(int)Math.max(1,Math.min(conversionAmount,max));
+        action(256,414,54,25,"-10",()->{conversionAmount=Math.max(1,conversionAmount-10);init();}).active=conversionAmount>1;
+        action(320,414,54,25,"-",()->{conversionAmount--;init();}).active=conversionAmount>1;
+        action(384,414,54,25,"+",()->{conversionAmount++;init();}).active=conversionAmount<max;
+        action(448,414,54,25,"+10",()->{conversionAmount=(int)Math.min(max,conversionAmount+10);init();}).active=conversionAmount<max;
+        action(512,414,132,25,"MAX: "+max,()->{conversionAmount=(int)max;init();}).active=max>0;
+        action(285,491,330,27,"CONVERT / "+((long)conversionAmount*160)+" WISHSTONE",()->{
+            if(waiting)return;Request request=new Request();request.action="CONVERT";request.wishType=conversionKind.name();request.amount=conversionAmount;request.nonce=state.nonce;waiting=true;
+            ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(request)));
+        }).active=max>=conversionAmount;
+    }
+    private long balance(Offer o){return o.currency.equals("WISHLIGHT")?state.wishlight:state.wishprism;}
+    private List<Offer> list(){return state.offers.stream().filter(o->o.currency.equals(exchange)).toList();}
+    private String currencyShort(String c){return c.equals("WISHLIGHT")?"Wishlight":"Wishprism";}
+    private long serverNow(){return state.serverEpochMs<=0?System.currentTimeMillis():state.serverEpochMs+Math.max(0,(System.nanoTime()-stateReceivedNanos)/1_000_000L);}
+    private long timeLeft(long end){return Math.max(0,end-serverNow());}
+    private boolean offerAvailable(Offer o){if(o==null)return false;if(o.weeklyLimit>0&&o.remaining<=0)return false;return !o.rotatingLimited||timeLeft(o.endsAtEpochMs)>0;}
+    private String duration(long ms){long s=Math.max(0,ms/1000),d=s/86400;s%=86400;long h=s/3600;s%=3600;long m=s/60,sec=s%60;return d>0?d+"d "+String.format(java.util.Locale.ROOT,"%02d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d:%02d",h,m,sec);}
+    private String status(Offer o){
+        if(o.rotatingLimited)return timeLeft(o.endsAtEpochMs)<=0?"LIMITED \u2022 EXPIRED":"ENDS IN "+duration(timeLeft(o.endsAtEpochMs));
+        if(o.weeklyLimit>0)return "WEEKLY \u2022 "+Math.max(0,o.remaining)+" / "+o.weeklyLimit+" LEFT";
+        if(o.builtin)return "NO LIMIT";
+        return "";
+    }
+    private void buildForm(){
+        input("Offer ID",editing.id,40,148,242);input("Display name",editing.name,302,148,250);
+        action(40,201,512,26,"SELECT "+editing.kind+"...",()->{if(capture())ShopPicker68.open(this);});
+        input("Price",String.valueOf(editing.price),40,263,155);input("Quantity",String.valueOf(editing.quantity),215,263,155);if(editing.kind.equals("POKEMON"))input("Pokemon level",String.valueOf(editing.level),390,263,162);
+        action(40,324,245,28,"REWARD: "+editing.kind,()->{if(capture()){editing.kind=editing.kind.equals("ITEM")?"POKEMON":"ITEM";editing.value=editing.kind.equals("ITEM")?"minecraft:diamond":"cobblemon:eevee";editing.quantity=1;init();}});
+        action(300,324,252,28,"PAY WITH: "+editing.currency,()->{if(capture()){editing.currency=editing.currency.equals("WISHLIGHT")?"WISHPRISM":"WISHLIGHT";init();}});
+        if(editing.kind.equals("POKEMON")){
+            action(40,383,245,28,editing.shiny?"APPEARANCE: SHINY":"APPEARANCE: NORMAL",()->{if(capture()){editing.shiny=!editing.shiny;init();}});
+            action(300,383,252,28,"POKEMON EDITOR",()->{if(capture()){settings=true;init();}});
+        }
+        action(40,530,145,28,"SAVE OFFER",()->{if(capture())send("SAVE",editing.id,editing);});
+        action(200,530,110,28,"DELETE",()->{send("DELETE",editing.id,null);editing=null;});
+        action(326,530,110,28,"BACK",()->{editing=null;init();});
+    }
+    private void buildAutoManagement(){
+        action(140,150,620,28,autoDraft.bannerPokemonEnabled?"AUTO BANNER POKEMON: ENABLED":"AUTO BANNER POKEMON: DISABLED",()->{autoDraft.bannerPokemonEnabled=!autoDraft.bannerPokemonEnabled;confirmReset=false;init();});
+        action(140,198,620,28,autoDraft.bannerPokemonMaxIvs?"BANNER POKEMON IVS: MAX (31)":"BANNER POKEMON IVS: RANDOM",()->{autoDraft.bannerPokemonMaxIvs=!autoDraft.bannerPokemonMaxIvs;confirmReset=false;init();});
+        action(140,246,620,28,autoDraft.bannerPokemonShiny?"BANNER POKEMON: ALWAYS SHINY":"BANNER POKEMON: NORMAL SHINY RULE",()->{autoDraft.bannerPokemonShiny=!autoDraft.bannerPokemonShiny;confirmReset=false;init();});
+        input("Banner Pokemon Wishprism price",String.valueOf(autoDraft.bannerPokemonPrice),140,320,405);
+        action(565,320,195,23,"APPLY POKEMON PRICE",()->{if(captureAutoPrice()){confirmReset=false;init();}});
+        action(140,462,360,28,confirmReset?"CONFIRM RESET FOR EVERYONE":"RESET EVERYONE'S BUY LIMITS",()->{if(confirmReset){if(captureAutoPrice())sendAuto("RESET_LIMITS");}else{confirmReset=true;init();}});
+        action(500,534,150,30,"SAVE SETTINGS",()->{if(captureAutoPrice())sendAuto("AUTO_SAVE");});
+        action(666,534,114,30,"BACK",()->{autoManagement=false;confirmReset=false;autoDraft=copyAuto(state.autoShop);init();});
+    }
+    private boolean captureAutoPrice(){try{String v=text("Banner Pokemon Wishprism price");int price=Integer.parseInt(v);if(price<1||price>1_000_000)throw new IllegalArgumentException();autoDraft.bannerPokemonPrice=price;return true;}catch(Exception e){state.message="Banner Pokemon price must be a whole number from 1 to 1,000,000 Wishprism.";return false;}}
+    private static String dayName(int day){return switch(day){case 1->"MONDAY";case 2->"TUESDAY";case 3->"WEDNESDAY";case 4->"THURSDAY";case 5->"FRIDAY";case 6->"SATURDAY";default->"SUNDAY";};}
+    private void setSliderDay(double localX){double x0=166,x1=734;int d=1+(int)Math.round(Math.max(0,Math.min(1,(localX-x0)/(x1-x0)))*6);autoDraft.weeklyResetDay=Math.max(1,Math.min(7,d));confirmReset=false;}
+
+    private void choose(String kind){if(!captureSettings())return;try{
+        List<String> values=new ArrayList<>();values.add("");
+        var species=com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByIdentifier(net.minecraft.resources.ResourceLocation.parse(editing.value));if(species==null)species=com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByName(editing.value.substring(editing.value.indexOf(':')+1));if(species!=null)for(var f:species.getForms())values.add(f.getName());
+        choosing=kind;choices=values.stream().distinct().toList();init();
+    }catch(Exception e){state.message="Choose a valid Pokemon first.";}}
+    private void buildSettings(){
+        if(choosing!=null){for(int i=0;i<choices.size();i++){String value=choices.get(i);action(40+(i%3)*276,130+(i/3)*34,260,26,value.isBlank()?"DEFAULT / RANDOMISED":value,()->{switch(choosing){case "Form"->editing.form=value;case "Nature"->editing.nature=value;case "Ability"->editing.ability=value;}choosing=null;previews.clear();init();});}action(700,540,160,28,"BACK",()->{choosing=null;init();});return;}
+
+        action(330,94,532,28,"DELIVERY: "+(editing.statMode.equals("EXACT")?"EXACT POKEMON":"RANDOMISED STATS"),()->{if(captureSettings()){editing.statMode=editing.statMode.equals("EXACT")?"RANDOM":"EXACT";if(editing.statMode.equals("EXACT")){for(int i=0;i<6;i++)if(editing.ivs[i]<0)editing.ivs[i]=16;if(editing.nature.isBlank())editing.nature="hardy";}init();}});
+        input("Form (blank = default)",editing.form,330,155,177);
+        action(514,155,71,23,"SELECT",()->choose("Form"));
+        selector(605,155,"NATURE",editing.nature,"NATURE");selector(330,208,"ABILITY",editing.ability,"ABILITY");selector(605,208,"HELD ITEM",editing.heldItem,"ITEM");
+        action(330,253,255,26,"GENDER: "+(editing.gender.isBlank()?"RANDOMISED":editing.gender),()->{if(captureSettings()){String[] choices={"","MALE","FEMALE","GENDERLESS"};editing.gender=choices[(Arrays.asList(choices).indexOf(editing.gender)+1)%choices.length];init();}});
+        action(605,253,257,26,editing.shiny?"APPEARANCE: SHINY":"APPEARANCE: NORMAL",()->{if(captureSettings()){editing.shiny=!editing.shiny;init();}});
+        for(int i=0;i<6;i++){final int idx=i;int x=330+(i%2)*275,y=318+(i/2)*60;input(ShopPokemon69.LABELS[i]+" IV",editing.ivs[i]<0?"Randomised":String.valueOf(editing.ivs[i]),x,y,155);action(x+165,y,92,22,editing.ivs[i]<0?"RND ON":"RND OFF",()->{if(captureSettings()){editing.ivs[idx]=editing.ivs[idx]<0?16:-1;if(editing.ivs[idx]<0)editing.statMode="RANDOM";init();}});}
+        action(40,540,130,28,"RESET SETTINGS",()->{editing.form="";editing.nature="";editing.ability="";editing.gender="";editing.heldItem="";editing.statMode="RANDOM";Arrays.fill(editing.ivs,-1);init();});
+        action(712,540,150,28,"DONE",()->{if(captureSettings()){settings=false;init();}});
+    }
+    private void selector(int x,int y,String label,String selected,String kind){
+        action(x,y,174,23,font.plainSubstrByWidth(value(selected,kind.equals("ITEM")?"NONE":"RANDOM / DEFAULT"),158),()->{if(captureSettings())ShopSettingsPicker70.open(this,kind);});
+        action(x+180,y,77,23,"SELECT",()->{if(captureSettings())ShopSettingsPicker70.open(this,kind);});
+    }
+    private boolean captureSettings(){try{
+        editing.form=text("Form (blank = default)");editing.previewStats=null;
+        int[] next=new int[6];for(int i=0;i<6;i++){String v=text(ShopPokemon69.LABELS[i]+" IV");next[i]=v.equalsIgnoreCase("Randomised")?-1:Integer.parseInt(v);if(next[i]<-1||next[i]>31)throw new IllegalArgumentException();}
+        editing.ivs=next;if(editing.statMode.equals("EXACT"))for(int i=0;i<6;i++)if(editing.ivs[i]<0)editing.ivs[i]=16;
+        previews.clear();return true;
+    }catch(Exception e){state.message="IVs must be 0-31 or Randomised.";return false;}}
+    private String text(String key){return fields.get(key).getValue().trim();}
+    private boolean capture(){try{if(questRewardSave!=null){editing.id="quest_reward";editing.price=1;editing.name=text("Reward name");editing.quantity=Integer.parseInt(text("Quantity"));if(editing.kind.equals("POKEMON"))editing.level=Integer.parseInt(text("Pokemon level"));previews.clear();return true;}editing.id=text("Offer ID");editing.name=text("Display name");editing.price=Integer.parseInt(text("Price"));editing.quantity=Integer.parseInt(text("Quantity"));if(editing.kind.equals("POKEMON"))editing.level=Integer.parseInt(text("Pokemon level"));previews.clear();return true;}catch(Exception e){state.message=questRewardSave!=null?"Quantity and level must be whole numbers.":"Price, quantity and level must be whole numbers.";return false;}}
+    private void input(String label,String value,int x,int y,int width){net.minecraft.client.gui.components.EditBox f=new net.minecraft.client.gui.components.EditBox(font,x,y,width,23,net.minecraft.network.chat.Component.literal(label));f.setMaxLength(120);f.setValue(value);fields.put(label,f);addRenderableWidget(f);}
+    private Action action(int x,int y,int width,int height,String label,Runnable run){return addRenderableWidget(new Action(x,y,width,height,label,run));}
+    private final class Action extends net.minecraft.client.gui.components.Button {
+        final int x,y,w,h;final String label;float hover;
+        Action(int x,int y,int w,int h,String label,Runnable run){super(x,y,w,h,net.minecraft.network.chat.Component.literal(label),b->{if(!waiting)run.run();},DEFAULT_NARRATION);this.x=x;this.y=y;this.w=w;this.h=h;this.label=label;}
+        public void renderWidget(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){hover+=(mx>=x&&mx<x+w&&my>=y&&my<y+h?1-hover:-hover)*.25f;int accent=label.contains("WISHPRISM")?0xffbb9ae2:label.contains("RANDOM")||label.contains("RND ON")?0xff75cfb3:label.contains("EXACT")?0xffe3c983:0xff8399bb;
+            com.cobbleserverutils.client.EditorSkin43.widget(g,x,y,w,h,label,accent,active,hover>.1);}
+    }
+    public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
+        g.fillGradient(0,0,width,height,0xff0b1327,0xff243951);var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
+        try{
+            double themeTime=System.nanoTime()*1e-9;boolean premium=exchange.equals("WISHPRISM");
+            ShopTheme72.background(g,premium,themeTime,w);
+            title(g,questRewardSave!=null&&!settings?"QUEST REWARD EDITOR":state.mode.equals("PRISM_ADMIN")?"POTENTIAL PRISM / SERVER SETTINGS":state.mode.equals("IV")?"POTENTIAL PRISM":autoManagement?"AUTO SHOP MANAGEMENT":settings?"POKEMON SETTINGS":state.mode.equals("EDIT")?"WISH EXCHANGE / EDITOR":exchange.equals("CONVERT")?"WISHSTONE CONVERTER":"WISH EXCHANGE",24,24,0xfff2d991);
+            if(state.mode.equals("SHOP")&&editing==null&&!settings&&choosing==null&&details==null&&state.purchase==null){title(g,"Gacha Wishes "+state.wishes+"  (bank "+state.bankedWishes+")",24,43,0xffbacde5);
+            if(exchange.equals("WISHLIGHT")&&state.weeklyResetAtEpochMs>0)title(g,"WEEKLY REFRESH  \u2022  "+duration(timeLeft(state.weeklyResetAtEpochMs)),24,55,0xff9fc9df);
+            int cx=wideShop()?310:320,step=wideShop()?(w-310)/3:185;
+            currency(g,null,"Wishstone "+state.wishstone,cx,46);WishstoneArt17.icon(g,cx,41,1);currency(g,Economy67.WISHLIGHT,"Wishlight "+state.wishlight,cx+step,46);currency(g,Economy67.WISHPRISM,"Wishprism "+state.wishprism,cx+step*2,46);}
+            if(state.purchase!=null)receipt(g);
+            else if(state.mode.equals("PRISM_ADMIN")){
+                panel(g,60,72,780,500,0xffa88bd3);
+                title(g,"BALANCE THE POTENTIAL PRISM WITHOUT EDITING CONFIG FILES",84,78,0xffffe0a3);
+                title(g,"EFFECT",84,132,0xffe4c8ff);
+                title(g,"Lower the IV target / raise item cost to nerf it; increase stats per use or use LOWEST IV to buff it.",84,190,0xffaebed5);
+                title(g,"PLAYER USE LIMIT",84,210,0xffe4c8ff);
+                String limitInfo=prismDraft.useLimitPeriod.equals("NONE")?"No per-player usage cap.":prismDraft.useLimit+" use(s) per player / "+prismDraft.useLimitPeriod.toLowerCase(java.util.Locale.ROOT)+". Weekly uses the shop reset weekday; monthly resets on the 1st (UTC).";
+                title(g,font.plainSubstrByWidth(limitInfo,720),84,278,0xffaebed5);
+                title(g,"BUILT-IN SHOP LISTINGS",84,296,0xffe4c8ff);
+                title(g,"Price and weekly stock are independent for Wishlight and Wishprism. Stock 0 = unlimited.",84,430,0xffaebed5);
+                title(g,"Disabling a listing removes only that built-in shop offer; it does not disable the item itself.",84,450,0xff93aec9);
+                labels(g);
+            }
+            else if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);String effect=(cfg.statSelection.equals("LOWEST")?"Lowest":"Random")+" "+cfg.statsPerUse+" eligible IV"+(cfg.statsPerUse==1?"":"s")+" -> "+cfg.targetIv+" / costs "+cfg.prismsPerUse+" prism"+(cfg.prismsPerUse==1?"":"s")+".";title(g,effect,24,76,0xffb9cbe0);String limit=state.prismUsesRemaining<0?"Server use limit: unlimited":(cfg.useLimitPeriod+" uses: "+state.prismUsesThisPeriod+" / "+cfg.useLimit+(state.prismUseResetAtEpochMs>0?" / resets in "+duration(timeLeft(state.prismUseResetAtEpochMs)):""));title(g,limit,24,91,state.prismUsesRemaining==0?0xffffa090:0xff9fd6e9);if(!cfg.enabled)title(g,"Potential Prism use is disabled by the server.",500,91,0xffff9b9b);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=24+(i%3)*286,y=120+(i/3)*170;panel(g,x,y,280,155,0xffbaa4ed);title(g,p.name,x+12,y+16,0xfff0dbad);title(g,"HP / ATK / DEF / SpA / SpD / SPE",x+8,y+53,0xff92a2bf);title(g,Arrays.toString(p.ivs),x+12,y+80,0xffd7e0f1);}}
+            else if(autoManagement){
+                panel(g,105,112,690,420,0xff7f95bb);
+                title(g,"AUTOMATIC SHOP RULES",140,126,0xffffe2a4);
+                title(g,"Controls built-in rotating offers and the shared weekly stock cycle.",140,140,0xffa8bfd8);
+                title(g,autoDraft.bannerPokemonEnabled?"Live limited-banner rate-up Pokemon automatically appear in Wishprism Exchange.":"Live limited-banner Pokemon cards are disabled.",140,181,autoDraft.bannerPokemonEnabled?0xff9edfc9:0xffb7a7ad);
+                title(g,autoDraft.bannerPokemonMaxIvs?"Every automatic banner Pokemon is delivered with all six IVs at 31.":"Automatic banner Pokemon roll normal random IVs.",140,229,0xffb4c9df);
+                title(g,autoDraft.bannerPokemonShiny?"Every automatic banner Pokemon is forced Shiny.":"Automatic banner Pokemon are not forced Shiny.",140,277,0xffb4c9df);
+                title(g,"Current: "+autoDraft.bannerPokemonPrice+" Wishprism",610,308,0xffd7c2f2);
+                title(g,"GLOBAL WEEKLY REFRESH DAY",140,354,0xffffdfa1);
+                title(g,dayName(autoDraft.weeklyResetDay)+" \u2022 00:00 UTC",610,354,0xff9fd6e9);
+                int sx=166,sy=382,sw=568;g.fill(sx,sy,sx+sw,sy+3,0xff536984);g.fill(sx,sy+1,sx+(autoDraft.weeklyResetDay-1)*sw/6,sy+3,0xff7dd6df);
+                for(int i=0;i<7;i++){int xx=sx+i*sw/6;boolean sel=i+1==autoDraft.weeklyResetDay;g.fill(xx-2,sy-5,xx+3,sy+8,sel?0xffffd878:0xff8aa5bf);title(g,new String[]{"MON","TUE","WED","THU","FRI","SAT","SUN"}[i],xx-10,sy+15,sel?0xffffdf91:0xff9fb4cc);}
+                title(g,"Click or drag the slider. Saving a different day starts a fresh weekly cycle for everyone.",140,420,0xff93aec9);
+                title(g,"Manual reset clears purchase counts only; it does NOT move the current refresh timer.",140,497,0xffd3ba9a);
+                labels(g);
+            }
+            else if(settings&&choosing!=null){title(g,"SELECT "+choosing.toUpperCase(java.util.Locale.ROOT),40,98,0xffe3d4ae);}
+            else if(settings){panel(g,24,84,288,440,0xff8b9bbc);previews.draw(g,editing,40,130,256,270);title(g,font.plainSubstrByWidth(editing.name,256),40,105,0xfff1dfb1);title(g,"LIVE FORM PREVIEW",40,416,0xffedd18e);title(g,"Level "+editing.level+" / "+editing.statMode,40,437,0xffbdcce0);title(g,editing.statMode.equals("EXACT")?"Defaults are fixed when saved.":questRewardSave!=null?"Unspecified values roll when claimed.":"Unspecified values roll on purchase.",40,463,0xff9ab3ce);title(g,"Type a value from 0 to 31; RND allows a fresh roll.",330,482,0xffa9b9d3);title(g,"NATURE",605,143,0xffc0d2e8);title(g,"ABILITY",330,196,0xffc0d2e8);title(g,"HELD ITEM",605,196,0xffc0d2e8);labels(g);}
+            else if(details!=null){previews.draw(g,details,40,100,350,390);info(g,details,425,120,420);}
+            else if(editing!=null){panel(g,24,118,542,395,0xff7186aa);panel(g,580,118,296,395,0xff8a7bb5);title(g,questRewardSave!=null?"REWARD PREVIEW":"OFFER PREVIEW",596,134,0xffe6d29d);previews.draw(g,editing,596,155,264,225);title(g,font.plainSubstrByWidth(editing.name,250),596,395,0xffe9e3d4);title(g,editing.kind.equals("POKEMON")?"Lv. "+editing.level+" / "+editing.statMode:"Quantity: "+editing.quantity,596,416,0xffc2d1e7);title(g,questRewardSave!=null?"Granted when this quest is claimed":"Price: "+editing.price+" "+currencyShort(editing.currency),596,438,0xffd3c2f1);title(g,"Selected: "+font.plainSubstrByWidth(editing.value,460),40,187,0xffb5c9df);title(g,"Choose the reward players receive.",40,360,0xffa9bdd7);if(questRewardSave==null)title(g,"Choose the currency spent at checkout.",300,360,0xffa9bdd7);title(g,editing.kind.equals("POKEMON")?"Pokemon Editor controls form, nature, ability and IVs.":"Items are delivered directly to the inventory.",40,432,0xffaec4db);labels(g);}
+            else if(exchange.equals("CONVERT")&&!state.mode.equals("EDIT")){
+                g.fill(422,103,591,105,0xffb8e6ed);
+                WishstoneArt17.panel(g,state.wishstone,conversionBank(),conversionAmount,themeTime);
+                g.drawCenteredString(font,"1 "+conversionKind.label,620,324,0xff000000|conversionKind.color);
+                var wishPose=g.pose();wishPose.pushPose();
+                try{wishPose.translate(588,231,0);wishPose.scale(4,4,1);g.renderItem(new net.minecraft.world.item.ItemStack(WishTypes27.item(conversionKind)),0,0);g.flush();}
+                finally{wishPose.popPose();}
+            }
+            else {
+                List<Offer> list=list();ShopTabs44.draw(g,premium,w,wideShop()?ShopLayout37.tabWidth(w):185);if(list.isEmpty()){
+                    ShopTheme72.empty(g,premium,themeTime);
+                    g.drawCenteredString(font,premium?"WISHPRISM EXCHANGE":"WISHLIGHT EXCHANGE",450,162,0xffd7c296);
+                    g.drawCenteredString(font,"NEW DISCOVERIES AWAIT",450,352,0xffffe4ad);
+                    g.drawCenteredString(font,"There are no offers in this exchange yet.",450,376,0xffbccfdf);
+                    g.drawCenteredString(font,"Keep your rewards for the next discovery.",450,395,0xff7f9db5);
+                    currency(g,Economy67.WISHLIGHT,"EARN WISHLIGHT",141,451);
+                    title(g,"Every wish grants 5 Wishlight.",142,478,0xffb3cddd);
+                    currency(g,Economy67.WISHPRISM,"EARN WISHPRISM",473,451);
+                    title(g,"Rare and higher pulls grant Wishprism.",474,478,0xffb3cddd);
+                }
+                for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=118+(i/3)*214,cw=offerWidth();ShopTheme72.card(g,x,y,cw,premium,(mx-ox)/scale>=x&&(mx-ox)/scale<x+cw&&(my-oy)/scale>=y&&(my-oy)/scale<y+208,themeTime,i);previews.draw(g,o,x+10,y+10,cw-22,103);g.drawCenteredString(font,font.plainSubstrByWidth(o.name,cw-24),x+cw/2,y+118,0xfff5e9d1);String sub=o.rotatingLimited?"LIMITED \u2022 "+font.plainSubstrByWidth(o.bannerName,cw-40):(o.kind.equals("POKEMON")?"Lv. "+o.level+" / "+o.statMode+(o.shiny?" / SHINY":""):"ITEM / x"+o.quantity);g.drawCenteredString(font,sub,x+cw/2,y+142,o.rotatingLimited?0xffffd08a:0xffb8cadf);String st=status(o);if(!st.isEmpty())g.drawCenteredString(font,st,x+cw/2,y+159,o.rotatingLimited?0xffffaa88:(o.weeklyLimit>0?0xff9fd6e9:0xff8ea6bf));}
+                g.drawCenteredString(font,"PAGE "+(page+1),w/2,580,0xffaebed5);
+            }
+            super.render(g,(int)((mx-ox)/scale),(int)((my-oy)/scale),dt);
+            if(!state.message.isEmpty()&&state.purchase==null)g.drawCenteredString(font,font.plainSubstrByWidth(state.message,800),450,585,0xffffd98e);
+            if(waiting)g.drawCenteredString(font,"Processing...",450,585,0xffffd98e);
+            g.flush();
+        }finally{pose.popPose();}
+    }
+    private void receipt(net.minecraft.client.gui.GuiGraphics g){
+        Purchase r=state.purchase;double elapsed=(System.nanoTime()-revealStart)/1e9;double t=r.animated?Math.min(1,elapsed/.8):1;
+        var pose=g.pose();pose.pushPose();try{
+        if(t<1){pose.translate(450,0,0);pose.scale((float)Math.max(.035,Math.abs(Math.cos(t*Math.PI))),1,1);pose.translate(-450,0,0);if(t<.5){panel(g,260,95,380,430,0xffc4afff);g.drawCenteredString(font,"REVEALING...",450,300,0xffedddff);return;}}
+        panel(g,24,83,852,446,0xffb4a5e4);previews.draw(g,r.pokemon,40,100,345,400);title(g,"POKEMON RECEIVED",422,102,0xffffe2a4);info(g,r.pokemon,422,124,430);
+        title(g,font.plainSubstrByWidth("Moves: "+String.join(", ",r.moves),430),422,316,0xffaebfd4);
+        title(g,"STAT          VALUE       IV       EV",422,349,0xffe1c4fb);
+        for(int i=0;i<6;i++)title(g,String.format(java.util.Locale.ROOT,"%-5s         %-3d         %-2d       %d",ShopPokemon69.LABELS[i],r.stats[i],r.ivs[i],r.evs[i]),422,372+i*19,0xffd8e4ee);
+        if(r.animated&&elapsed<1.5){for(int i=0;i<16;i++){double a=i*Math.PI/8;int x=450+(int)(Math.cos(a)*(80+elapsed*170)),y=290+(int)(Math.sin(a)*(40+elapsed*100));g.fill(x,y,x+2,y+2,0xffd9c5ff);}}
+        }finally{g.flush();pose.popPose();}
+    }
+    private void info(net.minecraft.client.gui.GuiGraphics g,Offer o,int x,int y,int width){
+        title(g,font.plainSubstrByWidth(o.name,width),x,y,0xffffe7af);int off=0;
+        if(o.rotatingLimited){title(g,"LIMITED TIME \u2022 "+font.plainSubstrByWidth(o.bannerName,width-115),x,y+22,0xffffc27d);title(g,"Ends in "+duration(timeLeft(o.endsAtEpochMs)),x,y+42,0xffffa58e);off=40;}
+        else if(o.weeklyLimit>0){title(g,"Weekly stock: "+Math.max(0,o.remaining)+" / "+o.weeklyLimit+" remaining",x,y+22,0xff9fd6e9);off=22;}
+        if(!o.kind.equals("POKEMON")){title(g,"Quantity: "+o.quantity,x,y+28+off,0xffdbe4ef);if(o.id.equals("builtin_wl_exp_xxl"))title(g,"Bundle contains 2 \u00D7 XL EXP Candy.",x,y+50+off,0xffa9bdd7);return;}
+        title(g,"Level "+o.level+" / "+(o.shiny?"Shiny":"Normal")+" / "+o.statMode,x,y+22+off,0xffc7d7eb);
+        title(g,"Form: "+value(o.form,"Default"),x,y+47+off,0xffdbe4ef);title(g,"Nature: "+value(o.nature,"Randomised"),x,y+69+off,0xffdbe4ef);title(g,"Ability: "+value(o.ability,"Randomised"),x,y+91+off,0xffdbe4ef);title(g,"Gender: "+value(o.gender,"Randomised"),x,y+113+off,0xffdbe4ef);title(g,"Held item: "+value(o.heldItem,"None"),x,y+135+off,0xffdbe4ef);
+        if(state.purchase==null){int[] values=o.statMode.equals("EXACT")?previews.stats(o):null;for(int i=0;i<6;i++){int xx=x+(i%2)*205,yy=y+177+off+(i/2)*48;title(g,ShopPokemon69.LABELS[i]+": "+(values==null?(o.statMode.equals("EXACT")?"After saving":"Randomised"):values[i]),xx,yy,0xffcbbfeb);title(g,"IV: "+(o.ivs[i]<0?"Randomised":o.ivs[i]),xx,yy+15,0xffa2b8cd);}}
+    }
+    private static String value(String s,String fallback){return s.isBlank()?fallback:s;}
+    private void currency(net.minecraft.client.gui.GuiGraphics g,net.minecraft.world.item.Item item,String label,int x,int y){int cw=wideShop()?(w-310)/3-7:180;
+        if(y==46&&com.cobbleserverutils.client.UiStyle36.modern()){int accent=label.startsWith("Wishprism")?0xffc3a4eb:label.startsWith("Wishlight")?0xff91dfeb:0xffb5b8f0;
+            g.fillGradient(x-6,y-9,x+cw-6,y+15,0xec243d4e,0xf00c1c2b);g.fill(x-6,y-6,x-4,y+12,accent);
+            if(item!=null)g.renderItem(new net.minecraft.world.item.ItemStack(item),x,y-4);title(g,font.plainSubstrByWidth(label,cw-29),x+23,y,0xffe1e9e9);return;}
+        if(y==46){g.fill(x-6,y-6,x+cw-6,y+16,0xff354861);g.fill(x-5,y-5,x+cw-7,y+15,0xff101d31);}if(item!=null)g.renderItem(new net.minecraft.world.item.ItemStack(item),x,y-3);title(g,font.plainSubstrByWidth(label,cw-29),x+23,y,0xffd2c0f4);}
+
+    private void labels(net.minecraft.client.gui.GuiGraphics g){for(var e:fields.entrySet())title(g,e.getKey(),e.getValue().getX(),e.getValue().getY()-12,0xffc0d2e8);}
+    private void title(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y,int color){g.drawString(font,text,x,y,color);}
+    private void panel(net.minecraft.client.gui.GuiGraphics g,int x,int y,int width,int height,int edge){com.cobbleserverutils.client.EditorSkin43.panel(g,x,y,width,height,0,edge);}
+    public boolean mouseClicked(double x,double y,int b){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&b==0&&lx>=150&&lx<=750&&ly>=370&&ly<=420){setSliderDay(lx);draggingDaySlider=true;return true;}return super.mouseClicked(lx,ly,b);}
+    public boolean mouseReleased(double x,double y,int b){if(draggingDaySlider&&b==0){draggingDaySlider=false;return true;}return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
+    public boolean mouseDragged(double x,double y,int b,double dx,double dy){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&draggingDaySlider&&b==0){setSliderDay(lx);return true;}return super.mouseDragged(lx,ly,b,dx/scale,dy/scale);}
+}
+
+

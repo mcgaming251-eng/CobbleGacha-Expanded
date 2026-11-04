@@ -1,0 +1,5 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.6.1
+- Fixes stale 50/50 guarantee display after a Legendary result
+- Immediately resyncs banner state when the server sets or clears a 50/50 guarantee
+- Existing GUARANTEED NEXT LEGENDARY badge and rates-screen status now update without reopening/restarting
+- Preserves Alpha 3.6 pity editor and all earlier banner editor/scheduler features

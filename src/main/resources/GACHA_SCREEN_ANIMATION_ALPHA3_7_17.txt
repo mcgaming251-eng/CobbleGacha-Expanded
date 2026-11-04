@@ -1,0 +1,12 @@
+CobbleGacha Expanded Alpha 3.7.17
+
+Gacha animation alignment + text cleanup:
+- Arceus's Wishes is now actually suppressed for the full SHAKING/FLASH/REVEAL cinematic, rather than trying to paint over buffered text.
+- The legacy Spinning... label is removed from the charge animation.
+- Disabled the old GachaScreen ray renderer so it no longer competes with the new VFX.
+- Rebuilt the custom ray burst as a true centered 360-degree shining star.
+- Rays are evenly spaced and no longer vertically squashed or biased upward.
+- Ultra pulls use a stronger 8-point divine star plus a dense symmetric 48-ray burst.
+- The rarity light pillar is now vertically centered on the Pokeball instead of extending mostly upward.
+- Charge/reveal particles now use circular positioning around the exact capsule center.
+- Keeps the 3.7.15 portal style and 3.7.16 grand ULTRA pacing.

@@ -1,0 +1,5 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.6
+- Displays GUARANTEED NEXT LEGENDARY on a limited banner after losing its 50/50
+- Adds PITY SETTINGS to the admin banner editor
+- Epic, Ultra, and Legendary hard-pity thresholds are editable and persisted
+- Preserves Alpha 3.4 auto realign and Alpha 3.5 enlarged Gacha/History UI

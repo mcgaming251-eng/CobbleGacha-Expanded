@@ -1,0 +1,5 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.5
+- Enlarges the normal Gacha UI responsively up to the maximum safe screen fit
+- Scales banner artwork and featured Pokemon with the Gacha UI
+- Expands History from 9 to 24 visible recent pulls
+- Polishes Banner Editor action/footer spacing

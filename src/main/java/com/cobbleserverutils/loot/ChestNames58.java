@@ -1,0 +1,8 @@
+package com.cobbleserverutils.loot;
+import java.util.*;
+/** Readable labels only; technical IDs remain the authoritative saved/network values. */
+public final class ChestNames58 {
+ private static final Map<String,String> VANILLA=Map.of("simple_dungeon","Dungeon","abandoned_mineshaft","Mineshaft","shipwreck_map","Shipwreck / Map Chest","shipwreck_supply","Shipwreck / Supply Chest","shipwreck_treasure","Shipwreck / Treasure Chest","bastion_other","Bastion / Other Chest","bastion_treasure","Bastion / Treasure Chest","bastion_bridge","Bastion / Bridge Chest","bastion_hoglin_stable","Bastion / Hoglin Stable","end_city_treasure","End City / Treasure Chest");
+ public static String label(String id){if(id==null||id.isEmpty())return "Unknown Chest";if(id.equals("RANDOM"))return "Random Chest";int colon=id.indexOf(':');String namespace=colon<0?"":id.substring(0,colon),path=id.substring(colon+1);if(path.startsWith("chests/"))path=path.substring(7);else if(path.contains("/chests/"))path=path.replace("/chests/","/");if(namespace.equals("minecraft")&&VANILLA.containsKey(path))return VANILLA.get(path);var parts=new ArrayList<String>();String previous="";for(String part:path.split("/")){if(!previous.isEmpty()&&part.startsWith(previous+"_"))part=part.substring(previous.length()+1);if(!part.isEmpty())parts.add(words(part));previous=part;}String name=String.join(" / ",parts);return namespace.isEmpty()||namespace.equals("minecraft")?name:words(namespace)+" / "+name;}
+ static String words(String s){var out=new ArrayList<String>();for(String word:s.replaceAll("([a-z])([A-Z])","$1 $2").split("[_\\- .]+"))if(!word.isEmpty())out.add(Character.toUpperCase(word.charAt(0))+word.substring(1));return String.join(" ",out);}
+}

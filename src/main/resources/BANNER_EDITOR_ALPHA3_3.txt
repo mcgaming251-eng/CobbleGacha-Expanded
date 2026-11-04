@@ -1,0 +1,23 @@
+CobbleGacha Expanded 1.7.0 Alpha 3.3
+
+Banner Editor:
+  /gachabanner editor
+
+Alpha 3.3 highlights:
+- Create/Edit banner builder shared by both workflows
+- Full Cobblemon species search and server item-registry search
+- Pokemon and item pools with per-entry rarity
+- Rate-up toggles for Pokemon
+- Item quantity ranges preserved from existing rewards
+- Item icons rendered in builder/search results
+- Per-rarity configurable perfect-IV ranges
+- Existing banner image picker
+- ALL / ACTIVE banner views, scheduled countdown tags, delete/duplicate/start/stop/schedule/preview
+- Auto Scheduler Settings page:
+    active auto banners (1-3)
+    automatic upcoming/scheduled banner count (0-30)
+    automatic banner rotation duration
+- Auto scheduler settings persist in config/cobbleserverutils-auto-rotation.properties
+
+Install the JAR on both server and client, replacing the previous alpha.
+Keep your existing banner configuration and resource pack.

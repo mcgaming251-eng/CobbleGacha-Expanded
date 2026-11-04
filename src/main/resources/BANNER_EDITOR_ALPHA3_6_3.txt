@@ -1,0 +1,7 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.6.3
+- 50/50 guarantee is now set/consumed at the actual featured-vs-off-rate pool selection
+- Losing 50/50 immediately sets guarantee=true and resyncs the banner state
+- Consuming a guaranteed/featured Legendary immediately clears guarantee
+- Removes dependence on the later Pokemon-award callback for critical guarantee state
+- Existing main-banner guarantee badge and rates-screen guarantee status use this authoritative state
+- Preserves Alpha 3.6 pity editor and all earlier banner editor/scheduler features

@@ -1,0 +1,12 @@
+package com.cobbleserverutils.platform.networking.v1;
+import java.util.*;import java.util.function.*;import net.minecraft.resources.ResourceLocation;import net.minecraft.network.RegistryFriendlyByteBuf;import net.minecraft.network.codec.StreamCodec;import net.minecraft.network.protocol.common.custom.CustomPacketPayload;import net.neoforged.neoforge.network.handling.IPayloadContext;import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+public final class PayloadTypeRegistry {
+ public record Entry<T extends CustomPacketPayload>(CustomPacketPayload.Type<T> type,StreamCodec<? super RegistryFriendlyByteBuf,T> codec,boolean client){}
+ private static final PayloadTypeRegistry C2S=new PayloadTypeRegistry(false),S2C=new PayloadTypeRegistry(true);private final boolean client;private PayloadTypeRegistry(boolean client){this.client=client;}
+ private static final Map<ResourceLocation,Entry<?>> ENTRIES=new LinkedHashMap<>();private static final Map<ResourceLocation,BiConsumer<CustomPacketPayload,IPayloadContext>> SERVER=new HashMap<>(),CLIENT=new HashMap<>();
+ public static PayloadTypeRegistry playC2S(){return C2S;}public static PayloadTypeRegistry playS2C(){return S2C;}
+ public <T extends CustomPacketPayload> void register(CustomPacketPayload.Type<T> type,StreamCodec<? super RegistryFriendlyByteBuf,T> codec){var previous=ENTRIES.putIfAbsent(type.id(),new Entry<>(type,codec,client));if(previous!=null)throw new IllegalStateException("Duplicate native packet: "+type.id());}
+ public static <T extends CustomPacketPayload> void receiver(CustomPacketPayload.Type<T> type,boolean client,BiConsumer<T,IPayloadContext> handler){(client?CLIENT:SERVER).put(type.id(),(packet,ctx)->handler.accept((T)packet,ctx));}
+ public static void registerNative(RegisterPayloadHandlersEvent event){var registrar=event.registrar("cobblegacha-native-2");for(var entry:ENTRIES.values())registerOne(registrar,entry);}
+ private static <T extends CustomPacketPayload> void registerOne(net.neoforged.neoforge.network.registration.PayloadRegistrar registrar,Entry<T> entry){net.neoforged.neoforge.network.handling.IPayloadHandler<T> handler=(p,c)->{var receiver=(entry.client?CLIENT:SERVER).get(p.type().id());if(receiver==null)throw new IllegalStateException("Unregistered native receiver: "+p.type().id());receiver.accept(p,c);};if(entry.client)registrar.playToClient(entry.type,entry.codec,handler);else registrar.playToServer(entry.type,entry.codec,handler);}
+}

@@ -1,0 +1,10 @@
+{
+  "vendor/cobblemon-neoforge-1.8.0.jar": "49994513e740408afc6fe1d03e879c1ed7f42f8245020406d8872a1ee7961fda",
+  "gradle/wrapper/gradle-wrapper.jar": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172",
+  "moddevgradle": "2.0.148",
+  "neoforge": "21.1.265",
+  "kotlinforforge": "5.10.0",
+  "note": "Minecraft/NeoForge libraries are downloaded by Gradle, not copied from the Fabric baseline.",
+  "vendor/rctapi-neoforge-1.21.1-0.15.2-beta.jar": "d3064ef0f9f97c3e8adc9cdaa99162fda82424adbfa5651b76da46aef1e95b50",
+  "vendor/rctmod-neoforge-1.21.1-0.18.1-beta.jar": "2a8d65e7d5ebe0d593aa2c98a2dd842204ee0c899de45c1540bdb8dbbfef9217"
+}

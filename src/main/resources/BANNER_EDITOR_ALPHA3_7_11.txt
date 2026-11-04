@@ -1,0 +1,13 @@
+CobbleGacha Expanded Alpha 3.7.11
+
+Wish icon animation fix:
+- Rebuilt the selected cosmic Pokemon-themed Wish icon as 20 distinct frames.
+- Uses explicit frame indices in the .png.mcmeta file.
+- Animation speed increased to 1 Minecraft tick per frame (20 FPS).
+- Added an obvious moving cyan/magenta ring sweep.
+- Added four visibly orbiting sparkles.
+- Added a moving comet spark.
+- Increased central wish-star pulse and periodic flash intensity.
+- Increased the breathing aura amplitude.
+- The actual Wish item/model ID and gameplay behavior are unchanged.
+- No compiled .class files changed.

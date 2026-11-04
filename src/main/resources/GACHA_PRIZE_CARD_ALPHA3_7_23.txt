@@ -1,0 +1,10 @@
+CobbleGacha Expanded Alpha 3.7.23
+
+Crash fix for 3.7.22:
+- Crash occurred when the new multi-pull card renderer tried to create text Components.
+- The recovery compile stub incorrectly declared Minecraft Component/class_2561 as a class.
+- In Minecraft 1.21.1 Component is an interface.
+- That made javac emit a Methodref constant, while Sinytra-remapped NeoForge required InterfaceMethodref.
+- MultiPrizeCardHooks and PrizeCardHooks were recompiled with the correct interface declaration.
+- Verified both classes now contain InterfaceMethodref for class_2561.method_43470 / Component.literal.
+- No gacha odds, reward logic, networking, IV generation, or card layout logic changed from 3.7.22.

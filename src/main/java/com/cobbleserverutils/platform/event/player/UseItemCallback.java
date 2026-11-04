@@ -1,0 +1,3 @@
+package com.cobbleserverutils.platform.event.player;
+import com.cobbleserverutils.platform.event.Event;import net.minecraft.world.*;import net.minecraft.world.entity.player.Player;import net.minecraft.world.item.ItemStack;import net.minecraft.world.level.Level;
+public interface UseItemCallback {Event<UseItemCallback> EVENT=new Event<>(UseItemCallback.class);InteractionResultHolder<ItemStack> interact(Player player,Level world,InteractionHand hand);}

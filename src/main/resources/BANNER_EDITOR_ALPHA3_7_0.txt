@@ -1,0 +1,23 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.7.0
+
+UI
+- Moves the Arceus Wishes/pity counter down so it no longer crowds the View Pokemon + Rates button.
+- Adds a gear settings button beside each Pokemon rarity button in the banner editor.
+- Custom settings tint the gear green.
+- Regional form selection updates the Pokemon preview icon in the editor.
+
+Per-Pokemon overrides
+- Form/region: Default, Alola, Galar, Hisui, Paldea.
+- Shiny: inherit, never, always, or custom percent chance.
+- Fixed six-stat IV override. These IVs are applied after the banner-wide IV rule and therefore take priority.
+- Held item registry ID (PokemonProperties heldItem).
+- Level override.
+- Gender override.
+- Nature ID.
+- Ability ID.
+- Overrides persist in banner.<id>.pokemonOverrides and are included when the banner is edited again.
+
+Reward path
+- Overrides are prepared from the actually selected banner and Pokemon before custom reward creation.
+- Shiny/level are resolved before the reward result string is built.
+- Properties are applied before Pokemon creation; fixed IVs are applied after creation so they win over rarity-wide IV rules.

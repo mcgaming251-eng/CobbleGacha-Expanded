@@ -1,0 +1,18 @@
+CobbleGacha Expanded Alpha 3.7.28
+
+Prize-card fixes:
+- Removed the 3.7.27 outer GuiGraphics Y rotation. That rotation was acting on the PokemonItem model's own species-specific pivot, which caused large Pokemon to orbit far outside their card.
+- Added a true LivingEntity preview path: a temporary client PokemonEntity is created and its own yaw is rotated. Vanilla InventoryScreen.renderEntityInInventory then centres it on its actual entity bounds.
+- Full rotation is slow (~10 seconds) and occurs in place.
+- Preview rendering is scissor-clipped so a large model can never paint across neighbouring cards.
+- If the entity renderer is unavailable for any species/runtime, fallback is now a stationary centred PokemonItem preview rather than the broken orbit transform.
+
+Item texture fixes:
+- Added display-name -> registry aliases before generic ID guessing.
+- Redstone Dust now resolves to minecraft:redstone.
+- Nether Quartz resolves to minecraft:quartz.
+- Bottle o' Enchanting variants resolve to minecraft:experience_bottle.
+- Arceus Wish aliases resolve to cobbleserverutils:desejo_de_arceus.
+- Bottle Cap resolves to obc:bottle_cap.
+
+No gacha probabilities, rewards, IV generation, networking, or animation timing were changed.

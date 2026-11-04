@@ -1,0 +1,3 @@
+package com.cobbleserverutils.platform.command.v2;
+import com.cobbleserverutils.platform.event.Event;import net.minecraft.commands.*;import com.mojang.brigadier.CommandDispatcher;
+public interface CommandRegistrationCallback {Event<CommandRegistrationCallback> EVENT=new Event<>(CommandRegistrationCallback.class);void register(CommandDispatcher<CommandSourceStack> dispatcher,CommandBuildContext context,Commands.CommandSelection selection);}

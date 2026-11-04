@@ -1,0 +1,7 @@
+CobbleGacha Expanded v1.7.0 Alpha 3.7.7
+- Fixes regional-form previews (Alolan/Galarian/Hisuian/Paldean) in Pokemon Settings and the banner editor Pokemon rows.
+- Root cause: the old preview path changed Pokemon.form directly, but Cobblemon's PokemonItem renderer uses species + aspects; the icon therefore remained the base form.
+- Regional forms are now applied through Pokemon.forcedAspects (alolan/galarian/hisuian/paldean), which refreshes aspects and the form together.
+- The same corrected form application path is used by the actual per-Pokemon grant override.
+- Improves form-name matching used by the Ability picker for regional forms.
+- Based on Alpha 3.7.6; all existing settings controls/layout/persistence remain unchanged.

@@ -1,0 +1,11 @@
+CobbleGacha Expanded Alpha 3.7.14
+
+Wish animation remix:
+- Keeps the corrected centered pulse and clean generated-item 3D model from 3.7.13.
+- Reworks the Wish animation using a blend of three VFX ideas:
+  1) portal swirl arcs,
+  2) a rotating summoning/rune circle,
+  3) a reveal-style light pillar flare.
+- 24-frame animated texture, 1 tick per frame.
+- Intended to feel more like a mini gacha summon on the item itself.
+- No gameplay logic or compiled .class files changed.

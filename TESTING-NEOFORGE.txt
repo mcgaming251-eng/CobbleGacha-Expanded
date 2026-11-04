@@ -1,0 +1,51 @@
+CobbleGacha Expanded - Alpha60 NeoForge Test 1
+
+Required setup (the versions used for verification):
+Minecraft 1.21.1
+Java 21
+NeoForge 21.1.265
+Cobblemon 1.8.0 for NeoForge
+Kotlin for Forge 5.10.0
+
+Install:
+1. Create a separate NeoForge test instance with the dependencies above.
+2. Put CobbleGacha-Expanded-NeoForge-2.1.0-alpha.60-neoforge-test.1.jar
+   in its mods folder. For multiplayer, install the same JAR on the server.
+3. Use a new world or a backup copy, not your only existing world.
+4. Press G to open the gacha menu. OP level 2 enables the editor/admin tools.
+
+Do not install this JAR on Fabric. This port does not require Connector or
+Fabric API. Keep the normal Fabric installation separate.
+
+Included: the Alpha59 systems, new/legacy UI, all four wishes, shops,
+converter, pity/history, quests, rankings, editors, custom backgrounds,
+chest settings/simulation, cosmic animation and five-card pack animation.
+Settings remain in config/cobblegacha. Player data stays with the world.
+
+Verified: complete build and 9 regression tests; native dedicated server;
+connected native client; modern UI/Pokemon previews; OP editor visibility;
+quest board; cosmic single-pull reward/texture/payment/pity; five-reward
+pack payment and stacked card flip. 32 real chest simulations passed for
+27/54 slots and random/specific tables, with legacy + draft rewards each
+applied once and no inventory changes. Test processes were stopped.
+
+This is the first full NeoForge test build. Optional integrations, every
+editor action/quest objective, uploaded-image transfers, singleplayer,
+all resolutions/GUI scales and existing Fabric-world migration have not
+been exhaustively tested. See PORTING-STATUS.md for the coverage limits.
+
+Useful things to try:
+- Cosmic x1/x10 and pack x1/x5; skip, reveal and return to the menu.
+- Change a banner's wish type, then buy/convert and spend that wish.
+- Save/reopen banner, pity, quest, shop and chest settings.
+- Complete and claim a quest, reconnect, and confirm it cannot be claimed twice.
+- Compare chest simulation with newly generated chest loot.
+- Check a regular player cannot access OP tools or change balances.
+
+If something fails, keep the client/server latest.log and describe which
+screen/button caused it. Keep any crash report too.
+
+Build source:
+The source archive includes src, Gradle wrapper/settings, native compile
+dependencies, license/credit files and validation notes. With JDK 21 run
+gradlew.bat build. It does not need the old Fabric JAR or porting caches.

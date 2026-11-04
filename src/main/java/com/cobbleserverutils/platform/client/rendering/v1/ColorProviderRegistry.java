@@ -1,0 +1,3 @@
+package com.cobbleserverutils.platform.client.rendering.v1;
+import java.util.*;import net.minecraft.client.color.item.ItemColor;import net.minecraft.world.item.Item;
+public final class ColorProviderRegistry {public static final ColorProviderRegistry ITEM=new ColorProviderRegistry();public final Map<Item,ItemColor> handlers=new HashMap<>();public void register(ItemColor color,Item... items){for(Item item:items)handlers.put(item,color);}}

@@ -1,0 +1,170 @@
+{
+  "wish.pull": {
+    "subtitle": "subtitles.cobbleserverutils.wish.pull",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/pull",
+        "stream": false,
+        "volume": 0.7
+      }
+    ]
+  },
+  "wish.flip": {
+    "subtitle": "subtitles.cobbleserverutils.wish.flip",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/flip",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.item": {
+    "subtitle": "subtitles.cobbleserverutils.wish.item",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/item",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.rare": {
+    "subtitle": "subtitles.cobbleserverutils.wish.rare",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/rare",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.epic": {
+    "subtitle": "subtitles.cobbleserverutils.wish.epic",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/epic",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.ultra": {
+    "subtitle": "subtitles.cobbleserverutils.wish.ultra",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/ultra",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.legendary": {
+    "subtitle": "subtitles.cobbleserverutils.wish.legendary",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/legendary",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  },
+  "wish.journey": {
+    "subtitle": "subtitles.cobbleserverutils.wish.journey",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:wish/journey",
+        "stream": true,
+        "volume": 0.38
+      }
+    ]
+  },
+  "wish.pack_arrive": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/arrive",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_foil": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/foil",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_tear": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/tear",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_cards": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/cards",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_reveal_0": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/reveal_0",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_reveal_1": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/reveal_1",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_reveal_2": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/reveal_2",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_reveal_3": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack45/reveal_3",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "wish.pack_music48": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack48/music",
+        "stream": true
+      }
+    ]
+  },
+  "wish.pack_swipe48": {
+    "sounds": [
+      {
+        "name": "cobbleserverutils:pack48/swipe",
+        "stream": false
+      }
+    ]
+  }
+}

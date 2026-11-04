@@ -1,0 +1,13 @@
+{
+  "composition": "Let the Battles Begin!",
+  "author": "northivanastan",
+  "source": "https://opengameart.org/content/let-the-battles-begin",
+  "license": "CC0 1.0",
+  "render": "New oscillator-based instruments from MuseScore notation; no external soundfont or samples. Added synthesized percussion.",
+  "seconds": 68.0,
+  "notes": 745,
+  "peak": 0.5820912718772888,
+  "rms": 0.12099795788526535,
+  "source_sha256": "837059bb7ec3f171011dae30c6f4d53c3e0ed6dbaf69dea1217d46088167c391",
+  "ogg_sha256": "f9cbc7b26e7acf0e67ad04a2fd7ef74425abfee531f0418babf22111af872340"
+}

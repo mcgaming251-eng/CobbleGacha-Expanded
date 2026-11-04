@@ -1,0 +1,78 @@
+package com.cobbleserverutils.economy;
+import com.cobbleserverutils.*;
+import com.cobbleserverutils.banner.BannerTestRuntime;
+import net.minecraft.*;
+import com.cobbleserverutils.platform.networking.v1.*;
+import java.nio.file.*;
+import java.util.*;
+
+/** Separate persistent pity buckets; the old fields remain the global bucket. */
+public final class Pity28 {
+ public static final class Settings {
+  public String mode="GLOBAL";
+  public boolean regularWishOnly=false;
+  public Map<String,int[]> thresholds=new LinkedHashMap<>();
+ }
+ public static final class View {
+  public Settings settings;
+  public Map<String,int[]> counters=new LinkedHashMap<>();
+  public Map<String,List<GachaEntry>> history=new LinkedHashMap<>();
+  public Map<String,Long> totals=new LinkedHashMap<>();
+  public String message="";
+ }
+ private static Path path(){try{var f=BannerTestRuntime.class.getDeclaredField("CONFIG_FILE");f.setAccessible(true);return ((Path)f.get(null)).resolveSibling("wish-pity28.json");}catch(Exception e){throw new IllegalStateException(e);}}
+ public static Settings settings(){
+  Path p=path();if(!Files.exists(p))return new Settings();
+  try(var r=Files.newBufferedReader(p)){Settings s=Economy67.JSON.fromJson(r,Settings.class);validate(s);return s;}catch(Exception e){throw new IllegalStateException("Cannot read wish pity settings",e);}
+ }
+ public static boolean enabled(Settings s,WishKind27 kind){return !s.regularWishOnly||kind==WishKind27.GACHA;}
+ public static WishKind27 effective(Settings s,WishKind27 kind){return s.regularWishOnly?WishKind27.GACHA:kind;}
+ public static boolean offerEnabled(Settings s,ShopModel67.Offer offer){if(!s.regularWishOnly||!offer.kind.equals("ITEM"))return true;for(var kind:WishKind27.values())if(kind!=WishKind27.GACHA&&offer.value.equals("cobbleserverutils:"+kind.itemId))return false;return true;}
+ public static void validate(Settings s){
+  if(s==null||!Set.of("GLOBAL","WISH_TYPE").contains(s.mode)||s.thresholds==null)throw new IllegalArgumentException("Invalid pity mode");
+  for(var e:s.thresholds.entrySet()){
+   if(!e.getKey().equals("GLOBAL"))WishKind27.valueOf(e.getKey());
+   if(e.getValue()==null||e.getValue().length!=3)throw new IllegalArgumentException("Three thresholds required");
+   for(int n:e.getValue())if(n<1||n>100000)throw new IllegalArgumentException("Thresholds must be 1 to 100000");
+  }
+ }
+ public static int[] limits(Settings s,String key,int[] fallback){return s.thresholds.getOrDefault(key,s.thresholds.getOrDefault("GLOBAL",fallback)).clone();}
+ public static int[] fallback(){var c=ServerUtils.INSTANCE.getConfig();return new int[]{c.getPityEpicPulls(),c.getPityUltraPulls(),c.getPityLegendaryPulls()};}
+ static void maps(PlayerData d){if(d.wishPity28==null)d.wishPity28=new HashMap<>();if(d.wishHistory28==null)d.wishHistory28=new HashMap<>();if(d.wishPulls28==null)d.wishPulls28=new HashMap<>();}
+ public static int[] counters(PlayerData d,String key){maps(d);return key.equals("GLOBAL")?new int[]{d.getPitySinceEpic(),d.getPitySinceUltra(),d.getPitySinceLegendary()}:d.wishPity28.getOrDefault(key,new int[3]).clone();}
+ public static int advance(PlayerData d,Settings s,String wish,int[] defaults,double random,double epic,double rare){
+  String key=s.mode.equals("GLOBAL")?"GLOBAL":wish;int[] c=counters(d,key),m=limits(s,key,defaults);
+  int[] result=PityLogic73.roll(c[0],c[1],c[2],m[0],m[1],m[2],random,0.9,1.8,epic,rare);
+  LuckStats53.begin(wish,result[0],c[2]+1,m[2]);
+  if(key.equals("GLOBAL")){d.setPitySinceEpic(result[1]);d.setPitySinceUltra(result[2]);d.setPitySinceLegendary(result[3]);}
+  else d.wishPity28.put(key,new int[]{result[1],result[2],result[3]});
+  return result[0];
+ }
+ public static GachaTier roll(PlayerData d){var c=ServerUtils.INSTANCE.getConfig();return GachaTier.Companion.byOrdinal(advance(d,settings(),WishTypes27.selected().name(),fallback(),java.util.concurrent.ThreadLocalRandom.current().nextDouble()*100,c.getChanceEpicPercent(),c.getChanceRarePercent()));}
+ public static void record(PlayerData d,GachaEntry e,String wish,int cap){maps(d);e.wishType28=wish;var list=d.wishHistory28.computeIfAbsent(wish,k->new ArrayList<>());list.add(e);while(list.size()>Math.max(1,cap))list.remove(0);d.wishPulls28.merge(wish,1L,Long::sum);}
+ public static void tag(GachaEntry e,net.minecraft.server.level.ServerPlayer p){LuckStats53.complete(p.getUUID());record(PlayerDataStore.INSTANCE.get(p),e,WishTypes27.selected().name(),ServerUtils.INSTANCE.getConfig().getGachaHistorySize());}
+ public static List<GachaEntry> historyView(List<GachaEntry> source){
+  // Bound network size independently of an administrator's on-disk retention setting.
+  List<GachaEntry> out=new ArrayList<>();
+  for(int i=Math.max(0,source.size()-100);i<source.size();i++){var e=source.get(i);String desc=e.getDesc();var copy=new GachaEntry(e.getTime(),e.getTier(),desc.substring(0,Math.min(512,desc.length())));copy.wishType28=e.wishType28;out.add(copy);}return out;
+ }
+ public static View view(PlayerData d){
+  maps(d);View v=new View();v.settings=settings();v.settings.thresholds.putIfAbsent("GLOBAL",fallback());v.counters.put("GLOBAL",counters(d,"GLOBAL"));v.history.put("GLOBAL",historyView(d.getHistory()));v.totals.put("GLOBAL",d.getTotalPulls());
+  for(var k:WishKind27.values()){v.counters.put(k.name(),counters(d,k.name()));v.history.put(k.name(),historyView(d.wishHistory28.getOrDefault(k.name(),List.of())));v.totals.put(k.name(),d.wishPulls28.getOrDefault(k.name(),0L));}return v;
+ }
+ public static void register(){
+  PayloadTypeRegistry.playC2S().register(PityRequest28.TYPE,PityRequest28.CODEC);
+  ServerPlayNetworking.registerGlobalReceiver(PityRequest28.TYPE,(packet,ctx)->ctx.server().execute(()->{
+   var p=ctx.player();if(!p.hasPermissions(2))return;
+   String message;
+   try{
+    if(packet.json().length()>4096)throw new IllegalArgumentException("Settings too large");
+    var s=Economy67.JSON.fromJson(packet.json(),Settings.class);validate(s);Path dest=path();Files.createDirectories(dest.getParent());Path tmp=Files.createTempFile(dest.getParent(),"wish-pity-",".tmp");
+    try{Files.writeString(tmp,Economy67.JSON.toJson(s));Files.move(tmp,dest,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(tmp);}
+    message="Pity settings saved. Existing progress is preserved.";
+    for(var online:ctx.server().getPlayerList().getPlayers())if(online!=p)WishTypes27.sync(online);
+   }catch(Exception e){message="Could not save pity settings: "+e.getMessage();}
+   WishTypes27.sync(p);p.displayClientMessage(net.minecraft.network.chat.Component.literal(message),false);
+  }));
+ }
+}

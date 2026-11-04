@@ -1,0 +1,28 @@
+CobbleGacha Expanded Alpha 3.7.32
+
+Pokemon preview recovery - exact baseline restoration.
+
+What was wrong:
+- 3.7.31 was described as the 3.7.26 renderer, but it was NOT actually identical.
+- It still had later changes:
+  * a GUI scissor rectangle
+  * different scale selection
+  * different Z translation
+  * large amounts of experimental renderer code in the class
+- The scissor/transform path was enough to leave Pokemon preview boxes blank.
+
+3.7.32:
+- PokemonCardSupport is rebuilt directly from the actual 3.7.26 source that visibly
+  rendered Pokemon successfully.
+- Exact proven scale logic restored: 2..4.
+- Exact proven center translation restored.
+- NO scissor on PokemonItem preview.
+- NO InventoryScreen entity rendering.
+- NO Cobblemon profile renderer.
+- NO camera/quaternion experiments in the active preview.
+- Rotation intentionally disabled for this baseline: Pokemon stays stationary and centred.
+- Redstone Dust and other safe item registry aliases from later builds are retained.
+- 3.7.31 card layout, IV grid, gacha rates/rewards and animation remain unchanged.
+
+This version is specifically meant to prove the visible Pokemon preview baseline again
+before attempting rotation in a separate renderer.

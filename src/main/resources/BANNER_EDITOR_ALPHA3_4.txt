@@ -1,0 +1,6 @@
+CobbleGacha Expanded 1.7.0 Alpha 3.4
+- Auto Scheduler Settings now has REFRESH / REALIGN.
+- Saving scheduler settings immediately rebuilds the current AUTO batch using the new slot count and duration.
+- Manual active banners and manual schedules are preserved.
+- Stale AUTO-owned banners are released before the scheduler rebuilds, preventing settings-change-only free-slot clashes.
+- Client state/catalog is resynced after scheduler changes.

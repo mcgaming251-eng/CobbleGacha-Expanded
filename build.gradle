@@ -1,0 +1,48 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+version = mod_version
+group = 'com.cobbleserverutils'
+base { archivesName = 'CobbleGacha-Expanded-NeoForge' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    mavenCentral()
+    maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
+}
+neoForge {
+    version = neo_version
+    runs {
+        client {
+            client()
+            gameDirectory = file('run-client')
+            jvmArgument '-Xmx4G'
+            if (project.hasProperty('portClientConnect')) {
+                programArguments.addAll '--username', 'PortTester', '--quickPlayMultiplayer', '127.0.0.1:25596', '--width', '1280', '--height', '720'
+            }
+        }
+        server { server(); programArgument '--nogui'; jvmArgument '-Xmx4G' }
+    }
+    mods { cobbleserverutils { sourceSet sourceSets.main } }
+}
+dependencies {
+    implementation files('vendor/cobblemon-neoforge-1.8.0.jar')
+    implementation 'thedarkcolour:kotlinforforge-neoforge:5.10.0'
+    compileOnly fileTree('vendor') { include 'rct*-neoforge-*.jar' }
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'com.google.code.gson:gson:2.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+tasks.named('jar') { manifest.attributes('Implementation-Version': project.version) }
+tasks.named('processResources') {
+    inputs.property 'mod_version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand(mod_version: project.version) }
+}
+tasks.named('test') {
+    useJUnitPlatform()
+    def testTemp = layout.buildDirectory.dir('test-tmp')
+    doFirst { testTemp.get().asFile.mkdirs() }
+    systemProperty 'java.io.tmpdir', testTemp.get().asFile.absolutePath
+}

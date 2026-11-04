@@ -1,0 +1,17 @@
+package com.cobbleserverutils.neoforge;
+import com.cobbleserverutils.platform.event.lifecycle.v1.*;import com.cobbleserverutils.platform.networking.v1.*;import com.cobbleserverutils.platform.event.player.*;import com.cobbleserverutils.platform.entity.event.v1.*;import net.neoforged.neoforge.common.NeoForge;import net.neoforged.neoforge.event.server.*;import net.neoforged.neoforge.event.tick.ServerTickEvent;import net.neoforged.neoforge.event.entity.player.*;import net.neoforged.neoforge.event.level.BlockEvent;import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;import net.neoforged.neoforge.event.RegisterCommandsEvent;import net.neoforged.neoforge.event.OnDatapackSyncEvent;import net.minecraft.server.level.ServerPlayer;import net.minecraft.world.InteractionResult;import java.util.*;
+public final class NativeEvents {
+ private static final List<Runnable> AFTER_BLOCK=new ArrayList<>();
+ public static void install(){var bus=NeoForge.EVENT_BUS;
+  bus.addListener((RegisterCommandsEvent e)->com.cobbleserverutils.platform.command.v2.CommandRegistrationCallback.EVENT.invoker().register(e.getDispatcher(),e.getBuildContext(),e.getCommandSelection()));
+  bus.addListener((ServerStartedEvent e)->{com.cobbleserverutils.loot.ChestLootServer55.refreshNativeTables(e.getServer());ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(e.getServer());});
+  bus.addListener((ServerStoppedEvent e)->{ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(e.getServer());AFTER_BLOCK.clear();});
+  bus.addListener((ServerTickEvent.Post e)->{var work=new ArrayList<>(AFTER_BLOCK);AFTER_BLOCK.clear();work.forEach(Runnable::run);ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(e.getServer());});
+  bus.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)ServerPlayConnectionEvents.JOIN.invoker().onPlayReady(p.connection,null,p.server);});
+  bus.addListener((PlayerEvent.PlayerLoggedOutEvent e)->{if(e.getEntity() instanceof ServerPlayer p)ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection,p.server);});
+  bus.addListener((OnDatapackSyncEvent e)->{if(e.getPlayer()==null){var s=e.getPlayerList().getServer();com.cobbleserverutils.loot.ChestLootServer55.reloadNativeConfig();com.cobbleserverutils.loot.ChestLootServer55.refreshNativeTables(s);ServerLifecycleEvents.END_DATA_PACK_RELOAD.invoker().endDataPackReload(s,s.getResourceManager(),true);}});
+  bus.addListener((PlayerInteractEvent.RightClickItem e)->{for(var handler:UseItemCallback.EVENT.listeners){var result=handler.interact(e.getEntity(),e.getLevel(),e.getHand());if(result.getResult()!=InteractionResult.PASS){e.setCancellationResult(result.getResult());e.setCanceled(true);return;}}});
+  bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST,false,BlockEvent.BreakEvent.class,e->{if(e.getPlayer() instanceof ServerPlayer p){var pos=e.getPos().immutable();var state=e.getState();var level=p.serverLevel();var entity=level.getBlockEntity(pos);AFTER_BLOCK.add(()->{if(!level.getBlockState(pos).equals(state))PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level,p,pos,state,entity);});}});
+  bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST,false,LivingDeathEvent.class,e->{if(!e.getEntity().level().isClientSide())AFTER_BLOCK.add(()->{if(e.getEntity().isDeadOrDying())ServerLivingEntityEvents.AFTER_DEATH.invoker().afterDeath(e.getEntity(),e.getSource());});});
+ }
+}

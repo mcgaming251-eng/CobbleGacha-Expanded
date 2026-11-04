@@ -1,0 +1,3 @@
+package com.cobbleserverutils.platform.entity.event.v1;
+import com.cobbleserverutils.platform.event.Event;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.damagesource.DamageSource;
+public final class ServerLivingEntityEvents {public interface AfterDeath{void afterDeath(LivingEntity entity,DamageSource source);}public static final Event<AfterDeath> AFTER_DEATH=new Event<>(AfterDeath.class);}

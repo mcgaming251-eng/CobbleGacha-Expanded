@@ -1,0 +1,47 @@
+{
+  "version": "2.1.0-alpha.60-neoforge-test.1",
+  "baseline": "2.1.0-alpha.59 Fabric",
+  "date": "2026-11-04",
+  "artifact": "CobbleGacha-Expanded-NeoForge-2.1.0-alpha.60-neoforge-test.1.jar",
+  "sha256": "5363db24920eea5120972185dbb05a8e819e5bd60bfb564b8cbbc9d79a2b3f91",
+  "bytes": 33519705,
+  "build": "passed",
+  "regression_tests": 9,
+  "java_sources": 258,
+  "runtime_classes": 420,
+  "fabric_runtime_references": 0,
+  "environment": {
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.265",
+    "cobblemon_neoforge": "1.8.0",
+    "kotlin_for_forge": "5.10.0",
+    "java": 21
+  },
+  "dedicated_server": "started and stopped cleanly; isolated test world",
+  "connected_client": "passed in earlier native run with same gameplay code except subsequent chest-preview correction",
+  "observed_live": [
+    "modern UI and animated Pokemon/item previews",
+    "admin editor button gated by OP",
+    "quest board",
+    "cosmic single reward, item texture, payment, pity and Wishlight",
+    "pack x5 payment, five rewards including Pokemon, stacked flip reveal"
+  ],
+  "automated_live": "32 chest simulations: 27/54 slots; random/specific tables; Cobblemon nested references; exactly one draft Solar Wish and forced legacy Gacha Wish each; inventory unchanged; 1774 catalog tables",
+  "not_exhaustively_verified": [
+    "all editor saves/actions",
+    "all live wish-type purchases",
+    "all quest objectives and claims",
+    "multi-client rankings concurrency",
+    "uploaded-image transfers",
+    "all GUI scales/resolutions",
+    "all rarity audio/reveal variants",
+    "vial and Potential Prism flows",
+    "optional RCT/other mods",
+    "integrated singleplayer",
+    "existing Fabric-world migration"
+  ],
+  "evidence": {
+    "build_log_sha256": "28418ab94faebae5d8d6629dc2ab76eaa344042e33e1190fae3a281c75a7d223",
+    "server_log_sha256": "e64306632e9e8b2bccf83d08ca157b5751624464c7577f409c78ddd5b19aa52e"
+  }
+}
