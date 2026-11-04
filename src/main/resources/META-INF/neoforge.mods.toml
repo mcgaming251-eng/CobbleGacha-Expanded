@@ -5,9 +5,9 @@ license="MPL-2.0"
 [[mods]]
 modId="cobbleserverutils"
 version="${mod_version}"
-displayName="CobbleGacha Expanded - NeoForge Test"
+displayName="CobbleGacha Expanded"
 authors="vinic, CobbleGacha Expanded contributors"
-description='''Native Minecraft 1.21.1 NeoForge test port of Alpha59, including banners, wishes, shops, quests, rankings, chest loot, editors and both reveal animations. Public test build; use a separate test instance.'''
+description='''CobbleGacha Expanded 3.0 for Minecraft 1.21.1 NeoForge, including banners, wishes, shops, quests, rankings, chest loot, editors and both reveal animations.'''
 
 [[mixins]]
 config="cobbleserverutils.mixins.json"

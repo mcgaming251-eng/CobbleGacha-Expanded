@@ -1,4 +1,4 @@
-CobbleGacha Expanded - Alpha60 NeoForge Test 1
+CobbleGacha Expanded - Release 3.0 NeoForge
 
 Required setup (the versions used for verification):
 Minecraft 1.21.1
@@ -9,7 +9,7 @@ Kotlin for Forge 5.10.0
 
 Install:
 1. Create a separate NeoForge test instance with the dependencies above.
-2. Put CobbleGacha-Expanded-NeoForge-2.1.0-alpha.60-neoforge-test.1.jar
+2. Put CobbleGacha-Expanded-NeoForge-3.0.jar
    in its mods folder. For multiplayer, install the same JAR on the server.
 3. Use a new world or a backup copy, not your only existing world.
 4. Press G to open the gacha menu. OP level 2 enables the editor/admin tools.

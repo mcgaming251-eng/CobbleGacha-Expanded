@@ -1,6 +1,6 @@
-# CobbleGacha Expanded - native NeoForge test port
+# CobbleGacha Expanded 3.0 - NeoForge
 
-Version: 2.1.0-alpha.60-neoforge-test.1. Baseline: Fabric Alpha59.
+Version: 3.0. Baseline: Fabric Alpha59.
 Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.265, Cobblemon NeoForge 1.8.0, Kotlin for Forge 5.10.0.
 
 ## Install for testing
@@ -19,7 +19,7 @@ The native boundary uses NeoForge deferred registries, event buses, payload hand
 
 The complete source builds; nine regression tests pass. A dedicated server starts with real Cobblemon. A separate native client connected and displayed the modern gacha menu, animated Pokemon previews, admin permission gating and the quest board. A cosmic single pull delivered its item, displayed its item texture, spent one wish and updated pity/Wishlight. A pack pull spent five wishes, granted five rewards including a Pokemon and displayed the stacked card flip reveal. Automated real-server chest simulations verify that draft rewards apply once across nested Cobblemon tables and do not alter the player inventory.
 
-This is the first full port test build, not a stable release. Exhaustive editor transactions, every quest objective, optional integrations, uploaded-image transfer, singleplayer, cross-loader migration and the full GUI-scale/resolution matrix still need testing. See PORTING-STATUS.md and validation/native-test-1.json for exact evidence and limitations.
+Release 3.0 uses the tested native port with updated release branding. Exhaustive editor transactions, every quest objective, optional integrations, uploaded-image transfer, singleplayer, cross-loader migration and the full GUI-scale/resolution matrix are not covered by the recorded development checks. See PORTING-STATUS.md and validation/native-test-1.json for exact evidence and limitations.
 
 ## Build and continue development
 
@@ -46,6 +46,6 @@ For isolated development use `gradlew.bat runServer` (`run/`) and `gradlew.bat r
 
 ## Source version
 
-This tree is the source for **2.1.0-alpha.60-neoforge-test.1**, tagged `2.1.0-alpha.60-neoforge-test.1`. Its production source and assets are copied unchanged from the tested build. See `SOURCE-MANIFEST.json` for per-file hashes and `validation/native-test-1.json` for the matching JAR checksum and recorded checks. This is the native NeoForge source, not the source of earlier Fabric releases.
+This tree is the source for **release 3.0**, tagged `3.0`. Gameplay source and assets are unchanged from the tested native port; the build version and mod display metadata now use the release branding. See `SOURCE-MANIFEST.json` for per-file hashes. The historical `validation/native-test-1.json` records the original test build's name, checksum and checks; its checksum does not describe a rebuilt 3.0 JAR. The original test-source tag remains available. This is the native NeoForge source, not the source of earlier Fabric releases.
 
 MPL-2.0 and retained asset license/credit files apply. Original item namespace: cobbleserverutils.

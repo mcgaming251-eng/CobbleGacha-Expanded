@@ -1,4 +1,6 @@
-# Native NeoForge port - test build 1
+# CobbleGacha Expanded 3.0 - native NeoForge port
+
+Release name: 3.0. This release retains the gameplay code tested below and updates build/display metadata. The historical test report and its artifact checksum remain unchanged as evidence of that original build.
 
 Date: 2026-11-04. Version: 2.1.0-alpha.60-neoforge-test.1.
 Baseline: Fabric 2.1.0-alpha.59, SHA256 6a113e9de0dd0c79ca50a7bcd274835f0989cf60c9982036bdd45335a69188b2.

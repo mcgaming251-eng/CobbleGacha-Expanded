@@ -603,7 +603,7 @@
   "src/main/resources/LICENSES/Cinzel-OFL.txt": "f2b3029aba64c378bf0963b62945eee15e564fe4330b934c8f2eb058282b5e83",
   "src/main/resources/LICENSES/Kenney-Particle-Pack-CC0.txt": "f9e70b81d8cc07c4e07c9f2eff1d94fd371a06070b18cb67c651c41158ec2975",
   "src/main/resources/LICENSES/MIT-upstream.txt": "89133078c67fc597c97e83f8e32983caeec148ae37dde401d775b0550c9b087b",
-  "src/main/resources/META-INF/neoforge.mods.toml": "738eec6b76f224378f05f8811a9baa918c8299cc28cfbdaedbce30e99a199f43",
+  "src/main/resources/META-INF/neoforge.mods.toml": "325f03b55c200f2cf8086e5f6a1c7ec0a474ea8b23810adebb271beb5786bf6a",
   "src/test/java/com/cobbleserverutils/neoforge/PortDataTest.java": "c6c9aad1affbd10286b94cf0317ee9cbe481d54e3171bbb53cf448a5f21740b5",
   "gradle/verification-metadata.xml": "582066990a176f39bfb62a3a9763fc75ea04dedd9b5809c8bee411e5a086d2c0",
   "gradle/wrapper/gradle-wrapper.jar": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172",
