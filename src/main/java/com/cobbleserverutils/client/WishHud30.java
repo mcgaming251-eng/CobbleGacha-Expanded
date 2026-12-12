@@ -45,7 +45,7 @@ public final class WishHud30 {
  static void line(net.minecraft.client.gui.GuiGraphics g,int x,int y,int w,int c){rect(g,x,y,w,1,c);}
  static String str(Object o,String f){return String.valueOf(get(o,f));}
  static void button(Ui u,net.minecraft.client.gui.GuiGraphics g,int x,int y,int w,int h,String label,int accent,boolean enabled,int mx,int my,Runnable run){
-  boolean hover=mx>=x&&mx<x+w&&my>=y&&my<y+h;CelestialSkin31.button(g,x,y,w,h,label,accent,enabled,hover);if(enabled)u.hits.add(new Hit(x,y,w,h,run));
+  boolean hover=mx>=x&&mx<x+w&&my>=y&&my<y+h;MainUiButtons.menu(g,x,y,w,h,label,accent==CYAN,enabled,hover);if(enabled)u.hits.add(new Hit(x,y,w,h,run));
  }
  @SuppressWarnings("unchecked") static Map<Integer,Object> banners(){return (Map<Integer,Object>)get(BannerDirectHooks.class,"clientBanners");}
  @SuppressWarnings("unchecked") static List<Integer> order(){return (List<Integer>)get(BannerDirectHooks.class,"visibleBannerOrder");}

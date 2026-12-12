@@ -1,0 +1,82 @@
+{
+  "durationMs": 1650,
+  "rotationDegrees": 15,
+  "halfWidthFromButtonHeight": 0.46,
+  "travelPaddingFromButtonHeight": 1,
+  "paletteForButtonVariant": {
+    "neutral": "neutral",
+    "gold": "gold",
+    "mint": "mint",
+    "quiet": "neutral",
+    "selectedNeutral": "mint"
+  },
+  "colorsFormat": "RRGGBBAA",
+  "palettes": {
+    "neutral": [
+      [
+        0,
+        "#78ccff00"
+      ],
+      [
+        0.31,
+        "#82d1ff55"
+      ],
+      [
+        0.52,
+        "#a8b6ff65"
+      ],
+      [
+        0.71,
+        "#ce9eff57"
+      ],
+      [
+        1,
+        "#ce9eff00"
+      ]
+    ],
+    "gold": [
+      [
+        0,
+        "#ffe4ac00"
+      ],
+      [
+        0.31,
+        "#ffe3aa55"
+      ],
+      [
+        0.52,
+        "#ffd48965"
+      ],
+      [
+        0.71,
+        "#f4a65d57"
+      ],
+      [
+        1,
+        "#f4a65d00"
+      ]
+    ],
+    "mint": [
+      [
+        0,
+        "#90deff00"
+      ],
+      [
+        0.31,
+        "#8ee7ff55"
+      ],
+      [
+        0.52,
+        "#9af8e865"
+      ],
+      [
+        0.71,
+        "#a4ffd457"
+      ],
+      [
+        1,
+        "#a4ffd400"
+      ]
+    ]
+  }
+}

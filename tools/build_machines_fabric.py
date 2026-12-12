@@ -45,7 +45,7 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
         'mode/GachaProfiles.java', 'banner/Backgrounds39.java', 'banner/BannerEditorHooks.java',
         'client/AnimationScreen45.java', 'client/PackClient46.java',
         'client/PackOpening45.java', 'client/ModeReveal.java',
-        'client/WishHud30.java', 'client/Gallery32.java', 'client/RewardModelPreview.java', 'client/ProgressClient28.java',
+        'client/WishHud30.java', 'client/MainUiButtons.java', 'client/Gallery32.java', 'client/RewardModelPreview.java', 'client/ProgressClient28.java',
         'compat/FittedPokemonPreview.java', 'compat/PokemonPreviewCompat.java',
         'mode/CompanionRewards.java', 'mixin/CompanionUseMixin.java', 'mixin/CompanionSpawnMixin.java',
         'client/CompanionEquipmentLayers.java', 'client/CompanionArmorVisuals.java',
@@ -99,7 +99,7 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
     for file in res.rglob('*'):
         if not file.is_file(): continue
         name = file.relative_to(res).as_posix()
-        if '/font/schedule_' in name or '/machines/' in name or 'wish_machine' in file.name or file.name.startswith('lcd_') or 'raspberry_pi_pico_board' in name or '/sounds/machine/' in name or file.name=='machine_crafting.json': result[name]=file.read_bytes()
+        if '/font/schedule_' in name or '/textures/gui/main_ui/' in name or '/machines/' in name or 'wish_machine' in file.name or file.name.startswith('lcd_') or 'raspberry_pi_pico_board' in name or '/sounds/machine/' in name or file.name=='machine_crafting.json': result[name]=file.read_bytes()
     # Validate display dependencies in the actual overlay, not only the source tree.
     import json
     for name, data in list(result.items()):

@@ -1,0 +1,126 @@
+{
+  "image": "main-ui-button-states.png",
+  "scale": 2,
+  "frames": {
+    "neutral/idle": {
+      "x": 0,
+      "y": 0,
+      "width": 256,
+      "height": 56
+    },
+    "neutral/hover": {
+      "x": 264,
+      "y": 0,
+      "width": 256,
+      "height": 56
+    },
+    "neutral/pressed": {
+      "x": 528,
+      "y": 0,
+      "width": 256,
+      "height": 56
+    },
+    "neutral/selected": {
+      "x": 792,
+      "y": 0,
+      "width": 256,
+      "height": 56
+    },
+    "neutral/disabled": {
+      "x": 1056,
+      "y": 0,
+      "width": 256,
+      "height": 56
+    },
+    "gold/idle": {
+      "x": 0,
+      "y": 64,
+      "width": 256,
+      "height": 56
+    },
+    "gold/hover": {
+      "x": 264,
+      "y": 64,
+      "width": 256,
+      "height": 56
+    },
+    "gold/pressed": {
+      "x": 528,
+      "y": 64,
+      "width": 256,
+      "height": 56
+    },
+    "gold/selected": {
+      "x": 792,
+      "y": 64,
+      "width": 256,
+      "height": 56
+    },
+    "gold/disabled": {
+      "x": 1056,
+      "y": 64,
+      "width": 256,
+      "height": 56
+    },
+    "mint/idle": {
+      "x": 0,
+      "y": 128,
+      "width": 256,
+      "height": 56
+    },
+    "mint/hover": {
+      "x": 264,
+      "y": 128,
+      "width": 256,
+      "height": 56
+    },
+    "mint/pressed": {
+      "x": 528,
+      "y": 128,
+      "width": 256,
+      "height": 56
+    },
+    "mint/selected": {
+      "x": 792,
+      "y": 128,
+      "width": 256,
+      "height": 56
+    },
+    "mint/disabled": {
+      "x": 1056,
+      "y": 128,
+      "width": 256,
+      "height": 56
+    },
+    "quiet/idle": {
+      "x": 0,
+      "y": 192,
+      "width": 256,
+      "height": 56
+    },
+    "quiet/hover": {
+      "x": 264,
+      "y": 192,
+      "width": 256,
+      "height": 56
+    },
+    "quiet/pressed": {
+      "x": 528,
+      "y": 192,
+      "width": 256,
+      "height": 56
+    },
+    "quiet/selected": {
+      "x": 792,
+      "y": 192,
+      "width": 256,
+      "height": 56
+    },
+    "quiet/disabled": {
+      "x": 1056,
+      "y": 192,
+      "width": 256,
+      "height": 56
+    }
+  }
+}
