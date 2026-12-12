@@ -1,7 +1,6 @@
 package com.cobbleserverutils.banner;
 
 import com.cobbleserverutils.ConfigFiles56;
-import com.cobbleserverutils.ItemReward;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Field;
@@ -31,7 +30,6 @@ public final class BannerCustomRewardHooks {
    private static volatile Properties props = new Properties();
    private static volatile Field serverBannerField;
    private static volatile Method givePokemonMethod;
-   private static volatile Method giveItemRewardMethod;
 
    private BannerCustomRewardHooks() {
    }
@@ -64,8 +62,10 @@ public final class BannerCustomRewardHooks {
                return null;
             }
 
-            List var10 = csv(props.getProperty(var8 + "pokemon." + var9, ""));
-            List var11 = csv(props.getProperty(var8 + "items." + var9, ""));
+            List var10 = com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
+               ? csv(props.getProperty(var8 + "pokemon." + var9, ""))
+               : List.of();
+            List var11 = BannerItemStacks.splitItems(props.getProperty(var8 + "items." + var9, ""));
             Map<String,int[]> var12 = parseAmountMap(props.getProperty(var8 + "itemAmounts." + var9, ""));
             if (var10.isEmpty() && var11.isEmpty()) {
                return null;
@@ -85,6 +85,24 @@ public final class BannerCustomRewardHooks {
                }
 
                if (!var4.isEmpty()) {
+                  // Keep the Pokémon guarantee pending when this roll awards an item.
+                  if (!var11.isEmpty()) {
+                     List<Choice> rewards = new ArrayList<>();
+                     rewards.add(new Choice(false, "", var10.size(), 1, 1));
+                     double multiplier = Math.max(1.0, var3.rateUpMultiplier);
+                     for (Object entry : var11) {
+                        String item = (String) entry;
+                        int[] amount = var12.getOrDefault(item, new int[]{1, 1});
+                        rewards.add(new Choice(true, item, BannerItemStacks.featured(var1, item) ? multiplier : 1.0, amount[0], amount[1]));
+                     }
+                     while (true) {
+                        Choice reward = weighted(rewards);
+                        if (!reward.item()) break;
+                        String granted = grantItem(var0, var1, reward.id(), reward.min(), reward.max());
+                        if (granted != null) return granted;
+                        rewards.remove(reward);
+                     }
+                  }
                   boolean var23 = BannerTestRuntime.isGuaranteedForPlayer(var1, var3);
                   if (!var23 && !var14.isEmpty()) {
                      var5 = ThreadLocalRandom.current().nextBoolean() ? var4 : var14;
@@ -111,7 +129,7 @@ public final class BannerCustomRewardHooks {
 
             for (String var29 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var11) {
                int[] var19 = var12.getOrDefault(var29, new int[]{1, 1});
-               var21.add(new BannerCustomRewardHooks.Choice(true, var29, 1.0, var19[0], var19[1]));
+               var21.add(new BannerCustomRewardHooks.Choice(true, var29, BannerItemStacks.featured(var1, var29) ? var24 : 1.0, var19[0], var19[1]));
             }
 
             for (int var28 = 0; var28 < Math.min(6, Math.max(1, var21.size())); var28++) {
@@ -174,25 +192,8 @@ public final class BannerCustomRewardHooks {
       }
    }
 
-   private static String grantItem(Object var0, Object var1, String var2, int var3, int var4) throws Exception {
-      Method var5 = giveItemRewardMethod;
-      if (var5 == null) {
-         for (Method var9 : var0.getClass().getDeclaredMethods()) {
-            if (var9.getName().equals("giveItemReward") && var9.getParameterCount() == 2) {
-               var9.setAccessible(true);
-               var5 = var9;
-               giveItemRewardMethod = var9;
-               break;
-            }
-         }
-      }
-
-      if (var5 == null) {
-         return null;
-      } else {
-         Object var10 = var5.invoke(var0, var1, List.of(new ItemReward(var2, Math.max(1, var3), Math.max(Math.max(1, var3), var4))));
-         return var10 == null ? null : String.valueOf(var10);
-      }
+   private static String grantItem(Object logic, Object player, String item, int min, int max) {
+      return BannerItemStacks.grant(player, item, min, max);
    }
 
    private static void prepareIvForTier(String var0) {

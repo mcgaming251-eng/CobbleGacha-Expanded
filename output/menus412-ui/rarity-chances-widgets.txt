@@ -1,0 +1,17 @@
+com.cobbleserverutils.machine.client.MachineBannerScreen size 480x270
+Back @ 812,20 120x23
+> Rarity chances @ 26,81 440x23
+Featured Pokemon prices @ 480,81 452x23
+Rarity weights: Custom @ 26,123 280x23
+Value @ 42,216 140x21
+Available @ 38,290 148x23
+Value @ 225,216 140x21
+Available @ 221,290 148x23
+Value @ 408,216 140x21
+Available @ 404,290 148x23
+Value @ 591,216 140x21
+Available @ 587,290 148x23
+Value @ 774,216 140x21
+Available @ 770,290 148x23
+Reload saved settings @ 26,498 180x23
+Save changes @ 712,498 220x23

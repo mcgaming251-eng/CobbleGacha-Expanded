@@ -9,16 +9,25 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     mavenCentral()
     maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup('software.bernie.geckolib') }
+    }
 }
 neoForge {
     version = neo_version
     runs {
         client {
             client()
-            gameDirectory = file('run-client')
+            gameDirectory = project.hasProperty('itemModeTest')
+                ? layout.buildDirectory.dir('general-mode/client').get().asFile
+                : file('run-client')
+            if (project.hasProperty('itemModeTest')) {
+                programArguments.addAll '--username', 'ItemModeTester', '--quickPlayMultiplayer', '127.0.0.1:25650', '--width', '1280', '--height', '720'
+            }
             jvmArgument '-Xmx4G'
             if (project.hasProperty('portClientConnect')) {
-                programArguments.addAll '--username', 'PortTester', '--quickPlayMultiplayer', '127.0.0.1:25596', '--width', '1280', '--height', '720'
+                programArguments.addAll '--username', 'PortTester', '--quickPlayMultiplayer', '127.0.0.1:25596', '--width', '1920', '--height', '1080'
             }
         }
         server { server(); programArgument '--nogui'; jvmArgument '-Xmx4G' }
@@ -26,13 +35,46 @@ neoForge {
     mods { cobbleserverutils { sourceSet sourceSets.main } }
 }
 dependencies {
-    implementation files('vendor/cobblemon-neoforge-1.8.0.jar')
+    if (project.hasProperty('itemModeTest')) {
+        compileOnly files('vendor/cobblemon-neoforge-1.8.0.jar')
+        testRuntimeOnly files('vendor/cobblemon-neoforge-1.8.0.jar')
+    } else {
+        implementation files('vendor/cobblemon-neoforge-1.8.0.jar')
+    }
     implementation 'thedarkcolour:kotlinforforge-neoforge:5.10.0'
     compileOnly fileTree('vendor') { include 'rct*-neoforge-*.jar' }
+    compileOnly(file('vendor/geckolib-neoforge-1.21.1-4.9.3.jar').exists()
+        ? files('vendor/geckolib-neoforge-1.21.1-4.9.3.jar')
+        : 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3')
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.joml:joml:1.10.5'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+configurations { networkPatcher }
+dependencies { networkPatcher 'org.ow2.asm:asm-tree:9.10.1' }
+abstract class NetworkBuildTools {
+    @javax.inject.Inject
+    abstract org.gradle.process.ExecOperations getExecOperations()
+}
+def networkBuildTools = objects.newInstance(NetworkBuildTools)
+tasks.register('compileNetworkPatcher', JavaCompile) {
+    source = files('tools/PatchNetworkSync.java')
+    classpath = configurations.networkPatcher
+    destinationDirectory = layout.buildDirectory.dir('network-patcher')
+}
+tasks.named('jar') {
+    dependsOn 'compileNetworkPatcher'
+    inputs.file 'tools/PatchNetworkSync.java'
+    doLast {
+        def output = archiveFile.get().asFile
+        networkBuildTools.execOperations.javaexec {
+            classpath = files(layout.buildDirectory.dir('network-patcher')) + configurations.networkPatcher
+            mainClass = 'PatchNetworkSync'
+            args output.absolutePath, layout.buildDirectory.dir('network-overlay').get().asFile.absolutePath, output.absolutePath
+        }
+    }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
 tasks.named('jar') { manifest.attributes('Implementation-Version': project.version) }
@@ -45,4 +87,13 @@ tasks.named('test') {
     def testTemp = layout.buildDirectory.dir('test-tmp')
     doFirst { testTemp.get().asFile.mkdirs() }
     systemProperty 'java.io.tmpdir', testTemp.get().asFile.absolutePath
+}
+
+// The small Fabric loader boundary is compiled against the same game API, then remapped.
+tasks.register('writeMachineClasspath') {
+    doLast {
+        def output = layout.buildDirectory.file('machines/compile-classpath.txt').get().asFile
+        output.parentFile.mkdirs()
+        output.text = sourceSets.main.compileClasspath.asPath
+    }
 }

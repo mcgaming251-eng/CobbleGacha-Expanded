@@ -1,6 +1,8 @@
 package com.cobbleserverutils.banner;
 
 import com.cobbleserverutils.ConfigFiles56;
+import com.cobbleserverutils.machine.SchedulePolicy;
+import com.cobbleserverutils.machine.SchedulePlan;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Constructor;
@@ -59,7 +61,16 @@ public final class AutoRotationHooks {
             loadState();
             synchronized (var2.lock()) {
                List var4 = var2.limitedBanners();
+               if (!AutoSchedulerSettings.isEnabled()) {
+                  boolean stopped=false;
+                  for(String id:new ArrayList<>(autoActive))stopped|=var2.activeEnds().remove(id)!=null;
+                  autoActive.clear();currentBatch.clear();batchEndEpochMs=0;
+                  var2.maintenance();if(stopped){var2.saveRuntimeState();saveState();}return;
+               }
                if (var4.isEmpty()) {
+                  var2.maintenance();
+                  boolean stale=!currentBatch.isEmpty()||!autoActive.isEmpty()||batchEndEpochMs!=0;
+                  currentBatch.clear();autoActive.clear();batchEndEpochMs=0;if(stale)saveState();
                   return;
                }
 
@@ -67,6 +78,7 @@ public final class AutoRotationHooks {
                boolean var6 = migrateIfNeeded(var2, var4, var0);
 
                for (String var8 : new ArrayList<>(autoActive)) {
+                  if(!SchedulePolicy.automatic(var8)){var2.activeEnds().remove(var8);autoActive.remove(var8);var5=true;var6=true;continue;}
                   if (!var2.activeEnds().containsKey(var8) || var2.bannerById(var4, var8) == null) {
                      autoActive.remove(var8);
                      var6 = true;
@@ -85,6 +97,8 @@ public final class AutoRotationHooks {
                   }
                }
 
+               boolean eligible=false;for(Object banner:var4)if(SchedulePolicy.automatic(var2.bannerId(banner))){eligible=true;break;}
+               if(!eligible){boolean stale=!currentBatch.isEmpty()||batchEndEpochMs!=0;currentBatch.clear();batchEndEpochMs=0;if(var5){var2.reorderActive();var2.saveRuntimeState();}if(var6||stale)saveState();return;}
                if (batchEndEpochMs <= 0L || currentBatch.isEmpty()) {
                   buildNextBatch(var2, var4, var0);
                   batchEndEpochMs = var0 + AutoSchedulerSettings.getDurationMs();
@@ -128,7 +142,7 @@ public final class AutoRotationHooks {
                   }
 
                   Object var28 = var2.bannerById(var4, var27);
-                  if (var28 != null && !var2.activeEnds().containsKey(var27) && !hasPendingFutureSchedule(var2, var27, var0)) {
+                  if (var28 != null && SchedulePolicy.automatic(var27) && !var2.activeEnds().containsKey(var27) && !hasPendingFutureSchedule(var2, var27, var0)) {
                      var2.activeEnds().put(var27, batchEndEpochMs);
                      autoActive.add(var27);
                      var5 = true;
@@ -170,7 +184,7 @@ public final class AutoRotationHooks {
          long var3 = System.currentTimeMillis();
          synchronized (var2.lock()) {
             List var6 = var2.limitedBanners();
-            if (var6.isEmpty()) {
+            if (var6.isEmpty() || !AutoSchedulerSettings.isEnabled()) {
                return var1;
             }
 
@@ -195,17 +209,21 @@ public final class AutoRotationHooks {
                AutoRotationHooks.CursorResult var15 = previewBatch(var2, var6, var26, var3, var7);
                var26 = var15.nextId;
                var14.addAll(var15.banners);
-               if (var14.isEmpty()) {
-                  break;
-               }
+               if (var14.isEmpty()) {break;}
 
                long var16 = var27 + var13 * AutoSchedulerSettings.getDurationMs();
                long var18 = Math.max(0L, var16 - var3);
 
+               var reserved=SchedulePolicy.reservations(var3);
+               int capacity=Math.max(0,AutoSchedulerSettings.getActiveSlots()-SchedulePlan.occupied(reserved,var16));
+               int rank=0;
                for (Object var21 : var14) {
+                  if(rank>=capacity)break;
                   String var22 = var2.bannerId(var21);
-                  if (var7.add(var22)) {
-                     var1.add(var2.newUpcoming(var21, var18, AutoSchedulerSettings.getDurationMs(), false));
+                  long until=SchedulePlan.automaticEnd(var16,var16+AutoSchedulerSettings.getDurationMs(),rank+1,AutoSchedulerSettings.getActiveSlots(),reserved);
+                  if (until>var16 && var7.add(var22)) {
+                     rank++;
+                     var1.add(var2.newUpcoming(var21, var18, until-var16, false));
                      if (++var11 >= AutoSchedulerSettings.getUpcomingCount()) {
                         break;
                      }
@@ -277,7 +295,7 @@ public final class AutoRotationHooks {
          currentBatch.clear();
          if (autoActive.isEmpty() && !var0.activeEnds().isEmpty()) {
             for (String var11 : new ArrayList<>(var0.activeEnds().keySet())) {
-               if (var0.bannerById(var1, var11) != null && currentBatch.size() < AutoSchedulerSettings.getActiveSlots()) {
+               if (SchedulePolicy.automatic(var11) && var0.bannerById(var1, var11) != null && currentBatch.size() < AutoSchedulerSettings.getActiveSlots()) {
                   currentBatch.add(var11);
                   autoActive.add(var11);
                }
@@ -288,7 +306,7 @@ public final class AutoRotationHooks {
             }
          } else {
             for (String var5 : autoActive) {
-               if (var0.bannerById(var1, var5) != null && !currentBatch.contains(var5) && currentBatch.size() < AutoSchedulerSettings.getActiveSlots()) {
+               if (SchedulePolicy.automatic(var5) && var0.bannerById(var1, var5) != null && !currentBatch.contains(var5) && currentBatch.size() < AutoSchedulerSettings.getActiveSlots()) {
                   currentBatch.add(var5);
                }
             }
@@ -313,7 +331,7 @@ public final class AutoRotationHooks {
             int var7 = var1.indexOf(var6);
             String var8 = var0.bannerId(var6);
             var10 = var0.bannerId(var1.get((var7 + 1) % var1.size()));
-            if (!currentBatch.contains(var8)) {
+            if (SchedulePolicy.automatic(var8) && !currentBatch.contains(var8)) {
                currentBatch.add(var8);
             }
          }
@@ -391,7 +409,7 @@ public final class AutoRotationHooks {
             String var7 = var0.bannerId(var6);
             var4 = (var4 + 1) % var1.size();
             var5++;
-            if (!hasPendingFutureSchedule(var0, var7, var2) && !currentBatch.contains(var7)) {
+            if (SchedulePolicy.automatic(var7) && !hasPendingFutureSchedule(var0, var7, var2) && !currentBatch.contains(var7)) {
                currentBatch.add(var7);
             }
          }
@@ -417,7 +435,7 @@ public final class AutoRotationHooks {
             String var10 = var0.bannerId(var9);
             var7 = (var7 + 1) % var1.size();
             var8++;
-            if (!hasPendingFutureSchedule(var0, var10, var3) && !var5.contains(var10)) {
+            if (SchedulePolicy.automatic(var10) && !hasPendingFutureSchedule(var0, var10, var3) && !var5.contains(var10)) {
                boolean var11 = false;
                Iterator var12 = var6.iterator();
 
@@ -539,7 +557,8 @@ public final class AutoRotationHooks {
             Files.createDirectories(STATE_FILE.getParent());
             Properties var1 = new Properties();
             var1.setProperty("version", "2");
-            var1.setProperty("enabled", "true");
+            if(Files.exists(STATE_FILE))try(InputStream input=Files.newInputStream(STATE_FILE)){var1.load(input);}
+            var1.setProperty("enabled", Boolean.toString(AutoSchedulerSettings.isEnabled()));
             var1.setProperty("slots", Integer.toString(AutoSchedulerSettings.getActiveSlots()));
             var1.setProperty("durationMs", Long.toString(AutoSchedulerSettings.getDurationMs()));
             var1.setProperty("upcomingAutoCount", Integer.toString(AutoSchedulerSettings.getUpcomingCount()));
@@ -680,7 +699,7 @@ public final class AutoRotationHooks {
          ArrayList var1 = new ArrayList();
 
          for (Object var3 : this.banners()) {
-            if (!this.bannerPermanent(var3)) {
+            if (!this.bannerPermanent(var3) && SchedulePolicy.ready(this.bannerId(var3))) {
                var1.add(var3);
             }
          }

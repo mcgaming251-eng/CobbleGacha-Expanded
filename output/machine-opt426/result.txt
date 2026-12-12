@@ -1,0 +1,1 @@
+PASS: full render streams, CPU submission benchmark and four matched visual captures completed.

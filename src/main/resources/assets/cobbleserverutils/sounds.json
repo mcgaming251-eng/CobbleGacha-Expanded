@@ -166,5 +166,50 @@
         "stream": false
       }
     ]
+  },
+  "machine.token": {
+    "subtitle": "subtitles.cobbleserverutils.machine.token",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:machine/token",
+        "stream": false
+      }
+    ]
+  },
+  "machine.motor": {
+    "subtitle": "subtitles.cobbleserverutils.machine.motor",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:machine/motor",
+        "stream": false
+      }
+    ]
+  },
+  "machine.drop": {
+    "subtitle": "subtitles.cobbleserverutils.machine.drop",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:machine/drop",
+        "stream": false
+      }
+    ]
+  },
+  "machine.ready": {
+    "subtitle": "subtitles.cobbleserverutils.machine.ready",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:machine/ready",
+        "stream": false
+      }
+    ]
+  },
+  "machine.collect": {
+    "subtitle": "subtitles.cobbleserverutils.machine.collect",
+    "sounds": [
+      {
+        "name": "cobbleserverutils:machine/collect",
+        "stream": false
+      }
+    ]
   }
 }

@@ -6,10 +6,11 @@ import com.cobbleserverutils.platform.networking.v1.*;
 import java.nio.file.*;
 import java.util.*;
 import java.lang.reflect.*;
+import com.cobbleserverutils.mode.GachaProfiles;
 
 public final class WishTypes27 {
     public static final Map<WishKind27,net.minecraft.world.item.Item> ITEMS=new EnumMap<>(WishKind27.class);
-    public static final class Snapshot {public Map<String,String> banners=new HashMap<>();public Map<Integer,String> indices=new HashMap<>();public Map<String,Backgrounds39.Settings> backgrounds=new HashMap<>();public Map<Integer,Backgrounds39.Settings> backgroundIndices=new HashMap<>();public Map<String,Long> balances=new HashMap<>();public Map<String,Long> currencies=new HashMap<>();public boolean admin;public boolean rankingsEnabled=true;public long rankingsRevision=-1;public Pity28.View progress;}
+    public static final class Snapshot {public Map<String,String> banners=new HashMap<>();public Map<Integer,String> indices=new HashMap<>();public Map<String,Backgrounds39.Settings> backgrounds=new HashMap<>();public Map<Integer,Backgrounds39.Settings> backgroundIndices=new HashMap<>();public Map<String,Long> balances=new HashMap<>();public Map<String,Long> currencies=new HashMap<>();public boolean admin;public String mode="COBBLEMON";public boolean needsSetup;public boolean rankingsEnabled=true;public long rankingsRevision=-1;public Pity28.View progress;}
     public static void register(){
         for(var k:WishKind27.values())if(k!=WishKind27.GACHA)ITEMS.put(k,com.cobbleserverutils.neoforge.NativeItems.WISHES.get(k).get());
         PayloadTypeRegistry.playS2C().register(WishSync27.TYPE,WishSync27.CODEC);
@@ -31,8 +32,8 @@ public final class WishTypes27 {
     }
     public static void sync(net.minecraft.server.level.ServerPlayer p){
         try {
-        Snapshot s=new Snapshot();Properties cfg=properties();
-        for(var b:BannerTestRuntime.allBanners()){String kind=Pity28.effective(Pity28.settings(),WishKind27.parse(cfg.getProperty("banner."+b.id+".wishType","GACHA"))).name();s.banners.put(b.id,kind);s.indices.put(b.index,kind);var background=Backgrounds39.read(cfg,b.id);s.backgrounds.put(b.id,background);s.backgroundIndices.put(b.index,background);}
+        Snapshot s=new Snapshot();s.mode=GachaProfiles.current().name();s.needsSetup=p.hasPermissions(2)&&!GachaProfiles.configured();Properties cfg=properties();
+        for(var b:BannerTestRuntime.allBanners()){String kind=Pity28.effective(Pity28.settings(),WishKind27.parse(cfg.getProperty("banner."+b.id+".wishType","GACHA"))).name();s.banners.put(b.id,kind);s.indices.put(b.index,kind);var background=Backgrounds39.read(cfg,b.id);background.animation=GachaProfiles.animation(background.animation);s.backgrounds.put(b.id,background);s.backgroundIndices.put(b.index,background);}
         for(var k:WishKind27.values())s.balances.put(k.name(),Economy67.wishBalance(p,k));
         for(String c:List.of("WISHSTONE","WISHLIGHT","WISHPRISM"))s.currencies.put(c,Economy67.balance(p,c));s.admin=p.hasPermissions(2);s.rankingsEnabled=Rankings58.enabled();s.rankingsRevision=Rankings58.revision();
         s.progress=Pity28.view(PlayerDataStore.INSTANCE.get(p));

@@ -69,7 +69,7 @@ public final class PokemonPreviewCompat {
             var4 = "resolve";
             resolve();
             var4 = "pose";
-            var5 = invokePublicNoArg(var0, "pose", "getMatrices", "pose");
+            var5 = invokePublicNoArg(var0, "pose", "getMatrices", "method_51448");
             if (var5 == null) {
                throw new NoSuchMethodException("GUI pose/getMatrices/pose");
             }
@@ -77,14 +77,14 @@ public final class PokemonPreviewCompat {
             var4 = "state";
             Object var10 = stateFor(var9);
             var4 = "flush-background";
-            invokePublicNoArgRequired(var0, "flush", "draw", "flush");
+            invokePublicNoArgRequired(var0, "flush", "draw", "method_51452");
             var4 = "push";
-            invokePublicNoArgRequired(var5, "pushPose", "push", "pushPose");
+            invokePublicNoArgRequired(var5, "pushPose", "push", "method_22903");
             var6 = true;
             var4 = "transform";
             FittedPokemonPreview.before(var10, var5);
-            invokeNumeric3(var5, new String[]{"translate", "translate"}, var2 + 8.0, var3 + 1.0, 0.0);
-            invokeNumeric3(var5, new String[]{"scale", "scale"}, 1.6, 1.6, 1.0);
+            invokeNumeric3(var5, new String[]{"translate", "method_22904"}, var2 + 8.0, var3 + 1.0, 0.0);
+            invokeNumeric3(var5, new String[]{"scale", "method_22905"}, 1.6, 1.6, 1.0);
             var4 = "rotation";
             Object var11 = nativeRotation();
             var4 = "native-draw";
@@ -101,10 +101,10 @@ public final class PokemonPreviewCompat {
 
             FittedPokemonPreview.after(var10, var5);
             var4 = "pop";
-            invokePublicNoArgRequired(var5, "popPose", "pop", "popPose");
+            invokePublicNoArgRequired(var5, "popPose", "pop", "method_22909");
             var6 = false;
             var4 = "flush";
-            invokePublicNoArgRequired(var0, "flush", "draw", "flush");
+            invokePublicNoArgRequired(var0, "flush", "draw", "method_51452");
             if (!loggedSuccess) {
                loggedSuccess = true;
                System.out
@@ -129,7 +129,7 @@ public final class PokemonPreviewCompat {
          } finally {
             if (var6 && var5 != null) {
                try {
-                  invokePublicNoArgRequired(var5, "popPose", "pop", "popPose");
+                  invokePublicNoArgRequired(var5, "popPose", "pop", "method_22909");
                } catch (Throwable var24) {
                }
             }
@@ -201,7 +201,7 @@ public final class PokemonPreviewCompat {
    }
 
    private static Object renderableFromStack(Object var0) throws Exception {
-      Object var1 = invokePublicNoArg(var0, "getItem", "getItem");
+      Object var1 = invokePublicNoArg(var0, "getItem", "method_7909");
       if (var1 == null) {
          return null;
       } else {
@@ -230,7 +230,7 @@ public final class PokemonPreviewCompat {
          if (var7.length == 3 && var7[0].isInstance(var0) && var7[1].isInstance(var1)) {
             Object var8 = null;
 
-            for (String var12 : new String[]{"EMPTY", "EMPTY"}) {
+            for (String var12 : new String[]{"EMPTY", "field_8037"}) {
                try {
                   var8 = var7[2].getField(var12).get(null);
                   break;
@@ -251,7 +251,7 @@ public final class PokemonPreviewCompat {
 
    private static Object componentSnapshot(Object var0) {
       try {
-         return invokePublicNoArg(var0, "getComponentsPatch", "getComponentChanges", "getComponentsPatch");
+         return invokePublicNoArg(var0, "getComponentsPatch", "getComponentChanges", "method_57380");
       } catch (Exception var2) {
          return null;
       }
@@ -299,10 +299,11 @@ public final class PokemonPreviewCompat {
    private static Object nativeRotation() throws Exception {
       Class var0 = Class.forName("org.joml.Quaternionf");
       Object var1 = var0.getConstructor().newInstance();
+      float yaw = 35.0F + FittedPokemonPreview.yaw();
       if (fromEulerDegrees != null) {
          try {
             Class var2 = Class.forName("org.joml.Vector3f");
-            Object var3 = var2.getConstructor(float.class, float.class, float.class).newInstance(13.0F, 35.0F, 0.0F);
+            Object var3 = var2.getConstructor(float.class, float.class, float.class).newInstance(13.0F, yaw, 0.0F);
             Object var4 = fromEulerDegrees.invoke(null, var1, var3);
             if (var4 != null) {
                return var4;
@@ -312,7 +313,7 @@ public final class PokemonPreviewCompat {
       }
 
       Method var6 = var0.getMethod("rotationXYZ", float.class, float.class, float.class);
-      var6.invoke(var1, (float)Math.toRadians(13.0), (float)Math.toRadians(35.0), 0.0F);
+      var6.invoke(var1, (float)Math.toRadians(13.0), (float)Math.toRadians(yaw), 0.0F);
       return var1;
    }
 

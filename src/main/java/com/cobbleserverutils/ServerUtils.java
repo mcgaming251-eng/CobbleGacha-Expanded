@@ -43,29 +43,30 @@ public final class ServerUtils implements ModInitializer {
       }
    }
 
+   public static boolean hasCobblemon() {
+      return PlatformLoader.getInstance().isModLoaded("cobblemon");
+   }
+
    public void onInitialize() {
       config = UtilsConfig.Companion.load();
       ModItems.INSTANCE.register();
       ServerNetworking.INSTANCE.register();
-      TrainerDropHandler.INSTANCE.register();
+      if (hasCobblemon()) TrainerDropHandler.INSTANCE.register();
       ChestLoot.INSTANCE.register();
       CommandRegistrationCallback.EVENT.register(ServerUtils::onInitialize$lambda$0);
       ServerLifecycleEvents.SERVER_STARTED.register(ServerUtils::onInitialize$lambda$1);
-      if (PlatformLoader.getInstance().isModLoaded("rctmod")) {
+      if (hasCobblemon() && PlatformLoader.getInstance().isModLoaded("rctmod")) {
          BooleanRef loggedTypes = new BooleanRef();
          ServerTickEvents.END_SERVER_TICK.register(server -> onInitialize$lambda$2(loggedTypes, server));
       }
 
       ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(ServerUtils::onInitialize$lambda$3);
-      LOGGER.info("Cobblemon Server Utils inicializado: /sethome, /home, /rtp + tela de Gacha e Desejo de Arceus");
+      LOGGER.info("CobbleGacha Expanded initialized: banners, wishes and admin tools.");
       AutoRotationHooks.register();
    }
 
    private static final void onInitialize$lambda$0(CommandDispatcher dispatcher, net.minecraft.commands.CommandBuildContext var1, net.minecraft.commands.Commands.CommandSelection var2) {
-      HomeCommands var10000 = HomeCommands.INSTANCE;
       Intrinsics.checkNotNull(dispatcher);
-      var10000.register(dispatcher);
-      RtpCommand.INSTANCE.register(dispatcher);
       BannerAdminCommands.register(dispatcher);
       GachaMenuCommand.register(dispatcher);
    }
@@ -74,7 +75,7 @@ public final class ServerUtils implements ModInitializer {
       PlayerDataStore var10000 = PlayerDataStore.INSTANCE;
       Intrinsics.checkNotNull(server);
       var10000.init(server);
-      GachaPools.INSTANCE.rebuild();
+      if (hasCobblemon()) GachaPools.INSTANCE.rebuild();
    }
 
    private static final void onInitialize$lambda$2(BooleanRef $loggedTypes, MinecraftServer var1) {
@@ -85,7 +86,7 @@ public final class ServerUtils implements ModInitializer {
 
    private static final void onInitialize$lambda$3(MinecraftServer var0, net.minecraft.server.packs.resources.ResourceManager var1, boolean success) {
       if (success) {
-         GachaPools.INSTANCE.rebuild();
+         if (hasCobblemon()) GachaPools.INSTANCE.rebuild();
       }
    }
 

@@ -1,0 +1,6 @@
+com.cobbleserverutils.machine.client.AdminHubScreen size 480x270
+Server events @ 52,108 388x23
+Test banner odds @ 520,108 388x23
+Player banks and rankings @ 52,276 388x23
+Machine directory @ 520,276 388x23
+Back @ 812,498 120x23

@@ -84,7 +84,9 @@ public final class ConfigPathHooks {
             Files.createDirectories(var1);
          }
 
-         String var2 = "/defaults/cobblegacha/cobbleserverutils-banners.properties";
+         String var2 = com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
+            ? "/defaults/cobblegacha/cobbleserverutils-banners.properties"
+            : "/defaults/cobblegacha/item-banners.properties";
 
          try (InputStream var3 = ConfigPathHooks.class.getResourceAsStream(var2)) {
             if (var3 == null) {

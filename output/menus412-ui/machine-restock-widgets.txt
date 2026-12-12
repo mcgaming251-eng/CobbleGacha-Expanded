@@ -1,0 +1,9 @@
+com.cobbleserverutils.machine.client.MachineScreen size 480x270
+Close @ 798,60 65x20
+Machines @ 691,60 100x20
+Supply: UNLIMITED @ 105,153 240x20
+Value @ 109,210 122x18
+Auto restock: NONE @ 105,247 260x20
+Back @ 105,442 140x20
+Save stock settings @ 260,442 180x20
+Restock saved limit now @ 455,442 400x20

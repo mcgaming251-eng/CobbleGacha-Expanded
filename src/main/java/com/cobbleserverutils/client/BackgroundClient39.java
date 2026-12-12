@@ -171,7 +171,7 @@ public final class BackgroundClient39 {
     public static void builder(Object gui,int width,int height){
         if(!"BUILDER".equals(WishHud30.get(BannerEditorHooks.class,"mode")))return;
         int[] box=(int[])WishHud30.invoke(BannerEditorHooks.class,"builderBox",width,height);
-        BannerBuilderSkin41.button(gui,box[0]+134,box[1]+84,160,24,"BACKGROUNDS / PREVIEW",0xff2e4763,0xffe4d8ad);
+        BannerBuilderSkin41.button(gui,box[0]+134,box[1]+84,160,24,"Backgrounds",0xff2e4763,0xffe4d8ad);
     }
     public static boolean builderClick(double x,double y,int width,int height){
         if(!"BUILDER".equals(WishHud30.get(BannerEditorHooks.class,"mode")))return false;

@@ -81,16 +81,17 @@ public final class BannerPoolServerNet {
    private static String buildData(Object var0) {
       String var10000;
       try {
-         Class var1 = Class.forName("com.cobbleserverutils.GachaPools");
-         Object var2 = var1.getField("INSTANCE").get(null);
+         boolean pokemon = com.cobbleserverutils.mode.GachaProfiles.usesPokemon();
+         Class var1 = pokemon ? Class.forName("com.cobbleserverutils.GachaPools") : null;
+         Object var2 = pokemon ? var1.getField("INSTANCE").get(null) : null;
          Class var3 = Class.forName("com.cobbleserverutils.ServerUtils");
          Object var4 = var3.getField("INSTANCE").get(null);
          Object var5 = var3.getMethod("getConfig").invoke(var4);
-         List var6 = list(var1.getMethod("getRare").invoke(var2));
-         List var7 = list(var1.getMethod("getEpic").invoke(var2));
-         List var8 = list(var1.getMethod("getUltra").invoke(var2));
-         List var9 = list(var1.getMethod("getLegendary").invoke(var2));
-         List var10 = list(var1.getMethod("getMegaStones").invoke(var2));
+         List var6 = pokemon ? list(var1.getMethod("getRare").invoke(var2)) : List.of();
+         List var7 = pokemon ? list(var1.getMethod("getEpic").invoke(var2)) : List.of();
+         List var8 = pokemon ? list(var1.getMethod("getUltra").invoke(var2)) : List.of();
+         List var9 = pokemon ? list(var1.getMethod("getLegendary").invoke(var2)) : List.of();
+         List var10 = pokemon ? list(var1.getMethod("getMegaStones").invoke(var2)) : List.of();
          double var11 = dget(var5, "getChanceRarePercent");
          double var13 = dget(var5, "getChanceEpicPercent");
          double var15 = 1.8;
@@ -104,6 +105,7 @@ public final class BannerPoolServerNet {
          Properties var29 = loadBannerProperties();
 
          for (BannerTestRuntime.BannerDef var31 : BannerTestRuntime.visibleBanners()) {
+            if (!com.cobbleserverutils.mode.GachaProfiles.usesBanner(var29, var31.id)) continue;
             boolean var32 = BannerTestRuntime.isGuaranteedForPlayer(var0, var31);
             var28.append("B|")
                .append(var31.index)
@@ -145,6 +147,7 @@ public final class BannerPoolServerNet {
 
          for (BannerTestRuntime.UpcomingDef var39 : BannerTestRuntime.upcomingBanners()) {
             BannerTestRuntime.BannerDef var40 = var39.banner;
+            if (!com.cobbleserverutils.mode.GachaProfiles.usesBanner(var29, var40.id)) continue;
             var28.append("U|")
                .append(var40.index)
                .append('|')
@@ -197,8 +200,10 @@ public final class BannerPoolServerNet {
    ) {
       if (!(var4 <= 0.0)) {
          String var9 = "banner." + var1.id + ".";
-         List var10 = csv(var6.getProperty(var9 + "pokemon." + var3, ""));
-         List var11 = csv(var6.getProperty(var9 + "items." + var3, ""));
+         List var10 = com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
+            ? csv(var6.getProperty(var9 + "pokemon." + var3, ""))
+            : List.of();
+         List var11 = BannerItemStacks.splitItems(var6.getProperty(var9 + "items." + var3, ""));
          Map var12 = parseAmountMap(var6.getProperty(var9 + "itemAmounts." + var3, ""));
          if (!var10.isEmpty() || !var11.isEmpty()) {
             ArrayList var13 = new ArrayList();
@@ -213,9 +218,14 @@ public final class BannerPoolServerNet {
             }
 
             boolean var23 = var1.fiftyFifty && tierMatchesFifty(var3, var1.fiftyFiftyTier) && !var13.isEmpty();
+            double var24 = Math.max(1.0, var1.rateUpMultiplier);
+            var featuredItems = new java.util.HashSet<String>();
+            for (Object item : var11) if (BannerItemStacks.featured(var7, (String) item)) featuredItems.add((String) item);
             if (var23) {
-               double var25 = !var8 && !var14.isEmpty() ? var4 * 0.5 : var4;
-               double var26 = !var8 && !var14.isEmpty() ? var4 * 0.5 : 0.0;
+               double totalWeight = var10.size() + var11.size() + featuredItems.size() * (var24 - 1.0);
+               double pokemonChance = var4 * var10.size() / totalWeight;
+               double var25 = !var8 && !var14.isEmpty() ? pokemonChance * 0.5 : pokemonChance;
+               double var26 = pokemonChance - var25;
 
                for (String var33 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var13) {
                   appendCustomPokemon(var0, var1, var2, var33, var25 / var13.size(), var4, true, var8 ? "GUARANTEED RATE UP" : "RATE UP 50/50");
@@ -224,9 +234,14 @@ public final class BannerPoolServerNet {
                for (String var34 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var14) {
                   appendCustomPokemon(var0, var1, var2, var34, var26 / var14.size(), var4, false, "OFF-RATE 50/50");
                }
+               for (Object entry : var11) {
+                  String item = (String) entry;
+                  int[] amount = (int[]) var12.getOrDefault(item, new int[]{1, 1});
+                  double weight = featuredItems.contains(item) ? var24 : 1.0;
+                  appendCustomItem(var0, var1, var2, item, amount[0], amount[1], var4 * weight / totalWeight, var4);
+               }
             } else {
-               double var24 = Math.max(1.0, var1.rateUpMultiplier);
-               double var18 = var11.size() + var14.size() + var13.size() * var24;
+               double var18 = var11.size() + var14.size() + var13.size() * var24 + featuredItems.size() * (var24 - 1.0);
                if (!(var18 <= 0.0)) {
                   for (String var21 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var13) {
                      appendCustomPokemon(var0, var1, var2, var21, var4 * var24 / var18, var4, true, "RATE UP X" + String.format(Locale.ROOT, "%.1f", var24));
@@ -238,7 +253,8 @@ public final class BannerPoolServerNet {
 
                   for (String var32 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var11) {
                      int[] var22 = (int[])var12.getOrDefault(var32, new int[]{1, 1});
-                     appendCustomItem(var0, var1, var2, var32, var22[0], var22[1], var4 / var18, var4);
+                     double weight = featuredItems.contains(var32) ? var24 : 1.0;
+                     appendCustomItem(var0, var1, var2, var32, var22[0], var22[1], var4 * weight / var18, var4);
                   }
                }
             }

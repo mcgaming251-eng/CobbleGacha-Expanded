@@ -1,8 +1,5 @@
 package com.cobbleserverutils.quest;
 
-import com.cobblemon.mod.common.api.events.CobblemonEvents;
-import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
-import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.cobbleserverutils.ConfigFiles56;
 import com.cobbleserverutils.economy.Economy67;
 import com.cobbleserverutils.economy.ShopModel67;
@@ -25,9 +22,9 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import com.cobbleserverutils.platform.command.v2.CommandRegistrationCallback;
 import com.cobbleserverutils.platform.event.lifecycle.v1.ServerLifecycleEvents;
 import com.cobbleserverutils.platform.event.lifecycle.v1.ServerLifecycleEvents.ServerStarted;
@@ -81,7 +78,6 @@ public final class QuestTestService67 {
                directory = null;
             }
          });
-         CobblemonEvents.POKEMON_CAPTURED.subscribe(QuestTestService67::captured);
          QuestEvents12.register();
       }
    }
@@ -148,6 +144,7 @@ public final class QuestTestService67 {
    }
 
    private static synchronized void saveEditor(QuestView67.Editor var0) throws IOException {
+      com.cobbleserverutils.economy.SettingsSync.checkQuestEditor(var0);
       if (var0 == null) {
          throw new IllegalArgumentException("Missing quest editor payload");
       } else {
@@ -295,11 +292,7 @@ public final class QuestTestService67 {
       }
    }
 
-   private static void captured(PokemonCapturedEvent var0) {
-      record(var0.getPlayer(), "CAPTURE", var0.getPokemon(), 1);
-   }
-
-   public static void record(ServerPlayer var0, String var1, Pokemon var2, int var3) {
+   public static void record(ServerPlayer var0, String var1, Predicate<QuestDefinition67> var2, int var3) {
       if (var0 != null && var3 > 0 && directory != null) {
          boolean var4;
          synchronized (QuestTestService67.class) {
@@ -329,7 +322,7 @@ public final class QuestTestService67 {
    }
 
    private static boolean applyEvent(
-      Map<String, Integer> var0, QuestCycleManager.CycleSnapshot var1, Map<String, QuestDefinition67> var2, String var3, Pokemon var4, int var5
+      Map<String, Integer> var0, QuestCycleManager.CycleSnapshot var1, Map<String, QuestDefinition67> var2, String var3, Predicate<QuestDefinition67> var4, int var5
    ) {
       return QuestProgress12.apply(
          var0,
@@ -339,7 +332,7 @@ public final class QuestTestService67 {
          var1.enabled(),
          var3,
          var5,
-         var1x -> var1x.conditions.isEmpty() || var4 != null && matchesCapture(var1x, var4)
+         var1x -> var1x.conditions.isEmpty() || var4.test(var1x)
       );
    }
 
@@ -400,59 +393,6 @@ public final class QuestTestService67 {
       }
    }
 
-   private static boolean matchesCapture(QuestDefinition67 var0, Pokemon var1) {
-      if (var0.conditions != null && !var0.conditions.isEmpty()) {
-         for (QuestDefinition67.Condition var3 : var0.conditions) {
-            if (var3 == null || !matchCaptureCondition(var3, var1)) {
-               return false;
-            }
-         }
-
-         return true;
-      } else {
-         return true;
-      }
-   }
-
-   private static boolean matchCaptureCondition(QuestDefinition67.Condition var0, Pokemon var1) {
-      String var2 = upper(var0.key);
-      String var3 = upper(var0.operator);
-      String var4 = safe(var0.value).trim();
-
-      try {
-         return switch (var2) {
-            case "SPECIES" -> textMatch(var1.getSpecies() == null ? "" : var1.getSpecies().getName(), var4, var3)
-               || var1.getSpecies() != null && textMatch(String.valueOf(var1.getSpecies().getResourceIdentifier()), var4, var3);
-            case "TYPE" -> var1.getSpecies() != null
-               && (
-                  textMatch(var1.getSpecies().getPrimaryType() == null ? "" : var1.getSpecies().getPrimaryType().getName(), var4, var3)
-                     || textMatch(var1.getSpecies().getSecondaryType() == null ? "" : var1.getSpecies().getSecondaryType().getName(), var4, var3)
-               );
-            case "LABEL" -> var1.getSpecies() != null
-               && var1.getSpecies().getLabels() != null
-               && var1.getSpecies().getLabels().stream().anyMatch(var2x -> textMatch(var2x, var4, var3));
-            case "SHINY" -> var1.getShiny() == truthy(var4);
-            case "MIN_LEVEL" -> var1.getLevel() >= parseInt(var4, 1);
-            case "MAX_LEVEL" -> var1.getLevel() <= parseInt(var4, 100);
-            case "FORM" -> var1.getForm() != null && textMatch(var1.getForm().getName(), var4, var3);
-            case "ASPECT" -> var1.getAspects() != null && var1.getAspects().stream().anyMatch(var2x -> textMatch(var2x, var4, var3));
-            default -> false;
-         };
-      } catch (Throwable var7) {
-         return false;
-      }
-   }
-
-   private static boolean textMatch(String var0, String var1, String var2) {
-      String var3 = safe(var0).trim().toLowerCase(Locale.ROOT);
-      String var4 = safe(var1).trim().toLowerCase(Locale.ROOT);
-      if (var4.isEmpty()) {
-         return false;
-      } else {
-         return "EQUALS".equals(var2) ? var3.equals(var4) : var3.contains(var4);
-      }
-   }
-
    public static void send(ServerPlayer var0) {
       send(var0, false);
    }
@@ -462,6 +402,7 @@ public final class QuestTestService67 {
    }
 
    private static void send(ServerPlayer var0, boolean var1, String var2) {
+      var2 = com.cobbleserverutils.economy.SettingsSync.questNotice(var1, var2);
       if (var0 != null) {
          QuestView67.State var3;
          synchronized (QuestTestService67.class) {
@@ -564,6 +505,7 @@ public final class QuestTestService67 {
       }
 
       var1.configPath = QuestFrameworkConfig.path().toString();
+      com.cobbleserverutils.economy.SettingsSync.labelQuestEditor(var1);
       return var1;
    }
 
@@ -583,7 +525,7 @@ public final class QuestTestService67 {
       LinkedHashMap var1 = new LinkedHashMap();
       if (var0.quests != null) {
          for (QuestDefinition67 var3 : var0.quests) {
-            if (var3 != null && var3.id != null) {
+            if (var3 != null && var3.id != null && QuestCatalog12.available(var3)) {
                var1.put(var3.id, var3);
             }
          }
@@ -725,27 +667,6 @@ public final class QuestTestService67 {
       if (var0.weeklyLegendaryCount > 0 && !var0.weekly.containsKey("cobblegacha:catch_legendary")) {
          var0.weekly.put("cobblegacha:catch_legendary", Math.min(1, var0.weeklyLegendaryCount));
       }
-   }
-
-   private static int parseInt(String var0, int var1) {
-      try {
-         return Integer.parseInt(safe(var0).trim());
-      } catch (Exception var3) {
-         return var1;
-      }
-   }
-
-   private static boolean truthy(String var0) {
-      String var1 = safe(var0).trim().toLowerCase(Locale.ROOT);
-      return var1.equals("true") || var1.equals("yes") || var1.equals("1") || var1.equals("on");
-   }
-
-   private static String safe(String var0) {
-      return var0 == null ? "" : var0;
-   }
-
-   private static String upper(String var0) {
-      return safe(var0).trim().toUpperCase(Locale.ROOT);
    }
 
    private static final class PlayerProgress {

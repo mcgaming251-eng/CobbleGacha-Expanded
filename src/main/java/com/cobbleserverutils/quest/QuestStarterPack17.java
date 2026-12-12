@@ -44,6 +44,19 @@ public final class QuestStarterPack17 {
       add(var0, "MONTHLY", "BREAK_BLOCK", 2560, "A month of adventure", "cobblemon:great_ball", 8);
       QuestDefinition67 var2 = add(var0, "MONTHLY", "CAPTURE", 20, "Meadow researcher", "cobblemon:rare_candy", 1);
       filter(var2, "TYPE", "grass");
+      if (!com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) {
+         List<QuestDefinition67> supported = new ArrayList<>();
+         for (Object entry : var0) {
+            QuestDefinition67 quest = (QuestDefinition67) entry;
+            if (!QuestCatalog12.vanillaObjective(quest.type)) continue;
+            if (quest.extraReward != null && quest.extraReward.value.startsWith("cobblemon:")) {
+               quest.extraReward.value = "minecraft:experience_bottle";
+               quest.extraReward.name = "Bottle o' Enchanting";
+            }
+            supported.add(quest);
+         }
+         return supported;
+      }
       return var0;
    }
 

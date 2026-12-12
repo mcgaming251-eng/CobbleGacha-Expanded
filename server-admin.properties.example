@@ -1,0 +1,6 @@
+# Place at config/cobblegacha/server-admin.properties on each dedicated server.
+web.enabled=false
+web.port=8765
+# Set COBBLEGACHA_WEB_TOKEN in the server process environment.
+# PostgreSQL and settings sync are configured in the generated network-sync.json.
+# First sign-in: Use recovery token instead. Then Accounts to set usernames/passwords.

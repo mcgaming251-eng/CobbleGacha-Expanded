@@ -1,0 +1,1 @@
+PASS: UI access mode contains mode/status controls and no loot/payment editor at three menu sizes.

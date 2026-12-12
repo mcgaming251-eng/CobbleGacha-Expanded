@@ -30,6 +30,12 @@ public final class NativeNetwork {
         public Type<BankView> type() { return TYPE; }
     }
     public static void register(RegisterPayloadHandlersEvent event) {
+        com.cobbleserverutils.machine.MachineWire.reply=(p,v)->PacketDistributor.sendToPlayer(p,new com.cobbleserverutils.machine.MachineWire.Reply(com.cobbleserverutils.machine.MachineWire.JSON.toJson(v)));
+        var machines=event.registrar("machines-1");
+        machines.playToServer(com.cobbleserverutils.machine.MachineWire.Action.TYPE,com.cobbleserverutils.machine.MachineWire.Action.CODEC,(packet,context)->context.enqueueWork(()->{
+            if(context.player() instanceof ServerPlayer p)com.cobbleserverutils.machine.MachineService.request(p,packet.json());
+        }));
+        machines.playToClient(com.cobbleserverutils.machine.MachineWire.Reply.TYPE,com.cobbleserverutils.machine.MachineWire.Reply.CODEC,(packet,context)->context.enqueueWork(()->com.cobbleserverutils.machine.MachineWire.clientReply.accept(packet.json())));
         var registrar = event.registrar("cobblegacha-native-2");
         registrar.playToServer(BankRead.TYPE, BankRead.CODEC, (packet, context) -> {
             // No client UUID/path, no client balances and no write operation.

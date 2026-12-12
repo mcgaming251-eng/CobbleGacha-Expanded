@@ -1,0 +1,1 @@
+PASS: five tier controls; Ultra-only state; disable-last-tier refused; enable/disable clicks work at three menu sizes.

@@ -316,7 +316,7 @@ public final class BannerDirectHooks {
          int var24 = var2 + 164;
          var0.fill(var26, var23, var22, var24, var19);
          var0.fill(var26 + 1, var23 + 1, var22 - 1, var24 - 1, -14341320);
-         drawPixelTextCentered(var0, "VIEW POKEMON + RATES", (var26 + var22) / 2, var23 + 4, -1);
+         drawPixelTextCentered(var0, "VIEW REWARDS", (var26 + var22) / 2, var23 + 4, -1);
       }
    }
 
@@ -338,18 +338,18 @@ public final class BannerDirectHooks {
       var0.fill(var6, var9 - 2, var7, var9, var11);
       var0.fill(var6, var8, var6 + 2, var9, var11);
       var0.fill(var7 - 2, var8, var7, var9, var11);
-      drawPixelTextCentered(var0, (var10 == null ? "STANDARD" : var10.name) + " POKEMON + RATES", (var6 + var7) / 2, var8 + 11, -1);
-      drawPixelTextCentered(var0, "TIER RATE SHOWN - INDIVIDUAL POKEMON ODDS BELOW", (var6 + var7) / 2, var8 + 24, -6511694);
+      drawPixelTextCentered(var0, (var10 == null ? "STANDARD" : var10.name) + " REWARDS", (var6 + var7) / 2, var8 + 11, -1);
+      drawPixelTextCentered(var0, "TIER AND INDIVIDUAL REWARD ODDS", (var6 + var7) / 2, var8 + 24, -6511694);
       String var12;
       if (var10 != null && var10.fiftyFifty) {
          var12 = var10.guaranteed ? "50/50 STATUS: NEXT LEGENDARY RATE-UP GUARANTEED" : "50/50 STATUS: FEATURED VS OFF-RATE";
       } else {
-         var12 = var10 != null && var10.permanent ? "COMMON TIER IS ITEM ONLY - RARE+ POKEMON BELOW" : "SERVER CONFIGURED POOL - SERVER CALCULATED RATES";
+         var12 = "SERVER CONFIGURED POOL - SERVER CALCULATED RATES";
       }
 
       drawPixelTextCentered(var0, var12, (var6 + var7) / 2, var8 + 33, var10 != null && var10.guaranteed ? -10406 : var11);
       if (!poolSyncReceived) {
-         drawPixelTextCentered(var0, "SYNCING POKEMON POOLS FROM SERVER...", (var6 + var7) / 2, var8 + 155, -14040);
+         drawPixelTextCentered(var0, "SYNCING REWARDS FROM SERVER...", (var6 + var7) / 2, var8 + 155, -14040);
       }
 
       var0.fill(var7 - 28, var8 + 8, var7 - 8, var8 + 28, var11);
@@ -423,6 +423,7 @@ public final class BannerDirectHooks {
    }
 
    private static void drawFeaturedPortraits(GuiGraphics var0, int var1, int var2, int var3, int var4, int var5, int var6) {
+      if (com.cobbleserverutils.client.WishHud30.legacyFeatured(var0,var1,var2,var3,var4)) return;
       if (!upcomingOpen) {
          List var7 = entriesFor(var1);
          if (var7 != null && !var7.isEmpty()) {
@@ -778,6 +779,7 @@ public final class BannerDirectHooks {
    }
 
    private static Object resolveItemStack(String var0) {
+      if (BannerItemStacks.encoded(var0)) return com.cobbleserverutils.client.BannerItemEditor.resolveCustom(var0);
       try {
          Class var1 = Class.forName("com.cobbleserverutils.Util");
          Object var2 = var1.getField("INSTANCE").get(null);

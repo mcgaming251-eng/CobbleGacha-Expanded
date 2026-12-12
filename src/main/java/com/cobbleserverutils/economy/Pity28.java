@@ -9,6 +9,7 @@ import java.util.*;
 /** Separate persistent pity buckets; the old fields remain the global bucket. */
 public final class Pity28 {
  public static final class Settings {
+  public long networkRevision=-1;
   public String mode="GLOBAL";
   public boolean regularWishOnly=false;
   public Map<String,int[]> thresholds=new LinkedHashMap<>();
@@ -42,12 +43,15 @@ public final class Pity28 {
  public static int[] counters(PlayerData d,String key){maps(d);return key.equals("GLOBAL")?new int[]{d.getPitySinceEpic(),d.getPitySinceUltra(),d.getPitySinceLegendary()}:d.wishPity28.getOrDefault(key,new int[3]).clone();}
  public static int advance(PlayerData d,Settings s,String wish,int[] defaults,double random,double epic,double rare){
   String key=s.mode.equals("GLOBAL")?"GLOBAL":wish;int[] c=counters(d,key),m=limits(s,key,defaults);
-  int[] result=PityLogic73.roll(c[0],c[1],c[2],m[0],m[1],m[2],random,0.9,1.8,epic,rare);
+  double[] rates=bannerRates();
+  int[] result=rollBanner(c,m,random,rates==null?new double[]{Math.max(0,100-2.7-epic-rare),rare,epic,1.8,.9}:rates);
   LuckStats53.begin(wish,result[0],c[2]+1,m[2]);
   if(key.equals("GLOBAL")){d.setPitySinceEpic(result[1]);d.setPitySinceUltra(result[2]);d.setPitySinceLegendary(result[3]);}
   else d.wishPity28.put(key,new int[]{result[1],result[2],result[3]});
   return result[0];
  }
+ public static double[] bannerRates(){try{return (double[])Class.forName("com.cobbleserverutils.machine.BannerTuning").getMethod("currentWeights").invoke(null);}catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot resolve banner rates",e);}}
+ public static int[] rollBanner(int[] counters,int[] limits,double random,double[] rates){try{return (int[])Class.forName("com.cobbleserverutils.machine.BannerTierRules").getMethod("rollCurrent",int[].class,int[].class,double.class,double[].class).invoke(null,counters,limits,random,rates);}catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot resolve enabled banner tiers",e);}}
  public static GachaTier roll(PlayerData d){var c=ServerUtils.INSTANCE.getConfig();return GachaTier.Companion.byOrdinal(advance(d,settings(),WishTypes27.selected().name(),fallback(),java.util.concurrent.ThreadLocalRandom.current().nextDouble()*100,c.getChanceEpicPercent(),c.getChanceRarePercent()));}
  public static void record(PlayerData d,GachaEntry e,String wish,int cap){maps(d);e.wishType28=wish;var list=d.wishHistory28.computeIfAbsent(wish,k->new ArrayList<>());list.add(e);while(list.size()>Math.max(1,cap))list.remove(0);d.wishPulls28.merge(wish,1L,Long::sum);}
  public static void tag(GachaEntry e,net.minecraft.server.level.ServerPlayer p){LuckStats53.complete(p.getUUID());record(PlayerDataStore.INSTANCE.get(p),e,WishTypes27.selected().name(),ServerUtils.INSTANCE.getConfig().getGachaHistorySize());}

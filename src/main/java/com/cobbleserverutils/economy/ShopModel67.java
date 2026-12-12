@@ -12,13 +12,15 @@ public final class ShopModel67 {
         public int[] previewStats;
         // Shop runtime metadata. weeklyLimit=0 means uncapped.
         public int weeklyLimit=0,remaining=-1;
-        public boolean builtin,rotatingLimited;
+        public boolean builtin,rotatingLimited,wishOffer;
         public long endsAtEpochMs;
         public String bannerName="";
     }
     public static final class Wallet {
         public long wishes,wishlight,wishprism,wishstone; public long solarWishes,lunarWishes,verdantWishes;
+        transient long databaseRevision;
         public long purchaseWeekStart;
+        public Map<Long,Map<String,Integer>> wishPurchases;
         public Set<String> questReceipts=new HashSet<>();
         public Map<String,Integer> weeklyPurchases=new HashMap<>();
         // Potential Prism use-limit state. Kept in the same durable per-player bank file.
@@ -35,6 +37,13 @@ public final class ShopModel67 {
         public int bannerPokemonPrice=350;
         /** ISO day number: Monday=1 ... Sunday=7. */
         public int weeklyResetDay=1;
+        public String wishCycle="WEEKLY";
+        public int wishlightBudget,wishprismBudget,wishResetDay;
+        public Map<String,WishOfferSetting> wishOffers=new HashMap<>();
+    }
+    public static final class WishOfferSetting {
+        public boolean enabled=true;
+        public int price=20,limit=20;
     }
     public static final class PotentialPrismSettings {
         /** Master switch for actually using the Potential Prism. */
@@ -63,8 +72,8 @@ public final class ShopModel67 {
     public static final class State {
         public String nonce="",mode="SHOP",message=""; public Map<String,Long> wishBanks=new HashMap<>();
         public long wishes,wishlight,wishprism,wishstone,bankedWishes;
-        public long serverEpochMs,weeklyResetAtEpochMs;
-        public boolean admin;public boolean regularWishOnly;
+        public long serverEpochMs,weeklyResetAtEpochMs,wishResetAtEpochMs;
+        public boolean admin;public boolean regularWishOnly;public boolean pokemonAvailable=true;
         public AutoShopSettings autoShop=new AutoShopSettings();
         public PotentialPrismSettings prismSettings=new PotentialPrismSettings();
         public int prismUsesThisPeriod,prismUsesRemaining=-1;
@@ -91,4 +100,3 @@ public final class ShopModel67 {
         if(!Set.of("","MALE","FEMALE","GENDERLESS").contains(o.gender))throw new IllegalArgumentException("Invalid gender.");
     }
 }
-

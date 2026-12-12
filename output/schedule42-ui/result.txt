@@ -1,0 +1,1 @@
+PASS: 11249 checks across six schedule states and five GUI sizes. Real mouse drag/drop, scrolled lane mapping, draft rejection, staged apply, limit editing and preset-load requests verified.

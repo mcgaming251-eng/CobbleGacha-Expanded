@@ -1,0 +1,15 @@
+com.cobbleserverutils.machine.client.MachineScreen size 480x270
+Close @ 798,60 65x20
+Machines @ 691,60 100x20
+Rewards @ 101,93 103x20
+Stock @ 208,93 103x20
+Pokemon / PC @ 315,93 103x20
+Payment item @ 422,93 103x20
+Earnings @ 529,93 103x20
+Templates @ 636,93 103x20
+Refresh @ 743,93 103x20
+Value @ 109,160 82x18
+Use held item as token @ 210,159 230x20
+Value @ 109,200 562x18
+Find item ID @ 690,199 165x20
+Use typed ID / components @ 105,230 230x20

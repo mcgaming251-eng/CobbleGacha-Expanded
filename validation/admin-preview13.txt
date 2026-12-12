@@ -1,0 +1,28 @@
+CobbleGacha Expanded 3.1 Admin Preview 13
+
+Admin panel redesign:
+Ten separate sections, desktop sidebar, mobile section selector and mobile sign-out.
+Overview, banner operations, player banks/rankings, shop/economy, quests, pity/wishes,
+Potential Prism, chest loot, network settings, and server-local settings activity.
+
+Validation passed:
+- Native build and 12 unit tests (0 failures).
+- Fabric build.
+- Both JAR archive checks and exact packaged web-resource checks.
+- Real dedicated NeoForge and Fabric API tests for all seven settings sections.
+- Validated saves, stale draft rejection, invalid pity values and unknown category rejection.
+- Unauthorized /api/control requests rejected.
+- Reviewed player-bank additions/removals, with balance restored in isolated fixtures.
+- Quest progress/claim resets, purchase-limit reset, and Prism-use reset in isolated fixtures only.
+- Local-file Fabric tests passed with SQL disabled.
+- Browser navigation, reviewed settings saves, Sync Status refresh/close and sign-out at
+  1440x1000, 1920x1080 and 390x844; no uncaught JavaScript errors or horizontal overflow.
+- Direct wish-offer controls and pity override/inheritance draft controls checked.
+- Live Fabric pair upgraded with earlier JARs backed up; read-only checks passed on
+  ports 18781 and 18782, both reporting all eleven sync categories active.
+
+Scopes:
+Network connection/category saves require a server restart.
+Full banner creation/artwork and the chest simulator remain in-game.
+Settings activity is local to the server hosting the panel; existing wallet audits are separate.
+No public wiki or project-page changes were made for this redesign.

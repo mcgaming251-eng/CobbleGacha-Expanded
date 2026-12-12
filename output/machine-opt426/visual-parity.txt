@@ -1,0 +1,5 @@
+PASS: baseline and optimized framebuffer captures are pixel-identical.
+classic: 0 changed pixels
+neon: 0 changed pixels
+claw_neon: 0 changed pixels
+claw_rose: 0 changed pixels

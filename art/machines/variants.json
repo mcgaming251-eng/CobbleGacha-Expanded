@@ -1,0 +1,122 @@
+[
+  {
+    "variant": "classic",
+    "block": "wish_machine",
+    "label": "Classic Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "neon",
+    "block": "wish_machine_neon",
+    "label": "Neon Tech Wish Machine",
+    "base": "neon"
+  },
+  {
+    "variant": "solar",
+    "block": "wish_machine_solar",
+    "label": "Solar Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "lunar",
+    "block": "wish_machine_lunar",
+    "label": "Lunar Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "verdant",
+    "block": "wish_machine_verdant",
+    "label": "Verdant Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "glacial",
+    "block": "wish_machine_glacial",
+    "label": "Glacial Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "rose",
+    "block": "wish_machine_rose",
+    "label": "Rose Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "crimson",
+    "block": "wish_machine_crimson",
+    "label": "Crimson Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "obsidian",
+    "block": "wish_machine_obsidian",
+    "label": "Obsidian Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "copper",
+    "block": "wish_machine_copper",
+    "label": "Copper Wish Machine",
+    "base": "classic"
+  },
+  {
+    "variant": "claw",
+    "block": "wish_machine_claw",
+    "label": "Classic Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_neon",
+    "block": "wish_machine_claw_neon",
+    "label": "Neon Tech Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_solar",
+    "block": "wish_machine_claw_solar",
+    "label": "Solar Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_lunar",
+    "block": "wish_machine_claw_lunar",
+    "label": "Lunar Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_verdant",
+    "block": "wish_machine_claw_verdant",
+    "label": "Verdant Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_glacial",
+    "block": "wish_machine_claw_glacial",
+    "label": "Glacial Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_rose",
+    "block": "wish_machine_claw_rose",
+    "label": "Rose Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_crimson",
+    "block": "wish_machine_claw_crimson",
+    "label": "Crimson Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_obsidian",
+    "block": "wish_machine_claw_obsidian",
+    "label": "Obsidian Claw Machine",
+    "base": "claw"
+  },
+  {
+    "variant": "claw_copper",
+    "block": "wish_machine_claw_copper",
+    "label": "Copper Claw Machine",
+    "base": "claw"
+  }
+]

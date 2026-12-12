@@ -34,6 +34,7 @@ public final class BannerEditorHooks {
    private static double draftRate;
    private static boolean draftFifty;
    private static boolean builderCreate;
+   private static String draftBannerId = "";
    private static int durationChoice = 3;
    private static int scheduleDelayChoice = 0;
    private static int scheduleDurationChoice = 3;
@@ -187,6 +188,7 @@ public final class BannerEditorHooks {
          }
 
          page = 0;
+         featuredRequestedAt = 0;
       } catch (Throwable var26) {
          System.err.println("[CobbleGacha] Banner Editor catalog parse failed: " + var26);
          localNotice(false, "Could not load full banner catalog");
@@ -202,6 +204,7 @@ public final class BannerEditorHooks {
             }
 
             String var2 = unb64(var1[0]);
+            draftBannerId = var2;
             draftName = unb64(var1[1]);
             draftTexture = unb64(var1[2]);
             draftRate = Double.parseDouble(var1[3]);
@@ -217,7 +220,7 @@ public final class BannerEditorHooks {
             }
 
             builderCreate = false;
-            builderTab = "POKEMON";
+            builderTab = initialRewardTab();
             builderPage = 0;
             inputTarget = "";
             mode = "BUILDER";
@@ -569,6 +572,7 @@ public final class BannerEditorHooks {
    private static void openCreate(List<BannerEditorHooks.ViewBanner> var0) {
       PokemonEntrySettingsHooks.onOpenCreate();
       builderCreate = true;
+      draftBannerId = "";
       draftName = "";
       draftRate = 1.5;
       draftFifty = false;
@@ -576,7 +580,7 @@ public final class BannerEditorHooks {
       draftPokemon.clear();
       draftItems.clear();
       resetIvDefaults();
-      builderTab = "POKEMON";
+      builderTab = initialRewardTab();
       builderPage = 0;
       inputTarget = "NAME";
       draftTexture = "cobbleserverutils:textures/gui/banner_standard.png";
@@ -594,7 +598,7 @@ public final class BannerEditorHooks {
 
    private static boolean handleSubscreenClick(double var0, double var2, int var4, int var5, BannerEditorHooks.ViewBanner var6) throws Exception {
       if (mode.equals("BUILDER") || mode.equals("BUILDER_LOADING")) {
-         return handleBuilderClick(var0, var2, var4, var5, var6);
+         return handleBuilderClick(var0, var2, var4, var5);
       } else if (mode.equals("ITEM_AMOUNT")) {
          return handleItemAmountClick(var0, var2, var4, var5);
       } else if (mode.equals("DAILY")) {
@@ -669,7 +673,7 @@ public final class BannerEditorHooks {
       return new int[]{(var0 - var2) / 2, (var1 - var3) / 2, var2, var3};
    }
 
-   private static boolean handleBuilderClick(double var0, double var2, int var4, int var5, BannerEditorHooks.ViewBanner var6) {
+   private static boolean handleBuilderClick(double var0, double var2, int var4, int var5) {
       if (WishClient27.builderClick(var0, var2, var4, var5)) {
          return true;
       } else if (PokemonEntrySettingsHooks.handleBuilderClick(var0, var2, var4, var5)) {
@@ -695,21 +699,21 @@ public final class BannerEditorHooks {
                inputTarget = "";
                return true;
             } else if (inside(var0, var2, var12 + 110, var13 + 64, 34, 22)) {
-               draftRate = Math.max(0.1, Math.round((draftRate - 0.05) * 100.0) / 100.0);
+               draftRate = Math.max(1.0, Math.round((draftRate - 0.05) * 100.0) / 100.0);
                return true;
             } else if (inside(var0, var2, var12 + 150, var13 + 64, 34, 22)) {
                draftRate = Math.min(10.0, Math.round((draftRate + 0.05) * 100.0) / 100.0);
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
+            } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
                draftFifty = !draftFifty;
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 128, 34, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + durationOffset(), 34, 22)) {
                durationChoice = (durationChoice + DURATIONS.length - 1) % DURATIONS.length;
                return true;
-            } else if (inside(var0, var2, var12 + 150, var13 + 128, 34, 22)) {
+            } else if (inside(var0, var2, var12 + 150, var13 + durationOffset(), 34, 22)) {
                durationChoice = (durationChoice + 1) % DURATIONS.length;
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 158, 160, 24)) {
+            } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 158, 160, 24)) {
                mode = "IV";
                inputTarget = "";
                return true;
@@ -717,16 +721,16 @@ public final class BannerEditorHooks {
                int var14 = var8 + 455;
                int var15 = var9 + 56;
                int var16 = var10 - 480;
-               if (inside(var0, var2, var14, var15, 118, 22)) {
-                  builderTab = "POKEMON";
-                  builderPage = 0;
-                  return true;
-               } else if (inside(var0, var2, var14 + 124, var15, 118, 22)) {
-                  builderTab = "ITEM";
-                  builderPage = 0;
-                  return true;
-               } else {
-                  ArrayList var17 = builderTab.equals("POKEMON") ? draftPokemon : draftItems;
+               var tabs = rewardTabs();
+               for (int i = 0; i < tabs.size(); i++) {
+                  if (inside(var0, var2, var14 + i * 124, var15, 118, 22)) {
+                     builderTab = tabs.get(i);
+                     builderPage = 0;
+                     return true;
+                  }
+               }
+               {
+                  var var17 = visibleRewards();
                   int var18 = Math.max(5, Math.min(9, (var11 - 170) / 38));
                   int var19 = Math.max(1, (var17.size() + var18 - 1) / var18);
                   builderPage = Math.max(0, Math.min(builderPage, var19 - 1));
@@ -736,11 +740,16 @@ public final class BannerEditorHooks {
                   for (int var22 = 0; var22 < var18 && var20 + var22 < var17.size(); var22++) {
                      BannerEditorHooks.DraftEntry var23 = (BannerEditorHooks.DraftEntry)var17.get(var20 + var22);
                      int var24 = var21 + var22 * 38;
-                     if (var23.item && inside(var0, var2, var14 + 142, var24 + 4, 80, 24)) {
-                        itemAmountIndex = var20 + var22;
+                     if (var23.item && inside(var0, var2, editButtonX(var14, var16), var24 + 4, 80, 24)) {
+                        if (builderTab.equals("ENTITY")) {
+                           openCompanion(var23);
+                           return true;
+                        }
+                        itemAmountIndex = draftItems.indexOf(var23);
                         itemAmountMin = var23.minAmount;
                         itemAmountMax = var23.maxAmount;
                         mode = "ITEM_AMOUNT";
+                        com.cobbleserverutils.client.BannerItemEditor.openEdit();
                         inputTarget = "";
                         return true;
                      }
@@ -750,14 +759,14 @@ public final class BannerEditorHooks {
                         return true;
                      }
 
-                     if (!var23.item && inside(var0, var2, var14 + var16 - 104, var24 + 4, 68, 24)) {
-                        var23.rateUp = !var23.rateUp;
+                     if (inside(var0, var2, var14 + var16 - 104, var24 + 4, 68, 24)) {
+                        var23.toggleRateUp();
                         return true;
                      }
 
                      if (inside(var0, var2, var14 + var16 - 30, var24 + 4, 26, 24)) {
-                        var17.remove(var20 + var22);
-                        if (builderPage > 0 && builderPage * var18 >= var17.size()) {
+                        (var23.item ? draftItems : draftPokemon).remove(var23);
+                        if (builderPage > 0 && builderPage * var18 >= var17.size() - 1) {
                            builderPage--;
                         }
 
@@ -767,6 +776,10 @@ public final class BannerEditorHooks {
 
                   int var25 = var9 + var11 - 66;
                   if (inside(var0, var2, var14, var25, 140, 24)) {
+                     if (builderTab.equals("ENTITY")) {
+                        openCompanion(null);
+                        return true;
+                     }
                      searchType = builderTab.equals("POKEMON") ? "POKEMON" : "ITEM";
                      if (searchType.equals("POKEMON")) {
                         searchSource = "ALL";
@@ -786,7 +799,7 @@ public final class BannerEditorHooks {
                      builderPage++;
                      return true;
                   } else if (inside(var0, var2, var8 + var10 - 174, var9 + var11 - 38, 158, 22)) {
-                     saveBuilder(var6);
+                     saveBuilder();
                      return true;
                   } else {
                      return true;
@@ -801,7 +814,7 @@ public final class BannerEditorHooks {
       }
    }
 
-   private static void saveBuilder(BannerEditorHooks.ViewBanner var0) {
+   private static void saveBuilder() {
       StringBuilder var1 = new StringBuilder();
       StringBuilder var2 = new StringBuilder();
       StringBuilder var3 = new StringBuilder();
@@ -831,7 +844,7 @@ public final class BannerEditorHooks {
       }
 
       String var9 = builderCreate ? "CREATEFULL" : "SAVEFULL";
-      String var11 = builderCreate ? "" : var0.id;
+      String var11 = draftBannerId;
       String var6 = var9
          + "|"
          + var11
@@ -1269,7 +1282,8 @@ public final class BannerEditorHooks {
    }
 
    private static void runSearch() {
-      String var0 = searchType.equals("POKEMON") ? searchSource : "ALL";
+      String var0 = searchType.equals("POKEMON") ? searchSource
+            : !dailySearchActive && com.cobbleserverutils.client.WishClient27.companionMode() ? "ITEMS_ONLY" : "ALL";
       sendActionRaw("SEARCH|" + searchType + "|" + b64(searchQuery) + "|" + b64(var0), false);
    }
 
@@ -1597,10 +1611,11 @@ public final class BannerEditorHooks {
       text(var0, var2.scheduled && !var2.active() ? "IN " + longDelay(var2.startsInNow()) : timer(var2), var32 + 64, var36 + 28, -10902);
       text(var0, "RATE UP", var32 + 210, var36, -8219733);
       text(var0, String.format(Locale.ROOT, "%.2fx", var2.multiplier), var32 + 280, var36, -14741);
-      text(var0, "50 / 50", var32 + 210, var36 + 14, -8219733);
-      text(var0, var2.fifty ? "ON" : "OFF", var32 + 280, var36 + 14, var2.fifty ? -9312600 : -5326907);
+      if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
+         text(var0, "Pokémon 50/50", var32 + 210, var36 + 14, -8219733);
+         text(var0, var2.fifty ? "On" : "Off", var32 + 310, var36 + 14, var2.fifty ? -9312600 : -5326907);
+      }
       int var24 = var36 + 50;
-      text(var0, "FEATURED POKEMON", var32, var24, -7227406);
       renderFeatured(var0, var2, var32, var24 + 14, var10);
       int var25 = var7 - 58;
       String[] var26 = new String[]{"EDIT", "START", "SCHEDULE", "DUPLICATE", "STOP", "PREVIEW", "DELETE"};
@@ -1622,7 +1637,57 @@ public final class BannerEditorHooks {
       text(var0, "", var9, var25 + 33, -8417885);
    }
 
+   private static String featuredBanner = "";
+   private static long featuredRequestedAt;
+   private static List<com.cobbleserverutils.machine.MachineWire.Row> featuredSummary = null;
+   private static boolean rewardPreview;
+
+   public static void acceptFeatured(com.cobbleserverutils.machine.MachineWire.View view) {
+      if (view.session.equals(featuredBanner)) {
+         featuredSummary = List.copyOf(view.rows);
+         rewardPreview = view.rewardPreview;
+      }
+   }
+
    private static void renderFeatured(Object var0, BannerEditorHooks.ViewBanner var1, int var2, int var3, int var4) throws Exception {
+      long now = System.currentTimeMillis();
+      if (!var1.id.equals(featuredBanner) || now - featuredRequestedAt > 10_000) {
+         if (!var1.id.equals(featuredBanner)) featuredSummary = null;
+         featuredBanner = var1.id;
+         featuredRequestedAt = now;
+         var request = new com.cobbleserverutils.machine.MachineWire.Request();
+         request.action = "BANNER_FEATURED";
+         request.id = var1.id;
+         com.cobbleserverutils.machine.client.MachineScreen.sender.accept(request);
+      }
+      if (featuredSummary != null && !featuredSummary.isEmpty()) {
+         text(var0, rewardPreview ? "Reward preview" : "Featured rewards", var2, var3 - 14, -7227406);
+         if (rewardPreview) text(var0, "No rate-ups set", var2 + 100, var3 - 14, -7497041);
+         var graphics = (net.minecraft.client.gui.GuiGraphics)var0;
+         var font = net.minecraft.client.Minecraft.getInstance().font;
+         int columns = Math.min(6, Math.max(1, (var4 - 24) / 115));
+         int width = (var4 - 24 - 8 * (columns - 1)) / columns;
+         for (int i = 0; i < featuredSummary.size(); i++) {
+            var row = featuredSummary.get(i);
+            int left = var2 + i % columns * (width + 8), top = var3 + i / columns * 95;
+            BannerBuilderSkin41.panel(graphics, left, top, width, 86, 0xdc112333, 0xff445f71);
+            String name = pretty(row.id);
+            if (row.pokemon) {
+               if (createPokemonStackFromId != null) {
+                  var stack = createPokemonStackFromId.invoke(null, row.id);
+                  if (stack != null) invoke(drawItem, graphics, stack, left + width / 2 - 8, top + 18);
+               }
+            } else if (com.cobbleserverutils.client.BannerItemEditor.resolveCustom(row.id)
+                  instanceof net.minecraft.world.item.ItemStack stack) {
+               com.cobbleserverutils.client.RewardModelPreview.draw(graphics, stack, left + 6, top + 4, width - 12, 48, 0f);
+               name = com.cobbleserverutils.mode.CompanionRewards.name(stack).getString();
+            }
+            graphics.drawCenteredString(font, font.plainSubstrByWidth(name, width - 12), left + width / 2, top + 57, 0xffedf1f2);
+            graphics.drawCenteredString(font, rewardPreview ? row.detail : "Rate up", left + width / 2, top + 72, 0xffe9c680);
+         }
+         return;
+      }
+      text(var0, "Featured rewards", var2, var3 - 14, -7227406);
       List var5 = var1.active() ? featuredPool(var1) : List.of();
       int var6 = Math.min(116, Math.max(88, (var4 - 40) / 3));
       if (!var5.isEmpty()) {
@@ -1634,16 +1699,18 @@ public final class BannerEditorHooks {
             try {
                Object var10 = peGetStack.invoke(var8);
                if (var10 != null) {
-                  invoke(drawItem, var0, var10, var9 + 7, var3 + 8);
+                  if (!boolField(var8, pePokemon) && var10 instanceof net.minecraft.world.item.ItemStack stack) {
+                     com.cobbleserverutils.client.RewardModelPreview.draw((net.minecraft.client.gui.GuiGraphics) var0, stack, var9 + 3, var3 + 4, 32, 45, 0f);
+                  } else invoke(drawItem, var0, var10, var9 + 7, var3 + 8);
                }
             } catch (Throwable var13) {
             }
 
-            text(var0, truncate(strField(var8, peName), 14), var9 + 28, var3 + 20, -1);
+            text(var0, truncate(com.cobbleserverutils.client.WishHud30.rewardName(var8), 13), var9 + 37, var3 + 20, -1);
             text(var0, "RATE-UP", var9 + 28, var3 + 34, -10902);
          }
       } else {
-         List var14 = canonicalRateUpIds(var1.rateUps);
+         List var14 = com.cobbleserverutils.client.WishClient27.pokemonMode() ? canonicalRateUpIds(var1.rateUps) : List.of();
 
          for (int var15 = 0; var15 < Math.min(3, var14.size()); var15++) {
             String var16 = (String)var14.get(var15);
@@ -1663,7 +1730,7 @@ public final class BannerEditorHooks {
          }
 
          if (var14.isEmpty()) {
-            text(var0, "No featured Pokemon configured", var2, var3 + 18, -7497041);
+            text(var0, featuredSummary == null ? "Loading banner rewards…" : "No rate-ups set. Edit the banner to feature a reward.", var2, var3 + 18, -7497041);
          }
       }
    }
@@ -1744,27 +1811,42 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.text(var0, truncate(draftName + (inputTarget.equals("NAME") ? "_" : ""), 42), var9 + 118, var10 + 5, -1);
          BannerBuilderSkin41.text(var0, "BANNER IMAGE", var9, var10 + 36, -7100476);
          BannerBuilderSkin41.button(var0, var9 + 110, var10 + 30, 160, 24, "CHOOSE IMAGE", -14072470, -1);
-         BannerBuilderSkin41.text(var0, "RATE-UP", var9, var10 + 71, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, var10 + 64, 34, 22, "-", -14077369, -1);
-         BannerBuilderSkin41.button(var0, var9 + 150, var10 + 64, 34, 22, "+", -14077369, -1);
-         BannerBuilderSkin41.text(var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 202, var10 + 71, -10902);
-         BannerBuilderSkin41.text(var0, "50 / 50", var9, var10 + 103, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, var10 + 96, 82, 22, draftFifty ? "ON" : "OFF", draftFifty ? -14396867 : -10868429, -1);
-         BannerBuilderSkin41.text(var0, "DURATION", var9, var10 + 135, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, var10 + 128, 34, 22, "<", -14077369, -1);
-         BannerBuilderSkin41.button(var0, var9 + 150, var10 + 128, 34, 22, ">", -14077369, -1);
-         BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 202, var10 + 135, -10902);
-         BannerBuilderSkin41.text(var0, "PERFECT IVS", var9, var10 + 167, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, var10 + 158, 160, 24, "IV SETTINGS", -13024149, -1);
-         BannerBuilderSkin41.text(var0, "L " + draftIvMin[4] + "-" + draftIvMax[4], var9 + 282, var10 + 167, -3622913);
-         BannerBuilderSkin41.panel(var0, var9, var10 + 230, 410, 92, -16051941, -14273461);
-         BannerBuilderSkin41.invoke(drawBannerTexture, new Object[]{var0, draftTexture, var9 + 4, var10 + 234, 402, 84});
+         {
+            BannerBuilderSkin41.text(var0, "RATE-UP", var9, var10 + 71, -7100476);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 64, 34, 22, "-", -14077369, -1);
+            BannerBuilderSkin41.button(var0, var9 + 150, var10 + 64, 34, 22, "+", -14077369, -1);
+            BannerBuilderSkin41.text(var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 202, var10 + 71, -10902);
+         }
+         int duration = var10 + durationOffset();
+         BannerBuilderSkin41.text(var0, "DURATION", var9, duration + 7, -7100476);
+         BannerBuilderSkin41.button(var0, var9 + 110, duration, 34, 22, "<", -14077369, -1);
+         BannerBuilderSkin41.button(var0, var9 + 150, duration, 34, 22, ">", -14077369, -1);
+         BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 202, duration + 7, -10902);
+         if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
+            BannerBuilderSkin41.text(var0, "POKÉMON 50/50", var9, var10 + 103, -7100476);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 96, 82, 22, draftFifty ? "ON" : "OFF", draftFifty ? -14396867 : -10868429, -1);
+            BannerBuilderSkin41.text(var0, "PERFECT IVS", var9, var10 + 167, -7100476);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 158, 160, 24, "IV SETTINGS", -13024149, -1);
+            BannerBuilderSkin41.text(var0, "L " + draftIvMin[4] + "-" + draftIvMax[4], var9 + 282, var10 + 167, -3622913);
+         }
          int var11 = var5 + 455;
          int var12 = var6 + 56;
          int var13 = var7 - 480;
-         BannerBuilderSkin41.chip(var0, var11, var12, 118, "POKEMON " + draftPokemon.size(), builderTab.equals("POKEMON") ? -13546637 : -14338995, -1);
-         BannerBuilderSkin41.chip(var0, var11 + 124, var12, 118, "ITEMS " + draftItems.size(), builderTab.equals("ITEM") ? -13546637 : -14338995, -1);
-         ArrayList var14 = builderTab.equals("POKEMON") ? draftPokemon : draftItems;
+         boolean pokemonMode = com.cobbleserverutils.client.WishClient27.pokemonMode();
+         boolean companionMode = com.cobbleserverutils.client.WishClient27.companionMode();
+         if ((!pokemonMode && builderTab.equals("POKEMON")) || (!companionMode && builderTab.equals("ENTITY"))) builderTab = initialRewardTab();
+         var tabs = rewardTabs();
+         int companions = companionMode ? (int) draftItems.stream().filter(DraftEntry::companion).count() : 0;
+         for (int i = 0; i < tabs.size(); i++) {
+            String tab = tabs.get(i);
+            String label = switch (tab) {
+               case "POKEMON" -> "POKÉMON " + draftPokemon.size();
+               case "ENTITY" -> "ENTITIES " + companions;
+               default -> "ITEMS " + (draftItems.size() - companions);
+            };
+            BannerBuilderSkin41.chip(var0, var11 + i * 124, var12, 118, label, builderTab.equals(tab) ? -13546637 : -14338995, -1);
+         }
+         var var14 = visibleRewards();
          int var15 = Math.max(5, Math.min(9, (var8 - 170) / 38));
          int var16 = Math.max(1, (var14.size() + var15 - 1) / var15);
          builderPage = Math.max(0, Math.min(builderPage, var16 - 1));
@@ -1780,17 +1862,22 @@ public final class BannerEditorHooks {
                Object var22 = var20.item
                   ? (resolveItemStack == null ? null : resolveItemStack.invoke(null, var20.id))
                   : (createPokemonStackFromId == null ? null : createPokemonStackFromId.invoke(null, var20.id));
-               if (var22 != null) {
+               if (builderTab.equals("ENTITY") && var22 instanceof net.minecraft.world.item.ItemStack stack) {
+                  com.cobbleserverutils.client.RewardModelPreview.draw((net.minecraft.client.gui.GuiGraphics)var0, stack, var11 + 3, var21 + 1, 34, 30, 0f);
+               } else if (var22 != null) {
                   BannerBuilderSkin41.invoke(drawItem, new Object[]{var0, var22, var11 + 7, var21 + 7});
                }
             } catch (Throwable var23) {
             }
 
-            BannerBuilderSkin41.text(var0, truncate(pretty(var20.id), var20.item ? 14 : 18), var11 + 30, var21 + 8, -1);
+            String label = builderTab.equals("ENTITY") ? var20.companionName() : com.cobbleserverutils.client.BannerItemEditor.builderName(var20.id);
+            int nameX = var11 + (builderTab.equals("ENTITY") ? 40 : 30);
+            var font = net.minecraft.client.Minecraft.getInstance().font;
+            BannerBuilderSkin41.text(var0, font.plainSubstrByWidth(label, Math.max(32, editButtonX(var11, var13) - nameX - 6)), nameX, var21 + 8, -1);
             if (var20.item) {
                BannerBuilderSkin41.button(
                   var0,
-                  var11 + 142,
+                  editButtonX(var11, var13),
                   var21 + 4,
                   80,
                   24,
@@ -1801,16 +1888,17 @@ public final class BannerEditorHooks {
             }
 
             BannerBuilderSkin41.button(var0, var11 + var13 - 210, var21 + 4, 100, 24, var20.rarity.toUpperCase(Locale.ROOT), rarityColor(var20.rarity), -1);
-            if (!var20.item) {
+            {
+               boolean featured = var20.featured();
                BannerBuilderSkin41.button(
                   var0,
                   var11 + var13 - 104,
                   var21 + 4,
                   68,
                   24,
-                  var20.rateUp ? "RATE-UP" : "NORMAL",
-                  var20.rateUp ? -10137059 : -14077369,
-                  var20.rateUp ? -10902 : -2629137
+                  featured ? "RATE-UP" : "NORMAL",
+                  featured ? -10137059 : -14077369,
+                  featured ? -10902 : -2629137
                );
             }
 
@@ -1818,11 +1906,19 @@ public final class BannerEditorHooks {
          }
 
          if (var14.isEmpty()) {
-            BannerBuilderSkin41.text(var0, builderTab.equals("POKEMON") ? "No Pokemon added yet" : "No items added yet", var11 + 8, var18 + 12, -7497041);
+            BannerBuilderSkin41.text(var0, switch (builderTab) {
+               case "POKEMON" -> "No Pokémon added yet";
+               case "ENTITY" -> "No companions added yet";
+               default -> "No items added yet";
+            }, var11 + 8, var18 + 12, -7497041);
          }
 
          int var24 = var6 + var8 - 66;
-         BannerBuilderSkin41.button(var0, var11, var24, 140, 24, builderTab.equals("POKEMON") ? "+ ADD POKEMON" : "+ ADD ITEM", -14396867, -1);
+         BannerBuilderSkin41.button(var0, var11, var24, 140, 24, switch (builderTab) {
+            case "POKEMON" -> "+ ADD POKEMON";
+            case "ENTITY" -> "+ ADD COMPANION";
+            default -> "+ ADD ITEM";
+         }, -14396867, -1);
          BannerBuilderSkin41.button(var0, var11 + 150, var24, 36, 24, "<", builderPage > 0 ? -14077369 : -15065045, -1);
          BannerBuilderSkin41.textCentered(var0, builderPage + 1 + "/" + var16, var11 + 270, var24 + 8, -5589560);
          BannerBuilderSkin41.button(var0, var11 + 192, var24, 36, 24, ">", builderPage + 1 < var16 ? -14077369 : -15065045, -1);
@@ -1830,9 +1926,11 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.button(var0, var5 + var7 - 174, var6 + var8 - 38, 158, 22, builderCreate ? "CREATE BANNER" : "SAVE BANNER", -14396867, -1);
          BannerBuilderSkin41.text(
             var0,
-            builderTab.equals("ITEM")
-               ? "Click an item's amount button to set minimum / maximum quantity."
-               : "Click rarity to cycle tier. Pokemon can also be toggled RATE-UP.",
+            switch (builderTab) {
+               case "ENTITY" -> "Edit a companion to customize its summon.";
+               case "ITEM" -> "Edit items to set components and quantities.";
+               default -> "Click rarity to cycle tier. Pokemon can also be toggled RATE-UP.";
+            },
             var5 + 122,
             var6 + var8 - 52,
             -8417885
@@ -1937,7 +2035,7 @@ public final class BannerEditorHooks {
          String var22 = "x" + var15.minAmount + (var15.maxAmount == var15.minAmount ? "" : "-" + var15.maxAmount);
          button(var0, var7 + var8 - 370, var16 + 4, 100, 26, var22, -14077369, -1);
          double var18 = dailyChancePercent(var14, var15.weight);
-         button(var0, var7 + var8 - 260, var16 + 4, 180, 26, "WEIGHT " + var15.weight + "  •  " + String.format(Locale.ROOT, "%.1f%%", var18), -13024149, -1);
+         button(var0, var7 + var8 - 260, var16 + 4, 180, 26, "WEIGHT " + var15.weight + "  ·  " + String.format(Locale.ROOT, "%.1f%%", var18), -13024149, -1);
          button(var0, var7 + var8 - 32, var16 + 4, 26, 26, "X", -10868429, -1);
       }
 
@@ -2259,20 +2357,8 @@ public final class BannerEditorHooks {
 
    private static void previewSelected(BannerEditorHooks.ViewBanner var0) {
       try {
-         Class var1 = Class.forName("net.minecraft.client.Minecraft");
-         Object var2 = var1.getMethod("getInstance").invoke(null);
-         Object var3 = null;
-
-         for (Field var7 : var1.getDeclaredFields()) {
-            if (var7.getType().getName().equals("net.minecraft.client.gui.screens.Screen")) {
-               var7.setAccessible(true);
-               Object var8 = var7.get(var2);
-               if (var8 != null && var8.getClass().getName().equals("com.cobbleserverutils.GachaScreen")) {
-                  var3 = var8;
-                  break;
-               }
-            }
-         }
+         var screen = net.minecraft.client.Minecraft.getInstance().screen;
+         var var3 = screen instanceof com.cobbleserverutils.GachaScreen current ? current : null;
 
          if (var3 != null) {
             Field var10 = var3.getClass().getDeclaredField("cobbleBannerTest$selectedBanner");
@@ -2484,7 +2570,7 @@ public final class BannerEditorHooks {
                HashSet var7 = new HashSet();
 
                for (Object var9 : var5) {
-                  if (boolField(var9, pePokemon) && boolField(var9, peFeatured)) {
+                  if (com.cobbleserverutils.client.WishHud30.featuredReward(var9)) {
                      String var10 = strField(var9, peName).toLowerCase(Locale.ROOT);
                      if (var7.add(var10)) {
                         var6.add(var9);
@@ -2790,6 +2876,45 @@ public final class BannerEditorHooks {
       }
    }
 
+   private static String initialRewardTab() {
+      if (com.cobbleserverutils.client.WishClient27.pokemonMode()) return "POKEMON";
+      return com.cobbleserverutils.client.WishClient27.companionMode() ? "ENTITY" : "ITEM";
+   }
+
+   private static List<String> rewardTabs() {
+      if (com.cobbleserverutils.client.WishClient27.mixedMode()) return List.of("POKEMON", "ENTITY", "ITEM");
+      var first = initialRewardTab();
+      return first.equals("ITEM") ? List.of("ITEM") : List.of(first, "ITEM");
+   }
+
+   private static int durationOffset() {
+      return com.cobbleserverutils.client.WishClient27.pokemonMode() ? 128 : 96;
+   }
+
+   private static int editButtonX(int left, int width) {
+      return left + width - 298;
+   }
+
+   private static List<DraftEntry> visibleRewards() {
+      if (builderTab.equals("POKEMON")) return draftPokemon;
+      if (!com.cobbleserverutils.client.WishClient27.companionMode()) return draftItems;
+      return draftItems.stream().filter(row -> row.companion() == builderTab.equals("ENTITY")).toList();
+   }
+
+   private static void openCompanion(DraftEntry entry) {
+      com.cobbleserverutils.machine.client.BannerCompanionScreen.open(
+            entry == null ? null : entry.companionStack(), entry == null ? 1 : entry.minAmount, entry == null ? 1 : entry.maxAmount,
+            id -> draftItems.stream().anyMatch(row -> row != entry && row.id.equals(id)),
+            (id, min, max) -> {
+               if (entry == null) draftItems.add(new DraftEntry(id, "common", false, true, min, max));
+               else {
+                  entry.id = id;
+                  entry.minAmount = min;
+                  entry.maxAmount = max;
+               }
+            });
+   }
+
    private static final class DraftEntry {
       String id;
       String rarity;
@@ -2797,6 +2922,55 @@ public final class BannerEditorHooks {
       boolean item;
       int minAmount;
       int maxAmount;
+      String checkedId;
+      net.minecraft.world.item.ItemStack summonItem;
+
+      net.minecraft.world.item.ItemStack companionStack() {
+         if (!id.equals(checkedId)) {
+            checkedId = id;
+            summonItem = null;
+            Object stack = com.cobbleserverutils.client.BannerItemEditor.resolveCustom(id);
+            if (stack instanceof net.minecraft.world.item.ItemStack itemStack
+                  && com.cobbleserverutils.mode.CompanionRewards.kind(itemStack) != null) summonItem = itemStack;
+         }
+         return summonItem;
+      }
+
+      boolean companion() { return companionStack() != null; }
+
+      boolean featured() {
+         if (!item) return rateUp;
+         if (!BannerItemStacks.encoded(id)) return false;
+         return itemStack() instanceof net.minecraft.world.item.ItemStack stack && BannerItemStacks.featured(stack);
+      }
+
+      private Object itemStack() {
+         if (!id.equals(cachedPreviewId)) {
+            cachedPreviewId = id;
+            cachedPreview = com.cobbleserverutils.client.BannerItemEditor.resolveCustom(id);
+         }
+         return cachedPreview;
+      }
+
+      private String cachedPreviewId;
+      private Object cachedPreview;
+
+      void toggleRateUp() {
+         if (!item) {
+            rateUp = !rateUp;
+            return;
+         }
+         if (!(itemStack() instanceof net.minecraft.world.item.ItemStack existing)) return;
+         var stack = existing.copy();
+         BannerItemStacks.setFeatured(stack, !BannerItemStacks.featured(stack));
+         try {
+            id = BannerItemStacks.fromStack(stack, net.minecraft.client.Minecraft.getInstance().level.registryAccess());
+         } catch (IllegalArgumentException invalid) {
+            localNotice(false, invalid.getMessage());
+         }
+      }
+
+      String companionName() { return com.cobbleserverutils.mode.CompanionRewards.name(companionStack()).getString(); }
 
       DraftEntry(String var1, String var2, boolean var3, boolean var4) {
          this(var1, var2, var3, var4, 1, 1);

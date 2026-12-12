@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 public final class NativeVialRepair extends CustomRecipe {
     public NativeVialRepair(CraftingBookCategory category) { super(category); }
     public boolean matches(CraftingInput input, Level level) {
+        if (!com.cobbleserverutils.ServerUtils.hasCobblemon()) return false;
         ItemStack vial = ItemStack.EMPTY; int redstone = 0;
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);

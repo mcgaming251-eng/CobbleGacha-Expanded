@@ -16,7 +16,10 @@ public final class ResponsiveUi66 {
             return fit(var0, var1, 960, 660);
          } else {
             boolean var2 = (Boolean)invoke(Class.forName("com.cobbleserverutils.banner.PokemonSettingsUi375"), "isOpen");
-            return var2 ? fit(var0, var1, 1280, 720) : fit(var0, var1, 800, 480);
+            // The banner builder needs a 920px panel: its two columns cannot
+            // shrink independently. Share this viewport for drawing, hover and
+            // input so Edit, rarity and delete remain separate at every GUI scale.
+            return var2 ? fit(var0, var1, 1280, 720) : fit(var0, var1, 960, 576);
          }
       } catch (ReflectiveOperationException var3) {
          throw new IllegalStateException("Cannot resolve wish editor layout", var3);
@@ -33,7 +36,7 @@ public final class ResponsiveUi66 {
       int var9 = (int)Math.floor(var4 / 2.0 - var4 / (2.0 * var7));
 
       try {
-         invokeAny(var0, new String[]{"fillGradient", "fillGradient"}, var8, var9, var3 - var8, var4 - var9, var5, var6);
+         invokeAny(var0, new String[]{"fillGradient", "method_25296"}, var8, var9, var3 - var8, var4 - var9, var5, var6);
       } catch (ReflectiveOperationException var11) {
          throw new IllegalStateException(var11);
       }
@@ -45,11 +48,11 @@ public final class ResponsiveUi66 {
       boolean var5 = false;
 
       try {
-         var4 = invokeAny(var0, new String[]{"getMatrices", "pose", "pose"});
-         invokeAny(var0, new String[]{"draw", "flush", "flush"});
-         invokeAny(var4, new String[]{"push", "pushPose", "pushPose"});
+         var4 = invokeAny(var0, new String[]{"getMatrices", "pose", "method_51448"});
+         invokeAny(var0, new String[]{"draw", "flush", "method_51452"});
+         invokeAny(var4, new String[]{"push", "pushPose", "method_22903"});
          var5 = true;
-         invokeAny(var4, new String[]{"scale", "scale"}, (float)var3.scale, (float)var3.scale, 1.0F);
+         invokeAny(var4, new String[]{"scale", "method_22905"}, (float)var3.scale, (float)var3.scale, 1.0F);
          if (!QuestClient67.renderExclusiveEditor(var0, var3.width, var3.height)) {
             invoke(Class.forName("com.cobbleserverutils.banner.BannerEditorHooks"), "render", var0, var3.width, var3.height);
             ShopClient67.editorButton(var0, var3.width);
@@ -62,9 +65,9 @@ public final class ResponsiveUi66 {
          if (var5) {
             try {
                try {
-                  invokeAny(var0, new String[]{"draw", "flush", "flush"});
+                  invokeAny(var0, new String[]{"draw", "flush", "method_51452"});
                } finally {
-                  invokeAny(var4, new String[]{"pop", "popPose", "popPose"});
+                  invokeAny(var4, new String[]{"pop", "popPose", "method_22909"});
                }
             } catch (ReflectiveOperationException var43) {
                throw new IllegalStateException(var43);

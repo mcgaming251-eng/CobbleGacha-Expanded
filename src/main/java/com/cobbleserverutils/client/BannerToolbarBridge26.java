@@ -19,6 +19,7 @@ public final class BannerToolbarBridge26 {
     public static void button(Object gui,int x,int y,int w,int h,String label,int color,int text,int width){
         String id=BannerToolbar26.id(label);
         if(id!=null){var r=BannerToolbar26.layout(width).get(id);x=r.x();y=r.y();w=r.w();h=r.h();}
+        if("AUTO".equals(id))label="BANNER SCHEDULE";
         call("client.EditorSkin43","button",new Class<?>[]{Object.class,int.class,int.class,int.class,int.class,String.class,int.class,int.class},gui,x,y,w,h,label,color,text);
     }
     public static void chip(Object gui,int x,int y,int w,String label,int color,int text,int width){button(gui,x,y,w,18,label,color,text,width);}
@@ -29,18 +30,21 @@ public final class BannerToolbarBridge26 {
     }
     public static void shopButtons(Object gui,int width){
         if(!main())return;
-        button(gui,width-320,10,142,22,"ADMIN TOOLS",0xff315a52,0xffbff3dc,width);
+        button(gui,width-270,10,110,22,"ADMIN TOOLS",0xff315a52,0xffbff3dc,width);
         button(gui,0,0,0,0,"CHEST LOOT",0xff315a52,0xffbff3dc,width);
         button(gui,0,0,0,0,"SHOP EDITOR",0xff354466,0xffdfd2ff,width);
         button(gui,0,0,0,0,"PRISM",0xff654477,0xffffd7f5,width);
+        button(gui,0,0,0,0,"SYNC STATUS",0xff354466,0xffdfd2ff,width);
     }
     public static void questButton(Object gui,int width,int height){
         if(main())button(gui,0,0,0,0,"QUESTS",0xff315a52,0xffbff3dc,width);
     }
     public static boolean shopClick(double x,double y,int b,int width){
         if(b!=0||!main())return false;
-        if(x>=width-320&&x<width-178&&y>=10&&y<32){BankScreen52.open(true);return true;}
+        if(x>=width-270&&x<width-160&&y>=10&&y<32){call("machine.client.AdminHubScreen","open",new Class<?>[0]);return true;}
         var l=BannerToolbar26.layout(width);
+        if(l.get("AUTO").contains(x,y)){call("machine.client.ScheduleScreen","open",new Class<?>[0]);return true;}
+        if(l.get("SYNC").contains(x,y)){BankScreen52.openStatus();return true;}
         if(l.get("LOOT").contains(x,y)){ChestLootScreen55.open();return true;}
         if(l.get("SHOP").contains(x,y)){call("economy.ShopClient67","open",new Class<?>[]{boolean.class},true);return true;}
         if(l.get("PRISM").contains(x,y)){call("economy.ShopClient67","openPrismEditor",new Class<?>[0]);return true;}

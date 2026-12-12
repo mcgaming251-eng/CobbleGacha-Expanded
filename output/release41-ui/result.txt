@@ -1,0 +1,1 @@
+PASS: Admin Hub, Event Manager and Banner Simulator controls stay inside the themed panels without overlap at three menu sizes.

@@ -55,7 +55,7 @@ public final class Backgrounds39 {
         if (settings == null) throw new IllegalArgumentException("Missing background settings.");
         validate(settings.modern); validate(settings.legacy);
         if(settings.animation==null)settings.animation="COSMIC";
-        if(!Set.of("COSMIC","PACK").contains(settings.animation))throw new IllegalArgumentException("Unknown pull animation.");
+        if(!Set.of("COSMIC","PACK","FORGE","CONSTELLATION").contains(settings.animation))throw new IllegalArgumentException("Unknown pull animation.");
         return settings;
     }
     public static String encode(Settings settings) {
@@ -77,7 +77,7 @@ public final class Backgrounds39 {
     public static Settings read(Properties properties, String bannerId) {
         Settings settings = new Settings(); String prefix = "banner." + bannerId + ".";
         settings.animation = properties.getProperty(prefix + "animation", "COSMIC");
-        if(!Set.of("COSMIC","PACK").contains(settings.animation))settings.animation="COSMIC";
+        if(!Set.of("COSMIC","PACK","FORGE","CONSTELLATION").contains(settings.animation))settings.animation="COSMIC";
         String texture = properties.getProperty(prefix + "texture", settings.legacy.asset);
         try { settings.legacy = texture.startsWith(TOKEN) ? fromToken(texture) : settings.legacy; settings.legacy.asset = texture.startsWith(TOKEN) ? settings.legacy.asset : texture; }
         catch (RuntimeException ignored) {}

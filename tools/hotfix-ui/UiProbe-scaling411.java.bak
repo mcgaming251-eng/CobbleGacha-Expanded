@@ -1,0 +1,51 @@
+package hotfixui;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import com.cobbleserverutils.banner.BannerEditorHooks;
+import com.cobbleserverutils.client.ResponsiveUi66;
+import java.util.*;
+@net.neoforged.fml.common.EventBusSubscriber(modid="hotfixui",value=net.neoforged.api.distmarker.Dist.CLIENT)
+public final class UiProbe {
+ private static final int[][] SIZES={{640,360},{854,480},{960,540},{1280,720},{1280,480}};
+ private static int stage=-1;private static long at;private static String failure="";
+ private static final java.nio.file.Path DIR=java.nio.file.Path.of("../output/scaling411-ui");
+ private static Object get(String n)throws Exception{var f=BannerEditorHooks.class.getDeclaredField(n);f.setAccessible(true);return f.get(null);}
+ private static void set(String n,Object v)throws Exception{var f=BannerEditorHooks.class.getDeclaredField(n);f.setAccessible(true);f.set(null,v);}
+ @SuppressWarnings("unchecked") private static void setup()throws Exception{
+  set("open",true);set("mode","BUILDER");set("builderTab","ITEM");set("draftName","TEMPEST INCARNATE");set("draftRate",1.5);set("draftFifty",true);set("builderPage",0);
+  var gson=new com.google.gson.Gson();var entries=(List<Object>)get("draftItems");entries.clear();
+  String[] ids={"red_apricorn","yellow_apricorn","green_apricorn","blue_apricorn","pink_apricorn","white_apricorn","black_apricorn"};
+  for(int i=0;i<28;i++)entries.add(gson.fromJson("{\"id\":\"cobblemon:"+ids[i%7]+"\",\"rarity\":\"common\",\"item\":true,\"minAmount\":2,\"maxAmount\":5}",Class.forName(BannerEditorHooks.class.getName()+"$DraftEntry")));
+  var catalog=(Map<Integer,Object>)get("catalog");catalog.clear();catalog.put(1,gson.fromJson("{\"index\":1,\"id\":\"test\",\"name\":\"Tempest\",\"texture\":\"cobbleserverutils:textures/gui/banner_standard.png\",\"rateUps\":\"\",\"multiplier\":1.5}",Class.forName(BannerEditorHooks.class.getName()+"$CatalogBanner")));
+ }
+ private static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ private static void click(double x,double y)throws Exception{var s=SIZES[stage];var v=ResponsiveUi66.editor(s[0],s[1]);check(ResponsiveUi66.clickEditor(x*v.scale(),y*v.scale(),0,s[0],s[1]),"Click not handled");}
+ @SuppressWarnings("unchecked") private static void verify()throws Exception{
+  var s=SIZES[stage];var v=ResponsiveUi66.editor(s[0],s[1]);check(v.width()>=960&&v.height()>=576,"Editor canvas too small");
+  var b=BannerEditorHooks.class.getDeclaredMethod("builderBox",int.class,int.class);b.setAccessible(true);int[] box=(int[])b.invoke(null,v.width(),v.height());int x=box[0]+455,y=box[1]+92,w=box[2]-480;
+  check(142+80<w-210,"Edit overlaps rarity");check(box[3]-386>=70,"Preview hidden");
+  var entries=(List<Object>)get("draftItems");var rarity=entries.get(0).getClass().getDeclaredField("rarity");rarity.setAccessible(true);
+  click(x+w-160,y+16);check("rare".equals(rarity.get(entries.get(0))),"Rarity click targeted wrong control");rarity.set(entries.get(0),"common");
+  var mc=Minecraft.getInstance();var parent=mc.screen;click(x+182,y+16);check(mc.screen instanceof com.cobbleserverutils.client.BannerItemEditor,"Edit click missed");mc.setScreen(parent);
+  click(x+210,box[1]+box[3]-54);check((Integer)get("builderPage")==1,"Next page missed");set("builderPage",0);
+  click(x+w-17,y+16);check(entries.size()==27,"Delete click missed");setup();
+ }
+ public static final class Probe extends net.minecraft.client.gui.screens.Screen {
+  Probe(){super(net.minecraft.network.chat.Component.literal("Banner scaling QA"));}
+  @Override public void render(GuiGraphics g,int mx,int my,float dt){
+   var mc=Minecraft.getInstance();var s=SIZES[stage];g.pose().pushPose();g.pose().scale(mc.getWindow().getGuiScaledWidth()/(float)s[0],mc.getWindow().getGuiScaledHeight()/(float)s[1],1);
+   g.fill(0,0,s[0],s[1],0xff081521);try{ResponsiveUi66.renderEditor(g,s[0],s[1]);}catch(Throwable e){failure=e.toString();}g.flush();g.pose().popPose();
+  }
+  @Override public void renderBackground(GuiGraphics g,int x,int y,float dt){}
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e)throws Exception{
+  var mc=Minecraft.getInstance();if(stage!=-1||mc.getOverlay()!=null||!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen))return;
+  stage=0;setup();mc.setScreen(new Probe());at=System.currentTimeMillis();
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void render(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e)throws Exception{
+  if(stage<0||stage>=SIZES.length||System.currentTimeMillis()-at<1200)return;var mc=Minecraft.getInstance();java.nio.file.Files.createDirectories(DIR);
+  try{check(failure.isEmpty(),failure);verify();try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){image.writeToFile(DIR.resolve("items-"+SIZES[stage][0]+"x"+SIZES[stage][1]+".png"));}
+   stage++;if(stage==SIZES.length){java.nio.file.Files.writeString(DIR.resolve("result.txt"),"PASS: Five GUI sizes including ultrawide. Live editor rendered; Edit, rarity, next-page and delete clicks selected their own controls. Preview fits.\n");mc.stop();}else{setup();at=System.currentTimeMillis();}
+  }catch(Throwable t){java.nio.file.Files.writeString(DIR.resolve("result.txt"),"FAIL: "+t+"\n");t.printStackTrace();mc.stop();stage=SIZES.length;}
+ }
+}

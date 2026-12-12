@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"cobbleserverutils:wish_machine_lunar"}],"conditions":[{"condition":"minecraft:survives_explosion"},{"condition":"minecraft:block_state_property","block":"cobbleserverutils:wish_machine_lunar","properties":{"part":"0"}}]}]}

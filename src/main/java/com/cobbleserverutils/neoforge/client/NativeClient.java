@@ -14,6 +14,16 @@ import net.neoforged.neoforge.client.extensions.common.*;
 /** Discovered only on the physical client. Dedicated servers never link the renderer classes. */
 @EventBusSubscriber(modid = CobbleGachaNeoForge.ID, value = Dist.CLIENT)
 public final class NativeClient {
+    @SubscribeEvent public static void machineNetworking(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(()->{
+            com.cobbleserverutils.machine.MachineWire.clientReply=com.cobbleserverutils.machine.client.MachineScreen::receive;
+            com.cobbleserverutils.machine.client.MachineScreen.sender=r->net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.cobbleserverutils.machine.MachineWire.Action(com.cobbleserverutils.machine.MachineWire.JSON.toJson(r)));
+        });
+    }
+    @SubscribeEvent
+    public static void machines(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(NativeMachines.TYPE.get(), com.cobbleserverutils.machine.client.MachineRenderer::new);
+    }
     @SubscribeEvent
     public static void models(ModelEvent.RegisterAdditional event) {
         for (String name : WishMotion.PARTS) event.register(ModelResourceLocation.standalone(NativeItems.id("item/wish_motion/" + name)));

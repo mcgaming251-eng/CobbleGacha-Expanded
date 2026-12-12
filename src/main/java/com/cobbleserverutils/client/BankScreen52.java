@@ -4,10 +4,14 @@ import com.cobbleserverutils.platform.client.networking.v1.ClientPlayNetworking;
 
 /** Bank rankings and OP bank-only editing, with an explicit review step. */
 public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen {
- final net.minecraft.client.gui.screens.Screen previous;final boolean admin;BankServer52.State state=new BankServer52.State();String query="",currency="GACHA",amount="0",reason="",operation="SET";int page;static final java.util.concurrent.atomic.AtomicLong SEQUENCES=new java.util.concurrent.atomic.AtomicLong();long sequence,sentAt,settingSequence,settingSentAt;boolean settingsWaiting,waiting,manage,confirm;BankServer52.Row selected;net.minecraft.client.gui.components.EditBox search,amountField,reasonField;double scale,ox,oy;
+ final net.minecraft.client.gui.screens.Screen previous;final boolean admin;BankServer52.State state=new BankServer52.State();String query="",currency="GACHA",amount="0",reason="",operation="SET";int page;static final java.util.concurrent.atomic.AtomicLong SEQUENCES=new java.util.concurrent.atomic.AtomicLong();long sequence,sentAt,settingSequence,settingSentAt;boolean settingsWaiting,waiting,manage,confirm,statusMode;BankServer52.Row selected;net.minecraft.client.gui.components.EditBox search,amountField,reasonField;double scale,ox,oy;
  BankScreen52(boolean admin,net.minecraft.client.gui.screens.Screen previous){super(net.minecraft.network.chat.Component.literal(admin?"Player Banks":"Wish Leaderboard"));this.admin=admin;this.previous=previous;state.admin=admin&&WishClient27.state.admin;state.leaderboardEnabled=WishClient27.state.rankingsEnabled;state.leaderboardRevision=WishClient27.state.rankingsRevision;}
  public static void register(){ClientPlayNetworking.registerGlobalReceiver(BankReply52.TYPE,(p,c)->c.client().execute(()->{try{var reply=Economy67.JSON.fromJson(p.json(),BankServer52.State.class);WishClient27.rankingUpdate(reply.leaderboardEnabled,reply.leaderboardRevision);if(c.client().screen instanceof BankScreen52 s)s.receive(reply);}catch(Exception ex){if(c.client().screen instanceof BankScreen52 s){s.waiting=false;s.settingsWaiting=false;s.state.message="Invalid bank response; Refresh to retry";s.init();}}}));}
  void receive(BankServer52.State reply){
+  if(statusMode){
+   if(RankingFlow59.applies(reply.sequence,sequence)){waiting=false;state=reply;if(!reply.error&&reply.syncStatus!=null)state.message="Updated at "+java.time.LocalTime.now().withNano(0);init();}
+   return;
+  }
   rankingUpdate(WishClient27.state.rankingsEnabled,WishClient27.state.rankingsRevision);
   if(RankingFlow59.applies(reply.sequence,settingSequence)){settingsWaiting=false;state.admin=admin&&reply.admin;state.message=reply.message;init();return;}
   if(!RankingFlow59.applies(reply.sequence,sequence))return;
@@ -19,8 +23,12 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
  public void rankingsDisabled(){rankingUpdate(false,WishClient27.state.rankingsRevision);}
  public void tick(){super.tick();if(RankingFlow59.expired(settingsWaiting,settingSentAt,System.currentTimeMillis())){settingsWaiting=false;state.message="Settings confirmation delayed. Refresh before retrying.";init();}if(RankingFlow59.expired(waiting,sentAt,System.currentTimeMillis())){waiting=false;state.message="The server has not replied yet. Refresh to retry, or Close.";init();}}
  public static void open(boolean admin){var mc=net.minecraft.client.Minecraft.getInstance();var s=new BankScreen52(admin,mc.screen);mc.setScreen(s);s.request("QUERY");}
+ public static void openStatus(){
+  var mc=net.minecraft.client.Minecraft.getInstance();var modal=new BankScreen52(true,mc.screen);
+  modal.statusMode=true;mc.setScreen(modal);modal.request("STATUS");
+ }
  void request(String action){boolean setting=action.equals("LEADERBOARD");if(setting?settingsWaiting:waiting)return;if(search!=null)query=search.getValue();var r=new BankServer52.Request();r.admin=admin;r.query=query;r.currency=currency;r.page=page;r.sequence=SEQUENCES.incrementAndGet();if(setting)settingSequence=r.sequence;else sequence=r.sequence;r.action=action;
-  if(action.equals("LEADERBOARD")){r.expectedLeaderboard=state.leaderboardEnabled;r.expectedLeaderboardRevision=state.leaderboardRevision;r.leaderboardEnabled=!state.leaderboardEnabled;}else if(!action.equals("QUERY")){if(selected==null)return;capture();r.target=selected.uuid;r.amount=Long.parseLong(amount);r.expected=selected.bank.getOrDefault(currency,0L);r.reason=reason;r.token=UUID.randomUUID().toString();}
+  if(action.equals("LEADERBOARD")){r.expectedLeaderboard=state.leaderboardEnabled;r.expectedLeaderboardRevision=state.leaderboardRevision;r.leaderboardEnabled=!state.leaderboardEnabled;}else if(!action.equals("QUERY")&&!action.equals("STATUS")){if(selected==null)return;capture();r.target=selected.uuid;r.amount=Long.parseLong(amount);r.expected=selected.bank.getOrDefault(currency,0L);r.reason=reason;r.token=UUID.randomUUID().toString();}
   if(setting){settingsWaiting=true;settingSentAt=System.currentTimeMillis();}else{waiting=true;sentAt=System.currentTimeMillis();}try{ClientPlayNetworking.send(new BankRequest52(Economy67.JSON.toJson(r)));}catch(Exception e){if(setting)settingsWaiting=false;else waiting=false;state.message="Could not send request. Close and reconnect to retry.";}init();
  }
  void capture(){if(amountField!=null)amount=amountField.getValue();if(reasonField!=null)reason=reasonField.getValue();}
@@ -31,6 +39,11 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
  net.minecraft.client.gui.components.EditBox input(int x,int y,int w,String value,int max){var f=new net.minecraft.client.gui.components.EditBox(font,x,y,w,26,net.minecraft.network.chat.Component.literal("Bank input"));f.setMaxLength(max);f.setValue(value);addRenderableWidget(f);return f;}
  protected void init(){
   if(search!=null)query=search.getValue();capture();search=null;amountField=null;reasonField=null;clearWidgets();var l=WishHud30.Layout.of(width,height);scale=l.scale();ox=l.x();oy=l.y();
+  if(statusMode){
+   button(195,442,125,"REFRESH",!waiting,()->request("STATUS"));
+   button(645,442,120,"CLOSE",true,this::onClose);
+   return;
+  }
   button(818,15,110,"CLOSE",true,this::onClose);
   if(!admin&&!WishClient27.rankingsEnabled())return;
   if(admin&&!manage)button(605,15,198,settingsWaiting?"RANKINGS: SAVING...":state.leaderboardEnabled?"RANKINGS: ON":"RANKINGS: OFF",!settingsWaiting&&state.admin&&state.leaderboardRevision>=0,()->request("LEADERBOARD"));
@@ -53,6 +66,32 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
  void text(net.minecraft.client.gui.GuiGraphics g,String s,int x,int y,int color){WishHud30.text(g,s,x,y,color);}
  public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
   g.fill(0,0,width,height,0xff091522);var p=g.pose();p.pushPose();try{p.translate(ox,oy,0);p.scale((float)scale,(float)scale,1);CosmicResults51.background(g,System.nanoTime()/1e9);
+   if(statusMode){
+    g.fill(170,60,790,490,0xff8b79b7);
+    g.fill(171,61,789,489,0xff182339);
+    text(g,"SERVER SYNC STATUS",195,85,0xffeddb9c);
+    var snapshot=state.syncStatus;
+    if(snapshot!=null){
+     text(g,"PostgreSQL enabled: "+(snapshot.postgresqlEnabled()?"Yes":"No"),195,115,0xffdbe8f3);
+     text(g,"Settings sync enabled: "+(snapshot.syncEnabled()?"Yes":"No"),195,139,0xffdbe8f3);
+     int y=172;
+     if(snapshot.categories().isEmpty())text(g,"Shared settings: None",195,y,0xffb8d0df);
+     for(String category:snapshot.categories()){
+      String name=switch(category){
+       case "shop"->"Shop offers";case "auto-shop"->"Auto Shop";case "quests"->"Quest settings";case "rankings"->"Rankings";case "quest-progress"->"Quest progress";case "pity-history"->"Pity and history";case "banners"->"Banners";case "backgrounds"->"Backgrounds";case "prism"->"Potential Prism";case "chest-loot"->"Chest loot";case "player-stats"->"Names and statistics";default->category;
+      };
+      var health=snapshot.health()==null?null:snapshot.health().get(category);
+      String detail=health==null?"":health.state();
+      if(health!=null&&health.lastSuccessEpochMs()>0){
+       var checked=java.time.Instant.ofEpochMilli(health.lastSuccessEpochMs()).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0);
+       detail+=" / "+checked;
+      }
+      text(g,name+" / "+detail,195,y,0xffb8d0df);
+      y+=19;
+     }
+    }
+    if(waiting||snapshot==null||!state.message.isBlank())text(g,waiting?"Loading server status...":state.message,195,416,0xffe4cd96);
+   }else{
    Polish51.emblem(g,8,27,10,33,0xffe3cf92);text(g,admin?"PLAYER BANKS / ADMIN":"WISH LEADERBOARD",70,24,0xffeddb9c);
    if(!admin&&!WishClient27.rankingsEnabled()){text(g,"Public rankings are disabled by the server.",160,200,0xffcfdeeb);}
    else if(manage&&selected!=null){drawManager(g);}
@@ -66,6 +105,7 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
     if(admin&&selected!=null&&state.admin){text(g,selected.name+" / "+selected.uuid,32,415,0xffe0d5ae);int i=0;for(String key:BankServer52.CURRENCIES){text(g,key+": "+selected.bank.getOrDefault(key,0L),32+(i%4)*220,432+(i/4)*15,0xffbcd2e1);i++;}text(g,"Carried "+currency+": "+(selected.online?selected.carried.getOrDefault(currency,0L):"UNKNOWN"),32,465,0xffa8bfd0);}
     else {text(g,"50/50 excludes guarantees. Early = Legendary before half its hard-pity threshold.",32,430,0xffb2c8d8);text(g,"Observed from Alpha53 onward. NO DATA means no recorded trials, not 0% luck.",32,448,0xff92afc2);}
     text(g,font.plainSubstrByWidth(state.message,890),32,479,0xff99b4c8);g.drawCenteredString(font,"PAGE "+(page+1)+" / "+Math.max(1,(state.total+9)/10)+"  /  "+state.total+" PLAYERS",480,504,0xffcfdeeb);
+   }
    }
    super.render(g,(int)((mx-ox)/scale),(int)((my-oy)/scale),dt);
   }finally{g.flush();p.popPose();}
@@ -81,7 +121,7 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
   else {text(g,"AMOUNT / whole number",160,202,0xffabc4d5);text(g,"AUDIT REASON",160,265,0xffabc4d5);}
   text(g,font.plainSubstrByWidth(waiting?"Saving...":state.message,640),160,466,0xffdfbd9b);
  }
- public boolean mouseClicked(double x,double y,int b){double a=(x-ox)/scale,c=(y-oy)/scale;if(b==0&&!manage&&!waiting&&admin&&a>=32&&a<928&&c>=163&&c<403){int row=(int)(c-163)/24;if(row<state.rows.size()){selected=state.rows.get(row);init();}return true;}return super.mouseClicked(a,c,b);}
+ public boolean mouseClicked(double x,double y,int b){double a=(x-ox)/scale,c=(y-oy)/scale;if(b==0&&!statusMode&&!manage&&!waiting&&admin&&a>=32&&a<928&&c>=163&&c<403){int row=(int)(c-163)/24;if(row<state.rows.size()){selected=state.rows.get(row);init();}return true;}return super.mouseClicked(a,c,b);}
  public boolean mouseDragged(double x,double y,int b,double dx,double dy){return super.mouseDragged((x-ox)/scale,(y-oy)/scale,b,dx/scale,dy/scale);}
  public boolean mouseReleased(double x,double y,int b){return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
 }

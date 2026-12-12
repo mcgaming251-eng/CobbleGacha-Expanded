@@ -1,0 +1,11 @@
+com.cobbleserverutils.machine.client.SimulationScreen size 480x270
+Back @ 812,20 120x23
+< @ 26,82 45x23
+winter_legends @ 80,82 793x23
+> @ 883,82 49x23
+10,000 wishes @ 40,167 140x23
+Single wishes @ 194,167 140x23
+Value @ 44,225 286x21
+Starting conditions... @ 40,270 294x23
+Reload saved banners @ 26,498 170x23
+Run test @ 714,498 218x23

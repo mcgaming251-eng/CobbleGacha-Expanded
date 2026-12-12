@@ -1,0 +1,1 @@
+PASS: Five GUI sizes including ultrawide. Live editor rendered; Edit, rarity, next-page and delete clicks selected their own controls. Preview fits.

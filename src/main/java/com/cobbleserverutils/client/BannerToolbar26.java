@@ -10,9 +10,9 @@ public final class BannerToolbar26 {
     public record Layout(Map<String,Rect> buttons,int bodyBase) {
         public Rect get(String id){return buttons.get(id);}
     }
-    private static final String[][] GROUPS={{"ALL","ACTIVE"},{"AUTO","PITY","DAILY"},{"SHOP","QUESTS","LOOT","PRISM","CLOSE"}};
-    private static final int[][] IDEAL={{100,100},{168,112,104},{88,64,88,64,60}};
-    private static final int[][] MIN={{80,80},{132,88,88},{72,56,76,56,52}};
+    private static final String[][] GROUPS={{"ALL","ACTIVE"},{"AUTO","PITY","DAILY"},{"SHOP","QUESTS","LOOT","PRISM","SYNC","CLOSE"}};
+    private static final int[][] IDEAL={{100,100},{168,112,104},{88,64,88,64,104,60}};
+    private static final int[][] MIN={{80,80},{132,88,88},{72,56,76,56,86,52}};
     private static int total(int[] w,int gap){return Arrays.stream(w).sum()+gap*(w.length-1);}
     private static void place(Map<String,Rect> out,int group,int[] widths,int x,int y,int gap){
         for(int i=0;i<widths.length;i++){out.put(GROUPS[group][i],new Rect(x,y,widths[i],18));x+=widths[i]+gap;}
@@ -49,7 +49,7 @@ public final class BannerToolbar26 {
     public static String id(String label){
         if(label.startsWith("ALL "))return "ALL";
         if(label.startsWith("ACTIVE "))return "ACTIVE";
-        return switch(label){case "AUTO SCHEDULER SETTINGS"->"AUTO";case "PITY SETTINGS"->"PITY";case "DAILY REWARDS"->"DAILY";case "SHOP EDITOR"->"SHOP";case "CHEST LOOT"->"LOOT";case "QUESTS","PRISM","CLOSE"->label;default->null;};
+        return switch(label){case "AUTO SCHEDULER SETTINGS"->"AUTO";case "PITY SETTINGS"->"PITY";case "DAILY REWARDS"->"DAILY";case "SHOP EDITOR"->"SHOP";case "CHEST LOOT"->"LOOT";case "SYNC STATUS"->"SYNC";case "QUESTS","PRISM","CLOSE"->label;default->null;};
     }
     /** Translate the five historic toolbar hitboxes and close into the shared layout. */
     public static Rect legacy(int x,int y,int w,int h,int width){

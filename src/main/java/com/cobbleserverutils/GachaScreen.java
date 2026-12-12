@@ -146,6 +146,16 @@ public final class GachaScreen extends Screen {
       return new GachaScreen.Rect(this.pl() + 40, this.pt() + 350, 440, 28);
    }
 
+   @Override
+   public boolean mouseDragged(double x, double y, int button, double deltaX, double deltaY) {
+      return WishHud30.dragPreview(this, button, deltaX) || super.mouseDragged(x, y, button, deltaX, deltaY);
+   }
+
+   @Override
+   public boolean mouseReleased(double x, double y, int button) {
+      return WishHud30.releasePreview(this, button) || super.mouseReleased(x, y, button);
+   }
+
    private final int capsuleX() {
       return this.pl() + 260;
    }
@@ -1050,7 +1060,7 @@ public final class GachaScreen extends Screen {
          var2 = Component.translatable("gui.cobbleserverutils.gacha.odds", var3).getString();
          Intrinsics.checkNotNullExpressionValue(var2, "getString(...)");
       } else {
-         var2 = "â€”";
+         var2 = "—";
       }
 
       return var2;

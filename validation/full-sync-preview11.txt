@@ -1,0 +1,34 @@
+CobbleGacha Expanded 3.1 admin Preview 11 - Sync validation
+Date: 2026-11-13
+
+Added optional network sync categories:
+quest-progress, pity-history, banners, backgrounds, prism, chest-loot, player-stats.
+Existing categories retained: shop, auto-shop, quests, rankings.
+
+Passed in isolated PostgreSQL + Fabric 1.21.1 + NeoForge 1.21.1 servers:
+- Partial quest progress on NeoForge continued and completed on Fabric.
+- Repeated quest claim did not pay twice.
+- Global and Wish Type pity, history, guarantees, player names and luck statistics shared.
+- An actual pull on Fabric debited the shared wallet and saved history readable on NeoForge.
+- Banner editing and manual start schedules shared across loaders.
+- Potential Prism settings and chest loot rules shared; loot reload executed.
+- Uploaded PNG catalog, digest, dimensions and pixel content matched on second server; pack export exercised.
+- Held player locks rejected overlapping quest updates and pulls.
+- A blocked pull did not spend a wish or change pity/history; retry succeeded.
+- All 11 status rows reported database interruption while preserving last successful checks, then recovered.
+- Web Sync Status displayed all 11 categories; Refresh and Close worked in browser automation.
+- Native unit tests: 9 passed, 0 failed.
+- Both output JARs passed archive integrity checks and contained all new sync bridge classes.
+- Web JavaScript syntax and source whitespace checks passed.
+
+Limits of validation:
+Tests used synthetic players through real server gameplay handlers, not a connected player's proxy transfer.
+No live in-game visual check or full database backup/restore drill was performed for this preview.
+The persistent local configuration restore after a hard crash was implemented but not separately exercised.
+Player inventories remain Minecraft server-local; this update does not provide network inventory sync.
+
+Setup:
+Read ADMIN-PREVIEW.md before migration. Configure settingsToSync in
+config/cobblegacha/network-sync.json. Use the same database and network name.
+Upgrade every participating server and client to matching Preview 11 builds.
+Seed from the chosen primary server first; then start other servers with seedSettings false.

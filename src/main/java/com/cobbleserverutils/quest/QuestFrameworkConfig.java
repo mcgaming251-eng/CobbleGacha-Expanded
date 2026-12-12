@@ -38,6 +38,7 @@ public final class QuestFrameworkConfig {
    }
 
    public static synchronized QuestFrameworkConfig loadOrCreate() {
+      if (com.cobbleserverutils.economy.SettingsSync.shared("quests")) return current;
       try {
          if (Files.exists(PATH)) {
             QuestFrameworkConfig var0 = (QuestFrameworkConfig)GSON.fromJson(Files.readString(PATH, StandardCharsets.UTF_8), QuestFrameworkConfig.class);
@@ -78,6 +79,10 @@ public final class QuestFrameworkConfig {
 
    public static synchronized void save(QuestFrameworkConfig var0) throws IOException {
       QuestFrameworkConfig var1 = sanitize(var0 == null ? new QuestFrameworkConfig() : var0);
+      if (com.cobbleserverutils.economy.SettingsSync.shared("quests")) {
+         com.cobbleserverutils.economy.SettingsSync.save("quests", GSON.toJson(var1));
+         return;
+      }
       Files.createDirectories(PATH.getParent());
       Path var2 = ConfigFiles56.relocate(PATH.resolveSibling(PATH.getFileName() + ".tmp"));
       Files.writeString(var2, GSON.toJson(var1) + "\n", StandardCharsets.UTF_8);
@@ -89,6 +94,16 @@ public final class QuestFrameworkConfig {
       }
 
       current = var1;
+   }
+
+   public static String settingsJson() {
+      return GSON.toJson(get());
+   }
+
+   public static synchronized void applyShared(String json) {
+      QuestFrameworkConfig value = GSON.fromJson(json, QuestFrameworkConfig.class);
+      if (value == null) throw new IllegalArgumentException("Empty shared quest config");
+      current = sanitize(value);
    }
 
    public static Path path() {

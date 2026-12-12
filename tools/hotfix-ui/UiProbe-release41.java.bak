@@ -1,0 +1,29 @@
+package hotfixui;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.*;
+import com.cobbleserverutils.machine.*;
+@net.neoforged.fml.common.EventBusSubscriber(modid="hotfixui",value=net.neoforged.api.distmarker.Dist.CLIENT)
+public final class UiProbe {
+ private static int stage=-1;private static long at;private static MachineWire.Request sent;
+ private static void prepare()throws Exception{
+  var mc=Minecraft.getInstance();
+  if(stage==0)mc.setScreen(new com.cobbleserverutils.machine.client.AdminHubScreen(null));
+  if(stage==1){var v=new MachineWire.View();v.section="EVENT_MANAGER";v.events=new EventManager.View();v.events.selected="winter";
+   v.events.events=java.util.List.of(MachineWire.JSON.fromJson("{\"id\":\"winter\",\"name\":\"Winter Festival\",\"revision\":\"test\",\"status\":\"DRAFT\",\"message\":\"Ready to schedule\",\"categories\":[\"banners\",\"quests\"],\"durationMs\":3600000,\"startsAt\":0,\"files\":3}",EventManager.Summary.class));
+   v.events.preview=java.util.List.of("Sections: banners, quests | 3 captured files","Event active banners: winter_legends","Quest settings: 6 entries","Player progress, stock and payments are preserved.");v.events.serverTime=System.currentTimeMillis();MachineWire.clientReply.accept(MachineWire.JSON.toJson(v));
+  }
+  if(stage==2){var v=new MachineWire.View();v.section="BANNER_SIMULATION";v.options=java.util.List.of("winter_legends","standard");var model=new PullSimulation.Model();model.banner="winter_legends";for(int i=0;i<5;i++){var c=new PullSimulation.Choice();c.id="reward"+i;c.label=i>=2?"Festival Pokemon":"Festival Item";c.pokemon=i>=2;c.shiny=5;model.pools.get(i).add(c);}v.simulation=PullSimulation.run(model,10000,10,12345);v.message=v.simulation.message;MachineWire.clientReply.accept(MachineWire.JSON.toJson(v));}
+  var screen=mc.screen;
+  for(int[] size:new int[][]{{640,360},{960,540},{1920,1080}}){screen.init(mc,size[0],size[1]);var buttons=screen.children().stream().filter(c->c instanceof Button).map(c->(Button)c).toList();for(var b:buttons){if(b.getX()<8||b.getY()<8||b.getX()+b.getWidth()>952||b.getY()+b.getHeight()>532)throw new AssertionError("Control outside panel");for(var other:buttons)if(other!=b&&b.getX()<other.getX()+other.getWidth()&&b.getX()+b.getWidth()>other.getX()&&b.getY()<other.getY()+other.getHeight()&&b.getY()+b.getHeight()>other.getY())throw new AssertionError("Overlapping controls");}}
+  screen.init(mc,mc.getWindow().getGuiScaledWidth(),mc.getWindow().getGuiScaledHeight());at=System.currentTimeMillis();
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event)throws Exception{
+  var mc=Minecraft.getInstance();if(stage!=-1||mc.getOverlay()!=null||!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen))return;
+  MachineWire.clientReply=com.cobbleserverutils.machine.client.MachineScreen::receive;com.cobbleserverutils.machine.client.MachineScreen.sender=r->sent=r;stage=0;prepare();
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void render(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event)throws Exception{
+  if(stage<0||stage>2||at==0||System.currentTimeMillis()-at<1000)return;var mc=Minecraft.getInstance();var dir=java.nio.file.Path.of("../output/release41-ui");java.nio.file.Files.createDirectories(dir);
+  try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){image.writeToFile(dir.resolve(new String[]{"admin-hub.png","event-manager.png","banner-simulator.png"}[stage]));}
+  stage++;if(stage==3){java.nio.file.Files.writeString(dir.resolve("result.txt"),"PASS: Admin Hub, Event Manager and Banner Simulator controls stay inside the themed panels without overlap at three menu sizes.\n");mc.stop();}else prepare();
+ }
+}

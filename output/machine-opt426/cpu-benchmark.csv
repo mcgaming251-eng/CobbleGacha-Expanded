@@ -1,0 +1,9 @@
+variant,state,baseline_us,optimized_us,cpu_reduction_percent,baseline_bytes,optimized_bytes
+classic,shared-idle-frame,228.687,178.011,22.2,62259,9379
+classic,advancing-animation,206.427,182.731,11.5,62235,9355
+neon,shared-idle-frame,262.545,208.730,20.5,76451,9379
+neon,advancing-animation,265.914,216.741,18.5,76427,9355
+claw_neon,shared-idle-frame,150.822,117.009,22.4,51323,8323
+claw_neon,advancing-animation,148.326,115.504,22.1,51280,8280
+claw_rose,shared-idle-frame,171.133,132.242,22.7,57123,8323
+claw_rose,advancing-animation,170.391,133.885,21.4,57080,8280

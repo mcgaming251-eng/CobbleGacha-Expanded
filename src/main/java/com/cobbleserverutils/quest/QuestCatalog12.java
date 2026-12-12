@@ -41,6 +41,17 @@ public final class QuestCatalog12 {
       new QuestCatalog12.Template("BATTLES", "Monster hunter", "Defeat hostile mobs in survival", "DEFEAT_HOSTILE", "", "", 10)
    );
 
+   public static boolean available(QuestDefinition67 quest) {
+      if (com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) return true;
+      if (!vanillaObjective(quest.type)) return false;
+      if (quest.extraReward == null) return true;
+      return "ITEM".equals(quest.extraReward.kind) && quest.extraReward.value != null && !quest.extraReward.value.startsWith("cobblemon:");
+   }
+
+   public static boolean vanillaObjective(String type) {
+      return !pokemonFilters(type) && !"BATTLE_WIN".equals(type);
+   }
+
    public static boolean pokemonFilters(String var0) {
       return Set.of("CAPTURE", "HATCH", "FOSSIL", "EVOLVE", "LEVEL_UP").contains(var0);
    }

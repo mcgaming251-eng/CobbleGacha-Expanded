@@ -17,8 +17,7 @@ public final class HomeCommands {
 
    public final void register(@NotNull CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
       Intrinsics.checkNotNullParameter(dispatcher, "dispatcher");
-      dispatcher.register((LiteralArgumentBuilder)net.minecraft.commands.Commands.literal("sethome").executes(HomeCommands::register$lambda$0));
-      dispatcher.register((LiteralArgumentBuilder)net.minecraft.commands.Commands.literal("home").executes(HomeCommands::register$lambda$1));
+      // Legacy fork utility commands are intentionally no longer registered.
    }
 
    private static final int register$lambda$0(CommandContext ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

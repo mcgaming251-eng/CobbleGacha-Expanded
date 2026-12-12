@@ -6,6 +6,9 @@ public final class QuestBootstrap implements ModInitializer {
    public void onInitialize() {
       QuestFrameworkConfig.loadOrCreate();
       QuestTestService67.register();
+      if (com.cobbleserverutils.platform.loader.PlatformLoader.getInstance().isModLoaded("cobblemon")) {
+         CobblemonQuestEvents.register();
+      }
       QuestAvailability.Snapshot var1 = QuestAvailability.refresh();
       QuestIntegrationManager.register(new FtbQuestBackend());
       QuestIntegrationManager.initializeAvailable();

@@ -1,0 +1,17 @@
+com.cobbleserverutils.machine.client.MachineManagerScreen size 480x270
+Close @ 861,44 66x21
+Pause all machines @ 97,81 220x21
+Find owner, mode or coordinates @ 333,82 490x19
+Refresh @ 839,81 88x21
+Disable @ 758,141 78x21
+Teleport @ 844,141 82x21
+Disable @ 758,194 78x21
+Teleport @ 844,194 82x21
+Disable @ 758,247 78x21
+Teleport @ 844,247 82x21
+Disable @ 758,300 78x21
+Teleport @ 844,300 82x21
+Disable @ 758,353 78x21
+Teleport @ 844,353 82x21
+Previous @ 97,508 80x21
+Next @ 847,508 80x21

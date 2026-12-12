@@ -15,11 +15,16 @@ public final class AutoSchedulerSettings {
    private static final Object LOCK = new Object();
    private static volatile boolean loaded;
    private static volatile int activeSlots = 3;
+   private static volatile boolean enabled = true;
+   private static volatile boolean catchUp = true;
    private static volatile int upcomingCount = 9;
    private static volatile long durationMs = 86400000L;
 
    private AutoSchedulerSettings() {
    }
+
+   public static boolean isEnabled() {ensureLoaded();return enabled;}
+   public static boolean catchUp() {ensureLoaded();return catchUp;}
 
    public static int getActiveSlots() {
       ensureLoaded();
@@ -39,7 +44,7 @@ public final class AutoSchedulerSettings {
    public static boolean apply(int var0, int var1, long var2) {
       synchronized (LOCK) {
          ensureLoadedLocked();
-         activeSlots = clamp(var0, 1, 3);
+         activeSlots = clamp(var0, 1, 12);
          upcomingCount = clamp(var1, 0, 30);
          durationMs = Math.max(3600000L, Math.min(2592000000L, var2));
 
@@ -105,7 +110,9 @@ public final class AutoSchedulerSettings {
                }
             }
 
-            activeSlots = clamp(parseInt(var0.getProperty("slots"), 3), 1, 3);
+            enabled = Boolean.parseBoolean(var0.getProperty("enabled", "true"));
+            catchUp = Boolean.parseBoolean(var0.getProperty("catchUpMissed", "true"));
+            activeSlots = clamp(parseInt(var0.getProperty("slots"), 3), 1, 12);
             upcomingCount = clamp(parseInt(var0.getProperty("upcomingAutoCount"), 9), 0, 30);
             durationMs = Math.max(3600000L, Math.min(2592000000L, parseLong(var0.getProperty("durationMs"), 86400000L)));
          } catch (Throwable var6) {

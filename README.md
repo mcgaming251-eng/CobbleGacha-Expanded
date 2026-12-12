@@ -1,6 +1,8 @@
-# CobbleGacha Expanded 3.0 - NeoForge
+# CobbleGacha Expanded - NeoForge
 
-Version: 3.0. Baseline: Fabric Alpha59.
+See the [3.1 admin preview guide](ADMIN-PREVIEW.md) for the optional web panel and PostgreSQL wallet storage.
+
+Development version: 3.1-admin-preview.15. Baseline: NeoForge 3.0 and Fabric Alpha59.
 Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.265, Cobblemon NeoForge 1.8.0, Kotlin for Forge 5.10.0.
 
 ## Install for testing
@@ -46,6 +48,7 @@ For isolated development use `gradlew.bat runServer` (`run/`) and `gradlew.bat r
 
 ## Source version
 
-This tree is the source for **release 3.0**, tagged `3.0`. Gameplay source and assets are unchanged from the tested native port; the build version and mod display metadata now use the release branding. See `SOURCE-MANIFEST.json` for per-file hashes. The historical `validation/native-test-1.json` records the original test build's name, checksum and checks; its checksum does not describe a rebuilt 3.0 JAR. The original test-source tag remains available. This is the native NeoForge source, not the source of earlier Fabric releases.
+This tree contains the NeoForge 3.1 admin preview and the build overlay for Fabric Alpha59. The original NeoForge release source is tagged `3.0`. The historical `validation/native-test-1.json` records the original native port test build's name, checksum and checks. See [ADMIN-PREVIEW.md](ADMIN-PREVIEW.md) for preview setup and the Fabric build steps.
 
 MPL-2.0 and retained asset license/credit files apply. Original item namespace: cobbleserverutils.
+

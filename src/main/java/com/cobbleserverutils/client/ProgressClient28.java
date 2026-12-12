@@ -24,7 +24,7 @@ public final class ProgressClient28 {
   text(g,"BANNER DETAILS",x,y,0xfff2d67c);y+=22;
   g.renderItem(new net.minecraft.world.item.ItemStack(WishTypes27.item(kind)),x,y-4);g.flush();
   text(g,"Cost: "+state.getCostWishes()+" "+kind.label+" per pull",x+24,y,0xff000000|kind.color);y+=27;
-  text(g,"Reward pools and Pokemon overrides follow this banner.",x,y,0xffb3c6dc);y+=17;
+  text(g,WishClient27.pokemonMode()?"Reward pools and Pokémon overrides follow this banner.":"Reward pools and rates follow this banner.",x,y,0xffb3c6dc);y+=17;
   text(g,"Rare "+Gallery32.rate(state.getChanceRare())+"   Epic "+Gallery32.rate(state.getChanceEpic())+"",x,y,0xffb3c6dc);y+=17;
   text(g,"Ultra "+Gallery32.rate(state.getChanceUltra())+"   Legendary "+Gallery32.rate(state.getChanceLegendary())+"",x,y,0xffb3c6dc);y+=21;
   text(g,state.getMultiPullCount()+"-pull: guarantees at least one Rare or better.",x,y,0xffd5dfeb);y+=26;
@@ -35,7 +35,7 @@ public final class ProgressClient28 {
   String[] names={"Epic","Ultra","Legendary"};int[] colors={0xffbc83df,0xffefc458,0xffee777d};
   for(int i=0;i<3;i++){text(g,names[i]+": "+c[i]+" / "+m[i],x,y,colors[i]);g.fill(x,y+13,x+476,y+17,0xff101a2c);g.fill(x,y+13,x+(int)(476*Math.min(1d,(double)c[i]/m[i])),y+17,colors[i]);y+=32;}
   text(g,"Each rarity has its own counter; only that rarity resets it.",x,y+2,0xff93a9bf);
-  text(g,"50/50 guarantees follow the banner's existing guarantee group.",x,y+17,0xff93a9bf);
+  if(WishClient27.pokemonMode())text(g,"50/50 guarantees follow the banner's existing guarantee group.",x,y+17,0xff93a9bf);
  }
  static List<GachaEntry> entries(){var v=view();return v==null?List.of():v.history.getOrDefault(filter,List.of());}
  public static void history(Object owner,net.minecraft.client.gui.GuiGraphics g){

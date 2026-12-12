@@ -1,0 +1,19 @@
+com.cobbleserverutils.machine.client.MachineBannerScreen size 480x270
+Back @ 812,20 120x23
+Rarity chances @ 26,81 440x23
+> Featured Pokemon prices @ 480,81 452x23
+Value @ 42,170 140x21
+Value @ 225,170 140x21
+Value @ 408,170 140x21
+Value @ 591,170 140x21
+Value @ 774,170 140x21
+Dialga - Default price @ 40,266 490x23
+Palkia - Default price @ 40,296 490x23
+Rayquaza - Default price @ 40,326 490x23
+Previous @ 40,424 239x23
+Next @ 291,424 239x23
+Value @ 578,291 322x21
+Use this price @ 574,330 330x23
+Use default price @ 574,365 330x23
+Reload saved settings @ 26,498 180x23
+Save changes @ 712,498 220x23

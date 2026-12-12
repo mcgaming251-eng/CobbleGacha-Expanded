@@ -1,0 +1,54 @@
+package hotfixui;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.Screen;
+import com.cobbleserverutils.machine.*;
+import com.cobbleserverutils.machine.client.*;
+import java.util.*;
+@net.neoforged.fml.common.EventBusSubscriber(modid="hotfixui",value=net.neoforged.api.distmarker.Dist.CLIENT)
+public final class UiProbe {
+ private static int stage=-1,checks;private static boolean hover;private static long at;private static MachineWire.Request sent;
+ private static final String[] NAMES={"admin-tools","event-setup","event-controls","banner-test","test-results","rarity-chances","featured-prices","machine-rewards","machine-restock","machine-payment","machine-directory"};
+ private static final java.nio.file.Path DIR=java.nio.file.Path.of("../output/menus412-ui");
+ private static java.lang.reflect.Field field(Class<?> c,String name)throws Exception{for(;c!=null;c=c.getSuperclass())try{var f=c.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException e){}throw new NoSuchFieldException(name);}
+ private static Object get(Object o,String n)throws Exception{return field(o.getClass(),n).get(o);}
+ private static void set(Object o,String n,Object v)throws Exception{field(o.getClass(),n).set(o,v);}
+ private static void check(boolean v,String m){checks++;if(!v)throw new AssertionError(m);}
+ private static Button button(Screen s,String name){return s.children().stream().filter(c->c instanceof Button).map(c->(Button)c).filter(b->b.getMessage().getString().contains(name)).findFirst().orElseThrow(()->new AssertionError("Missing "+name));}
+ private static void init(Screen s){Minecraft.getInstance().setScreen(s);}
+ private static MachineWire.View machine(String section){var v=new MachineWire.View();v.session="ui-test";v.mode="ADMIN";v.editor=v.unlocked=v.op=true;v.section=section;v.machine="Arcade machine";v.paymentCount=2;
+  for(int i=0;i<9;i++){var row=new MachineWire.Row();row.id="reward"+i;row.label=new String[]{"Diamond","Golden Apple","Ultra Ball"}[i%3];row.quantity=3;row.weight=i+1;row.count=i==0?20:-1;row.limit=i==0?20:-1;row.chance=.1;v.rows.add(row);}return v;}
+ private static void prepare()throws Exception{
+  sent=null;var mc=Minecraft.getInstance();
+  if(stage==0)init(new AdminHubScreen(null));
+  if(stage==1||stage==2){var s=new EventScreen(null);init(s);var v=new MachineWire.View();v.events=new EventManager.View();v.events.selected="winter";v.events.serverTime=System.currentTimeMillis();v.events.events=List.of(MachineWire.JSON.fromJson("{\"id\":\"winter\",\"name\":\"Winter Festival\",\"revision\":\"r1\",\"status\":\"DRAFT\",\"message\":\"Ready to schedule\",\"categories\":[\"banners\",\"quests\"],\"durationMs\":3600000,\"startsAt\":0,\"files\":3}",EventManager.Summary.class));v.events.preview=List.of("Included settings: banners and quests","Saved banners: winter_legends","Quest settings: 6 quests");s.update(v);if(stage==2){set(s,"controls",true);set(s,"delay","30");s.init(mc,s.width,s.height);}}
+  if(stage==3||stage==4){var s=new SimulationScreen(null);init(s);var v=new MachineWire.View();v.options=List.of("winter_legends","standard");if(stage==4){var m=new PullSimulation.Model();m.banner="winter_legends";for(int i=0;i<5;i++){var c=new PullSimulation.Choice();c.id="reward"+i;c.label=new String[]{"Rare Candy","Ultra Ball","Eevee","Articuno","Rayquaza"}[i];c.pokemon=i>=2;c.shiny=5;m.pools.get(i).add(c);}v.simulation=PullSimulation.run(m,10_000,10,12345);}s.update(v);if(stage==4){set(s,"advanced",true);s.init(mc,s.width,s.height);}}
+  if(stage==5||stage==6){var v=new MachineWire.View();v.tuning=new BannerTuning.Settings();v.tuning.banner="winter_legends";v.tuning.pokemon=new ArrayList<>(List.of("cobblemon:rayquaza","cobblemon:dialga","cobblemon:palkia"));v.tuning.custom=true;var s=new MachineBannerScreen(v,null);init(s);if(stage==6)button(s,"Featured Pokemon prices").onPress();}
+  if(stage>=7&&stage<=9){var ctor=MachineScreen.class.getDeclaredConstructor(MachineWire.View.class);ctor.setAccessible(true);var v=machine(stage==9?"PAYMENT":"LOOT");var s=ctor.newInstance(v);if(stage==8){set(s,"selected",v.rows.getFirst());set(s,"local","SUPPLY");}init(s);}
+  if(stage==10){var v=machine("MANAGER");for(int i=0;i<5;i++){var e=new MachineAdmin.Entry();e.id="machine-"+i;e.ownerName=i%2==0?"Server":"PlayerOne";e.mode=i%2==0?"ADMIN":"USER";e.model="cobbleserverutils:wish_machine_claw_neon";e.dimension="minecraft:overworld";e.x=100+i*12;e.y=64;e.z=-60;v.machines.add(e);}init(new MachineManagerScreen(v,null));}
+  var screen=mc.screen;
+  for(int[] size:new int[][]{{640,360},{960,540},{1280,480},{1920,1080}}){screen.init(mc,size[0],size[1]);double scale=((Number)get(screen,stage>=7&&stage<=9?"uiScale":"scale")).doubleValue();int lw=(int)Math.round(size[0]/scale),lh=(int)Math.round(size[1]/scale);var widgets=screen.children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).toList();for(var a:widgets){check(a.getX()>=8&&a.getY()>=8&&a.getX()+a.getWidth()<=lw-8&&a.getY()+a.getHeight()<=lh-8,"Control outside "+NAMES[stage]);for(var b:widgets)if(a!=b)check(!(a.getX()<b.getX()+b.getWidth()&&a.getX()+a.getWidth()>b.getX()&&a.getY()<b.getY()+b.getHeight()&&a.getY()+a.getHeight()>b.getY()),"Overlap in "+NAMES[stage]+": "+a.getMessage()+" / "+b.getMessage());}}
+  screen.init(mc,mc.getWindow().getGuiScaledWidth(),mc.getWindow().getGuiScaledHeight());hover=false;at=System.currentTimeMillis();
+ }
+ private static void actions()throws Exception{var s=Minecraft.getInstance().screen;sent=null;
+  if(stage==1){button(s,"Save current settings").onPress();check(sent==null,"Snapshot changed before confirmation");button(s,"Confirm: Save current").onPress();check(sent!=null&&sent.action.equals("EVENT_CAPTURE")&&sent.event.id.equals("winter"),"Snapshot request lost draft");}
+  if(stage==2){button(s,"Schedule start").onPress();check(sent==null,"Schedule changed before confirmation");button(s,"Confirm: Schedule").onPress();check(sent!=null&&sent.action.equals("EVENT_SCHEDULE")&&sent.event.durationMs==3600000,"Schedule request lost duration");}
+  if(stage==4){button(s,"Run test").onPress();check(sent!=null&&sent.action.equals("SIM_RUN")&&sent.amount==10000,"Simulation request mismatch");}
+  if(stage==6){button(s,"Rayquaza").onPress();((EditBox)get(s,"price")).setValue("750");button(s,"Use this price").onPress();button(s,"Save changes").onPress();check(sent!=null&&sent.action.equals("BANNER_SAVE")&&sent.tuning.prices.get("cobblemon:rayquaza")==750,"Individual price not saved");}
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void hover(net.neoforged.neoforge.client.event.ScreenEvent.Render.Pre e)throws Exception{
+  if(!hover||stage<0||stage>=NAMES.length)return;var s=Minecraft.getInstance().screen;if(e.getScreen()!=s)return;
+  String target=switch(stage){case 0->"Server events";case 1->"Save current settings";case 2->"Resolve:";case 3->"Starting conditions";case 4->"Hide starting";case 5->"Rarity weights:";case 6->"Use this price";case 7->"Stock / restock";case 8->"Auto restock:";case 9->"Use held item";default->"Pause all machines";};
+  var b=button(s,target);double scale=((Number)get(s,stage>=7&&stage<=9?"uiScale":"scale")).doubleValue();e.setCanceled(true);s.render(e.getGuiGraphics(),(int)((b.getX()+b.getWidth()/2)*scale),(int)((b.getY()+b.getHeight()/2)*scale),0);
+ }
+ @net.neoforged.bus.api.SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e)throws Exception{var mc=Minecraft.getInstance();if(stage!=-1||mc.getOverlay()!=null||!(mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen))return;MachineScreen.sender=r->sent=r;stage=0;prepare();}
+ @net.neoforged.bus.api.SubscribeEvent public static void render(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e)throws Exception{
+  if(stage<0||stage>=NAMES.length||System.currentTimeMillis()-at<700)return;var mc=Minecraft.getInstance();java.nio.file.Files.createDirectories(DIR);
+  try{var s=mc.screen;if(!hover){var state=new StringBuilder(s.getClass().getName()+" size "+s.width+"x"+s.height+"\n");for(var c:s.children())if(c instanceof AbstractWidget b)state.append(b.getMessage().getString()+" @ "+b.getX()+","+b.getY()+" "+b.getWidth()+"x"+b.getHeight()+"\n");java.nio.file.Files.writeString(DIR.resolve(NAMES[stage]+"-widgets.txt"),state);try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){image.writeToFile(DIR.resolve(NAMES[stage]+".png"));}hover=true;at=System.currentTimeMillis();return;}
+   var help=get(s,"help");check(!((List<?>)get(help,"tips")).isEmpty(),"Missing hover help");
+   try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){image.writeToFile(DIR.resolve(NAMES[stage]+"-help.png"));}
+   actions();stage++;if(stage==NAMES.length){java.nio.file.Files.writeString(DIR.resolve("result.txt"),"PASS: "+checks+" layout/action checks. Eleven menu states rendered at four GUI sizes. Snapshot/schedule confirmation, test requests, and individual price saving verified. Hover help captured for every screen.\n");mc.stop();}else prepare();
+  }catch(Throwable t){java.nio.file.Files.writeString(DIR.resolve("result.txt"),"FAIL stage "+stage+": "+t+"\n");t.printStackTrace();stage=NAMES.length;mc.stop();}
+ }
+}

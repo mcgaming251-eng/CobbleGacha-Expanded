@@ -17,7 +17,7 @@ public final class RtpCommand {
 
    public final void register(@NotNull CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
       Intrinsics.checkNotNullParameter(dispatcher, "dispatcher");
-      dispatcher.register((LiteralArgumentBuilder)net.minecraft.commands.Commands.literal("rtp").executes(RtpCommand::register$lambda$0));
+      // Legacy fork utility commands are intentionally no longer registered.
    }
 
    private static final int register$lambda$0(CommandContext ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

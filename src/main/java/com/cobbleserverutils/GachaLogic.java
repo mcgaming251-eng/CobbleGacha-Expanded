@@ -62,6 +62,11 @@ public final class GachaLogic {
    public final PullOutcome attemptPull(@NotNull ServerPlayer player, @NotNull PaymentType payment, int count) {
       BannerTestRuntime.setCurrentPlayer(player);
       count = BannerPack46.decodeAndSelect(count);
+      String invalid = com.cobbleserverutils.machine.RewardSafety.checkSelected(player);
+      if (invalid != null) {
+         player.sendSystemMessage(Component.literal(invalid));
+         return PullOutcome.Companion.fail("invalid_banner");
+      }
       Intrinsics.checkNotNullParameter(player, "player");
       Intrinsics.checkNotNullParameter(payment, "payment");
       UtilsConfig config = ServerUtils.INSTANCE.getConfig();
@@ -102,7 +107,7 @@ public final class GachaLogic {
             }
 
             if (var10000) {
-               tiers.set(CollectionsKt.getLastIndex(tiers), GachaTier.RARO);
+               com.cobbleserverutils.machine.BannerTierRules.multiSet(tiers, CollectionsKt.getLastIndex(tiers), GachaTier.RARO);
             }
          }
 
@@ -165,7 +170,7 @@ public final class GachaLogic {
             Intrinsics.checkNotNullExpressionValue(var34, "next(...)");
             ResultEntry r = (ResultEntry)var34;
             if (r.getTier().ordinal() >= GachaTier.EPICO.ordinal()) {
-               String star = r.getTier() == GachaTier.LENDARIO ? "\ud83c\udf08" : (r.getTier() == GachaTier.ULTRA ? "\ud83c\udf1f" : "✨");
+               String star = r.getTier() == GachaTier.LENDARIO ? "\ud83c\udf08" : (r.getTier() == GachaTier.ULTRA ? "\ud83c\udf1f" : "âœ¨");
                PlayerList var39 = player.server.getPlayerList();
                MutableComponent var40 = Component.literal(star + " ").withStyle(r.getTier().getColor());
                Object[] var29 = new Object[]{player.getGameProfile().getName(), r.getDescription(), Component.translatable(r.getTier().getDisplayKey())};
@@ -359,7 +364,8 @@ public final class GachaLogic {
       return var10000;
    }
 
-   private final String givePokemon(net.minecraft.server.level.ServerPlayer player, Species species, boolean shiny, int level) {
+   private final String givePokemon(ServerPlayer player, Object rewardSpecies, boolean shiny, int level) {
+      Species species = (Species) rewardSpecies;
       shiny = PokemonEntrySettingsHooks.overrideShiny(shiny);
       level = PokemonEntrySettingsHooks.overrideLevel(level);
       BannerTestRuntime.recordPokemonAward(player, species);
@@ -399,7 +405,7 @@ public final class GachaLogic {
       return PokemonIvHooks.appendActualIvs(displayName + " (Lv. " + level + ")" + (shiny ? " SHINY" : ""), pokemon);
    }
 
-   static String givePokemon$default(GachaLogic var0, net.minecraft.server.level.ServerPlayer var1, Species var2, boolean var3, int var4, int var5, Object var6) {
+   static String givePokemon$default(GachaLogic var0, net.minecraft.server.level.ServerPlayer var1, Object var2, boolean var3, int var4, int var5, Object var6) {
       if ((var5 & 8) != 0) {
          var4 = ServerUtils.INSTANCE.getConfig().getGachaPokemonLevel();
       }

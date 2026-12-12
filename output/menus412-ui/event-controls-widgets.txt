@@ -1,0 +1,16 @@
+com.cobbleserverutils.machine.client.EventScreen size 480x270
+Back @ 812,20 120x23
+New event @ 26,81 118x23
+Refresh @ 152,81 118x23
+> Winter Festival @ 26,131 244x23
+Previous @ 26,425 116x23
+Next @ 151,425 119x23
+Event setup @ 300,81 304x23
+> Start / stop @ 616,81 306x23
+Schedule start @ 314,164 289x23
+Start now @ 619,164 289x23
+Cancel scheduled start @ 314,203 289x23
+Delete saved event @ 619,203 289x23
+End and restore settings @ 314,267 289x23
+Resolve: keep newer edits @ 619,267 289x23
+View saved contents @ 300,498 196x23

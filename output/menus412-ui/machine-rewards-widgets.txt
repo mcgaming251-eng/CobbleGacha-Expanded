@@ -1,0 +1,25 @@
+com.cobbleserverutils.machine.client.MachineScreen size 480x270
+Close @ 798,60 65x20
+Machines @ 691,60 100x20
+Rewards @ 101,93 103x20
+Stock @ 208,93 103x20
+Pokemon / PC @ 315,93 103x20
+Payment item @ 422,93 103x20
+Earnings @ 529,93 103x20
+Templates @ 636,93 103x20
+Refresh @ 743,93 103x20
+Save as template @ 105,127 160x20
+Make copy @ 275,127 160x20
+Stock / restock @ 445,127 410x20
+Value @ 109,160 562x18
+Search @ 685,159 80x20
+Clear @ 771,159 84x20
+Value @ 109,402 57x18
+Value @ 186,402 57x18
+Set weight @ 262,401 100x20
+Withdraw one @ 370,401 110x20
+Remove row @ 488,401 100x20
+Set prize quantity @ 350,428 220x20
+Customer grouping: OFF @ 105,428 230x20
+< @ 710,460 65x20
+> @ 783,460 65x20

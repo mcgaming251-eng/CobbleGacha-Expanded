@@ -68,7 +68,7 @@ class PortDataTest {
         assertEquals(config.resolve("cobblegacha/cobblegacha-quests.json"), ConfigFiles56.relocate(config.resolve("cobblegacha-quests.json")));
     }
     @Test void renderingCurvesStayFiniteAndAllModelsExist() throws Exception {
-        assertEquals(34, WishMotion.PARTS.size());
+        assertEquals(38, WishMotion.PARTS.size());
         for (String part : WishMotion.PARTS) assertNotNull(getClass().getResource("/assets/cobbleserverutils/models/item/wish_motion/" + part + ".json"), part);
         for (int part = 0; part <= 6; part++) for (double t : new double[]{0, .01, 1, 100, 1_000_000}) {
             float[] p = WishMotion.pose(part, t);

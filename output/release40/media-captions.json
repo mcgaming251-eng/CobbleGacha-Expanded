@@ -1,0 +1,10 @@
+[
+  {"file":"machines-collection.png","title":"4.0 — Gacha and claw machines","caption":"Twenty themed physical machines: ten gacha cabinets and ten claw cabinets."},
+  {"file":"gacha-animation.gif","title":"4.0 — Gacha machine animation","caption":"Animated capsule mechanism, scrolling LCD signage and machine lighting. Silent GIF."},
+  {"file":"claw-animation.gif","title":"4.0 — Claw machine animation","caption":"Animated gantry, claw and prize sequence. Silent GIF."},
+  {"file":"prize-arcade.gif","title":"4.0 — Prize Arcade","caption":"Scroll through possible rewards, chances, limited stock and Pokemon information. Demonstration data."},
+  {"file":"crafting.png","title":"4.0 — Crafting and dyes","caption":"Raspberry Pi Pico Board, machine construction and matching dye conversion."},
+  {"file":"service.png","title":"4.0 — Machine service editor","caption":"Configure loot, weights, item quantities, supply, payments and templates."},
+  {"file":"manager.png","title":"4.0 — Operator machine directory","caption":"Known machines, coordinates, teleport and individual/global controls."},
+  {"file":"prices.png","title":"4.0 — Rate-up Pokemon pricing","caption":"Optional individual Wishprism prices inside the banner editor; automatic defaults remain available."}
+]

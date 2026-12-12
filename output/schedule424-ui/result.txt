@@ -1,0 +1,1 @@
+PASS: 6265 checks across eleven screens and six sizes. Real dragging, browser scrolling/search, bulk availability, preview isolation, template save/cancel and explicit publish, live card previews, exact edge snapping and rejected overlaps verified.

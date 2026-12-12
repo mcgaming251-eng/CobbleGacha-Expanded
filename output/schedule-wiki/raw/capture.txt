@@ -1,0 +1,1 @@
+PASS: actual 4.2.6 schedule UI captured with demonstration data. Nine stills and three gesture/editing clips. No live schedules published. L/R cursor markers identify the held mouse button.

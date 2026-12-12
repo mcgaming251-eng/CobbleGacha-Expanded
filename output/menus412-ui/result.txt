@@ -1,0 +1,1 @@
+PASS: 10449 layout/action checks. Eleven menu states rendered at four GUI sizes. Snapshot/schedule confirmation, test requests, and individual price saving verified. Hover help captured for every screen.

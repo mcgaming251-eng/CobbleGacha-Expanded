@@ -19,12 +19,16 @@ public final class NativeItems {
     public static final DeferredItem<Item> WISHLIGHT = ITEMS.registerSimpleItem("wishlight");
     public static final DeferredItem<Item> WISHPRISM = ITEMS.registerSimpleItem("wishprism");
     public static final DeferredItem<Item> POTENTIAL_PRISM = ITEMS.registerSimpleItem("iv_prism");
+    public static final DeferredItem<Item> PICO_BOARD = ITEMS.registerSimpleItem("raspberry_pi_pico_board",new Item.Properties().rarity(Rarity.UNCOMMON));
+    public static final DeferredHolder<RecipeSerializer<?>,SimpleCraftingRecipeSerializer<com.cobbleserverutils.machine.MachineCrafting>> MACHINE_CRAFTING=SERIALIZERS.register("machine_crafting",()->{
+        var serializer=new SimpleCraftingRecipeSerializer<com.cobbleserverutils.machine.MachineCrafting>(com.cobbleserverutils.machine.MachineCrafting::new);com.cobbleserverutils.machine.MachineCrafting.SERIALIZER=serializer;return serializer;
+    });
     private static NativeVialConfig vialConfig;
     public static NativeVialConfig vialConfig() {
         if (vialConfig == null) vialConfig = NativeVialConfig.read();
         return vialConfig;
     }
-    public static final DeferredItem<Item> POKE_VIAL = ITEMS.register("poke_vial", () -> new NativePokeVial(new Item.Properties().durability(vialConfig().maxCharge()).rarity(Rarity.RARE)));
+    public static final DeferredItem<Item> POKE_VIAL = ITEMS.register("poke_vial", NativeItems::createVial);
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<NativeVialRepair>> VIAL_REPAIR = SERIALIZERS.register("poke_vial_repair", () -> new SimpleCraftingRecipeSerializer<>(NativeVialRepair::new));
     static {
         for (WishKind27 kind : WishKind27.values()) {
@@ -36,7 +40,12 @@ public final class NativeItems {
             .displayItems((parameters, output) -> {
                 for (WishKind27 kind : WishKind27.values()) output.accept(WISHES.get(kind).get());
                 output.accept(WISHLIGHT.get()); output.accept(WISHPRISM.get());
-                output.accept(POTENTIAL_PRISM.get()); output.accept(POKE_VIAL.get());
+                output.accept(PICO_BOARD.get());
+                if (com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) {
+                    output.accept(POTENTIAL_PRISM.get());
+                    output.accept(POKE_VIAL.get());
+                }
+                NativeMachines.ITEMS.forEach(item -> output.accept(item.get()));
             }).build());
         // Sound names are preserved so the animation migration can retain every cue.
         try (var input = NativeItems.class.getResourceAsStream("/assets/cobbleserverutils/sounds.json")) {
@@ -50,5 +59,12 @@ public final class NativeItems {
         for (WishKind27 kind : WishKind27.values()) if (stack.is(WISHES.get(kind))) return kind;
         return null;
     }
+    private static Item createVial() {
+        Item.Properties properties = new Item.Properties().durability(vialConfig().maxCharge()).rarity(Rarity.RARE);
+        return com.cobbleserverutils.ServerUtils.hasCobblemon()
+                ? new NativePokeVial(properties)
+                : new Item(properties);
+    }
+
     private NativeItems() {}
 }

@@ -194,12 +194,14 @@ public final class BannerEditorServerNet {
                break;
             case "SAVEFULL":
                String var31 = arg(var2, 1);
+               BannerItemStacks.validateDraft(var0,var2);
                String var32 = saveFull(var31, false, var2);
                boolean var33 = var32 != null;
                result(var0, var33, var33 ? "Saved banner " + var32 : "Could not save banner", var32);
                syncAndCatalog(var0);
                break;
             case "CREATEFULL":
+               BannerItemStacks.validateDraft(var0,var2);
                String var34 = saveFull("", true, var2);
                boolean var35 = var34 != null;
                result(var0, var35, var35 ? "Created banner " + var34 : "Could not create banner", var34);
@@ -684,7 +686,7 @@ public final class BannerEditorServerNet {
             for (String var43 : TIER_KEYS) {
                Map var15 = parseAmountMap(var3.getProperty(var4 + "itemAmounts." + var43, ""));
 
-               for (String var17 : csv(var3.getProperty(var4 + "items." + var43, ""))) {
+               for (String var17 : BannerItemStacks.splitItems(var3.getProperty(var4 + "items." + var43, ""))) {
                   String var18 = cleanResourceId(var17);
                   int[] var19 = (int[])var15.getOrDefault(var18, new int[]{1, 1});
                   var25.add(var18 + "~" + var43 + "~" + var19[0] + "~" + var19[1]);
@@ -870,7 +872,7 @@ public final class BannerEditorServerNet {
          } else {
             int var7 = var4.isEmpty() ? 80 : 200;
 
-            for (String var9 : allItemIds()) {
+            for (String var9 : com.cobbleserverutils.mode.CompanionRewards.filterItemSearch(allItemIds(), var5)) {
                if (var4.isEmpty() || var9.contains(var4) || pretty(var9).toLowerCase(Locale.ROOT).contains(var4)) {
                   var6.add(b64(var9) + ",common");
                   if (var6.size() >= var7) {
@@ -917,6 +919,7 @@ public final class BannerEditorServerNet {
    }
 
    private static List<String> allPokemonIds() {
+      if (!com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) return List.of();
       List var0 = pokemonIdCache;
       if (var0 != null && !var0.isEmpty()) {
          return var0;

@@ -1,0 +1,20 @@
+com.cobbleserverutils.machine.client.EventScreen size 480x270
+Back @ 812,20 120x23
+New event @ 26,81 118x23
+Refresh @ 152,81 118x23
+> Winter Festival @ 26,131 244x23
+Previous @ 26,425 116x23
+Next @ 151,425 119x23
+> Event setup @ 300,81 304x23
+Start / stop @ 616,81 306x23
+Value @ 318,141 220x21
+Value @ 563,141 341x21
+Value @ 318,192 220x21
+Value @ 563,192 341x21
+Included: Banners @ 314,252 289x23
+Included: Quest settings @ 614,252 289x23
+Excluded: Shop settings @ 314,283 289x23
+Excluded: Machine templates @ 614,283 289x23
+Save current settings @ 314,334 289x23
+Save name and timing @ 619,334 289x23
+View saved contents @ 300,498 196x23

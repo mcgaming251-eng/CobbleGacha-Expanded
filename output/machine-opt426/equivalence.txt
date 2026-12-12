@@ -1,0 +1,2 @@
+PASS: 360 complete render stream comparisons across all 20 variants, three picks and six animation states.
+Compared 3188592 vertices with all positions, colours, UVs, lighting, overlay and normals. Maximum attribute difference: 0.0.
