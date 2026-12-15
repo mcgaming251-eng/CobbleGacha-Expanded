@@ -13,6 +13,7 @@ public final class PermissionCommands {
     private PermissionCommands(){}
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher){
         ModPermissions.init();
+        BannerReminders.register(dispatcher);
         var root=Commands.literal("permissions").requires(s->ModPermissions.has(s,"permissions.manage"));
         root.then(Commands.literal("list").executes(c->{c.getSource().sendSuccess(()->Component.literal("Roles: "+String.join(", ",new TreeSet<>(ModPermissions.roles()))+"\nNodes: "+String.join(", ",ModPermissions.NODES)),false);return 1;}));
         root.then(Commands.literal("reload").executes(c->{try{ModPermissions.reload();refresh(c.getSource());c.getSource().sendSuccess(()->Component.literal("CobbleGacha permissions reloaded."),false);return 1;}catch(Exception e){c.getSource().sendFailure(Component.literal("Permissions were not loaded: "+e.getMessage()));return 0;}}));

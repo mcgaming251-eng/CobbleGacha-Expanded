@@ -1,6 +1,7 @@
 package com.cobbleserverutils.machine.client;
 
 import com.cobbleserverutils.client.EditorSkin43;
+import com.cobbleserverutils.client.ScheduleSkin;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -10,8 +11,9 @@ import net.minecraft.network.chat.Component;
 final class MachineTheme {
     static void panel(GuiGraphics g,int x,int y,int w,int h){EditorSkin43.panel(g,x,y,w,h,0,0);}
     static void button(GuiGraphics g,int x,int y,int w,int h,String label,boolean enabled,boolean hover){
-        int accent=label.startsWith("Confirm:")?0xffecd39c:label.startsWith("> ")?0xff8fe0c7:label.toLowerCase(java.util.Locale.ROOT).contains("disable")?0xffc38696:label.startsWith("Save")||label.startsWith("Apply")||label.startsWith("Add")||label.equals("Run test")?0xff90d9bf:0xff8daeba;
-        EditorSkin43.widget(g,x,y,w,h,label,accent,enabled,hover);
+        var tone=ScheduleSkin.tone(label);
+        if(tone==ScheduleSkin.Tone.NORMAL&&(label.startsWith("Confirm:")||label.startsWith("Save")||label.startsWith("Apply")||label.startsWith("Add")||label.equals("Run test")))tone=ScheduleSkin.Tone.PRIMARY;
+        ScheduleSkin.button(g,x,y,w,h,label,tone,enabled,hover);
     }
     static EditBox field(Font font,int x,int y,int w,int h,Component label){
         var field=new EditBox(font,x+4,y,w-8,h,label){

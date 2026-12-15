@@ -46,8 +46,8 @@ public final class CelestialSkin31 {
   WishHud30.line(g,x+10,y+3,18,color);WishHud30.line(g,x+w-28,y+h-4,18,color);
  }
  static void card(net.minecraft.client.gui.GuiGraphics g,int x,int y,int w,int h,boolean on){
-  texture(g,"observatory",x,y,w,h,.75f,0xffffff,0);g.fillGradient(x,y,x+w,y+h,on?0x6846788b:0x90232e3c,0xf00b1521);frame(g,x,y,w,h,on?0xff92e5e8:0xff7c7e74);
-  if(on){WishHud30.rect(g,x+3,y+9,2,h-18,0xffa4f1eb);float at=(float)((clock()*.08)%1);texture(g,"spark_01",x+at*(w-32),y-7,32,15,.8f,0xc5f5fa,0);}
+  texture(g,"observatory",x,y,w,h,.75f,0xffffff,0);g.fillGradient(x,y,x+w,y+h,on?0x6846788b:0x90232e3c,0xf00b1521);
+  if(on){float at=(float)((clock()*.08)%1);texture(g,"spark_01",x+at*(w-32),y-7,32,15,.8f,0xc5f5fa,0);}
  }
  static void button(net.minecraft.client.gui.GuiGraphics g,int x,int y,int w,int h,String label,int accent,boolean enabled,boolean hover){
   String key=x+":"+y;float a=HOVER.getOrDefault(key,0f);a+=( (enabled&&hover?1:0)-a)*.22f;HOVER.put(key,a);boolean pull=label.startsWith("WISH x");
@@ -62,7 +62,7 @@ public final class CelestialSkin31 {
   if(pull)Gallery32.pullLabel(g,label,x+w/2,y+(h-12)/2,enabled?0xff172636:0xff667885);else g.drawCenteredString(WishHud30.font(),WishHud30.font().plainSubstrByWidth(label,Math.max(1,w-12)),x+w/2,y+(h-8)/2,enabled?WishHud30.INK:0xff667885);
  }
  static void finish(net.minecraft.client.gui.GuiGraphics g){
-  WishHud30.line(g,96,46,848,0x657e9299);WishHud30.line(g,280,452,415,0x757c8f94);frame(g,276,57,668,352,0xffb9af83);
+  WishHud30.line(g,96,46,848,0x657e9299);WishHud30.line(g,280,452,415,0x757c8f94);WishFrames.frame(g,WishFrames.Family.STAGE,276,57,668,352,0xff85d6dd,true);
   // An authored geometric insignia, not a substituted currency icon.
   for(int i=0;i<7;i++){int span=7-Math.abs(3-i)*2;WishHud30.rect(g,5+(7-span)/2,17+i,span,1,0xffdbca92);}
 

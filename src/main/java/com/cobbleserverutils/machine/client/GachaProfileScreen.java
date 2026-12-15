@@ -107,15 +107,22 @@ public final class GachaProfileScreen extends AdminScreenBase {
         graphics.fill(left, top, left + width, top + 2, selected.accent);
         graphics.fill(left + 25, top + 25, left + 85, top + 85, 0xff112332);
         graphics.renderOutline(left + 25, top + 25, 60, 60, selected.accent);
-        var pose = graphics.pose();
-        pose.pushPose();
-        try {
-            pose.translate(left + 37, top + 37, 0);
-            pose.scale(2.25f, 2.25f, 1);
-            graphics.renderItem(new ItemStack(selected.icon), 0, 0);
-            graphics.flush();
-        } finally {
-            pose.popPose();
+        var sprite = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobbleserverutils",
+            "textures/gui/gacha_modes/" + selected.id.toLowerCase(java.util.Locale.ROOT) + "_gacha.png");
+        if (minecraft.getResourceManager().getResource(sprite).isPresent()) {
+            // 32 x 32 pixel sprite from art/gacha-mode-icons, drawn 1:1 so it stays crisp at any GUI scale.
+            graphics.blit(sprite, left + 39, top + 39, 0, 0f, 0f, 32, 32, 32, 32);
+        } else {
+            var pose = graphics.pose();
+            pose.pushPose();
+            try {
+                pose.translate(left + 37, top + 37, 0);
+                pose.scale(2.25f, 2.25f, 1);
+                graphics.renderItem(new ItemStack(selected.icon), 0, 0);
+                graphics.flush();
+            } finally {
+                pose.popPose();
+            }
         }
         text(graphics, selected.name, left + 109, top + 43, 0xffffe9bb, 450);
         var description = font.split(Component.literal(selected.description), width - 52);

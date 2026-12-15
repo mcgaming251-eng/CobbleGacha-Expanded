@@ -12,7 +12,8 @@
   ],
   "client": [
     "CompanionArmorRenderMixin",
-    "CompanionArmorSlotMixin"
+    "CompanionArmorSlotMixin",
+    "AstralScrollMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -43,6 +43,8 @@ dependencies {
     }
     implementation 'thedarkcolour:kotlinforforge-neoforge:5.10.0'
     compileOnly fileTree('vendor') { include 'rct*-neoforge-*.jar' }
+    // Optional Armourer's Workshop support. The jar stays in the git-ignored vendor folder.
+    compileOnly fileTree('vendor') { include 'armourersworkshop-forge-*.jar' }
     compileOnly(file('vendor/geckolib-neoforge-1.21.1-4.9.3.jar').exists()
         ? files('vendor/geckolib-neoforge-1.21.1-4.9.3.jar')
         : 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3')

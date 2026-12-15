@@ -10,12 +10,27 @@ public final class FittedPokemonPreview {
     private static final ThreadLocal<Request> ACTIVE=new ThreadLocal<>();
     private static final Map<Object,Bounds> BOUNDS=new WeakHashMap<>();
     private static boolean logged;
+    /**
+     * The bridge's z scale for the model being drawn. Cobblemon scales each species by its profile scale p across and up
+     * but by 1/p in depth, which stretches or squashes it once a camera turns, so models standing on a platform take p squared to undo it.
+     * Framed cards face straight on and keep their flat depth.
+     */
+    static float depth(){Request request=ACTIVE.get();return request==null?1:(float)request.depth;}
+    private static double depth(Request req,Object model){
+        if(!req.ground)return 1;
+        double p=1;
+        try{if(model!=null)p=((Number)call(model,"getProfileScale")).doubleValue();}catch(Exception older){p=1;}
+        return 1.6*(p>.01&&p<100?p*p:1);
+    }
     private record Window(int x,int y,int r,int b,int top,int bottom,int border) {}
-    private static final class Request { final Window window;final float yaw;Object inverse;boolean sample;Request(Window w,float yaw){window=w;this.yaw=yaw;} }
+    private static final class Request { final Window window;final float yaw;Object inverse;boolean sample,ground;float pitch=13;double depth=1;Request(Window w,float yaw){window=w;this.yaw=yaw;} }
     private static final class Bounds {
         double minX=Double.POSITIVE_INFINITY,minY=Double.POSITIVE_INFINITY,maxX=Double.NEGATIVE_INFINITY,maxY=Double.NEGATIVE_INFINITY;
+        /** Depth as Cobblemon draws it, before the bridge's own z scale. */
+        double minZ=Double.POSITIVE_INFINITY,maxZ=Double.NEGATIVE_INFINITY;
         WeakReference<Object> model;String pose;int samples,vertices;long next;
         void point(double x,double y){if(Double.isFinite(x)&&Double.isFinite(y)){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);vertices++;}}
+        void depth(double z){if(Double.isFinite(z)){minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}}
         boolean valid(){return vertices>0&&maxX-minX>.01&&maxY-minY>.01;}
     }
     public static void windowBackground(Object gui,int x,int y,int r,int b,int top,int bottom,Object parsed){
@@ -62,16 +77,49 @@ public final class FittedPokemonPreview {
         }
     }
     static float yaw(){Request request=ACTIVE.get();return request==null?0:request.yaw;}
+    static float pitch(){Request request=ACTIVE.get();return request==null?13:request.pitch;}
+    /**
+     * Draws a Pokemon standing at the current pose origin: centred across, feet on y = 0, fitted inside width x height
+     * above it, without a window or clipping (the caller clips). Used by the Astral Loom deck.
+     */
+    public static boolean drawGrounded(Object gui,Object parsed,int width,int height,int index,float yaw,float pitch){
+        Window w=new Window(-width/2,-height,width/2,0,0,0,0);Object pose=null;boolean pushed=false;
+        try{
+            Object stack=call(parsed,"stack");if(stack==null)return false;
+            call(gui,new String[]{"flush","draw","method_51452"});
+            pose=call(gui,new String[]{"pose","getMatrices","method_51448"});
+            call(pose,new String[]{"pushPose","push","method_22903"});pushed=true;
+            translate(pose,0,-height/2.0,0);
+            Request request=new Request(w,yaw);request.ground=true;request.pitch=pitch;
+            ACTIVE.set(request);return PokemonPreviewCompat.draw(gui,stack,-8,-8);
+        }catch(Throwable e){warn(e);return false;}
+        finally{
+            ACTIVE.remove();
+            try{if(pushed)call(pose,new String[]{"popPose","pop","method_22909"});}catch(Throwable e){warn(e);}
+            try{call(gui,new String[]{"flush","draw","method_51452"});}catch(Throwable e){warn(e);}
+        }
+    }
     /** Called by the shared bridge only when a card explicitly requests fitting. */
     public static void before(Object state,Object pose){
         Request req=ACTIVE.get();if(req==null)return;
         try{
             Bounds b=BOUNDS.get(state);Object model=call(state,"getCurrentModel");String current=String.valueOf(call(state,"getCurrentPose"));
+            req.depth=depth(req,model);
             if(b!=null&&(b.model.get()!=model||!Objects.equals(b.pose,current))){BOUNDS.remove(state);b=null;}
             double width=req.window.r-req.window.x-8,height=req.window.b-req.window.y-8;
             if(b!=null&&b.valid()){
-                double s=fit(width,height,b.maxX-b.minX,b.maxY-b.minY);translate(pose,-(b.minX+b.maxX)*.5*s,-(b.minY+b.maxY)*.5*s,0);scale(pose,s,s,1);
-            }else{double s=height/24.0;scale(pose,s,s,1);}
+                double s=fit(width,height,b.maxX-b.minX,b.maxY-b.minY);
+                if(req.ground&&b.maxZ>=b.minZ){
+                    // Cobblemon pushes its model toward the viewer, which throws it off its spot once the stage turns or
+                    // tilts, so centre the true depth too, and keep very long models within the platform.
+                    double depth=(b.maxZ-b.minZ)*req.depth;
+                    if(depth>.01)s=Math.min(s,width*1.15/depth);
+                    translate(pose,0,0,-(b.minZ+b.maxZ)*.5*req.depth*s);
+                }
+                if(req.ground)translate(pose,-(b.minX+b.maxX)*.5*s,(req.window.b-req.window.y)*.5-b.maxY*s,0);
+                else translate(pose,-(b.minX+b.maxX)*.5*s,-(b.minY+b.maxY)*.5*s,0);
+                scale(pose,s,s,req.ground?s:1);
+            }else{double s=height/24.0;scale(pose,s,s,req.ground?s:1);}
             req.sample=b==null||(b.samples<4&&System.nanoTime()>=b.next);
             if(req.sample){Object entry=call(pose,new String[]{"last","peek","method_23760"});Object matrix=call(entry,new String[]{"pose","getPositionMatrix","method_23761"});Class<?> matrixClass=Class.forName("org.joml.Matrix4f");req.inverse=matrixClass.getConstructor(Class.forName("org.joml.Matrix4fc")).newInstance(matrix);call(req.inverse,"invert");}
         }catch(Throwable e){req.sample=false;warn(e);}
@@ -84,13 +132,13 @@ public final class FittedPokemonPreview {
             model=call(state,"getCurrentModel");if(model==null)return;
             Bounds sample=new Bounds();sample.model=new WeakReference<>(model);sample.pose=String.valueOf(call(state,"getCurrentPose"));
             ClassLoader loader=model.getClass().getClassLoader();Class<?> vertex=type(loader,"com.mojang.blaze3d.vertex.VertexConsumer","net.minecraft.class_4588","net.minecraft.client.render.VertexConsumer");
-            Class<?> vector=Class.forName("org.joml.Vector3f");Object point=vector.getConstructor().newInstance();Method transform=req.inverse.getClass().getMethod("transformPosition",float.class,float.class,float.class,vector);Field px=vector.getField("x"),py=vector.getField("y");
+            Class<?> vector=Class.forName("org.joml.Vector3f");Object point=vector.getConstructor().newInstance();Method transform=req.inverse.getClass().getMethod("transformPosition",float.class,float.class,float.class,vector);Field px=vector.getField("x"),py=vector.getField("y"),pz=vector.getField("z");double flat=req.depth;
             Object consumer=Proxy.newProxyInstance(loader,new Class<?>[]{vertex},(proxy,m,args)->{
                 if(m.getDeclaringClass()==Object.class)return switch(m.getName()){case "hashCode"->System.identityHashCode(proxy);case "equals"->proxy==args[0];default->"CobbleGacha bounds consumer";};
                 if(m.isDefault())return InvocationHandler.invokeDefault(proxy,m,args);
                 // Connector can map two aliases to the same name. A set factory
                 // rejects duplicates, so use duplicate-tolerant name matching.
-                if(Arrays.asList("addVertex","vertex","method_22912").contains(m.getName())&&args!=null&&args.length>=3&&args[0] instanceof Number){transform.invoke(req.inverse,((Number)args[0]).floatValue(),((Number)args[1]).floatValue(),((Number)args[2]).floatValue(),point);sample.point(px.getFloat(point),py.getFloat(point));}
+                if(Arrays.asList("addVertex","vertex","method_22912").contains(m.getName())&&args!=null&&args.length>=3&&args[0] instanceof Number){transform.invoke(req.inverse,((Number)args[0]).floatValue(),((Number)args[1]).floatValue(),((Number)args[2]).floatValue(),point);sample.point(px.getFloat(point),py.getFloat(point));sample.depth(pz.getFloat(point)/flat);}
                 return m.getReturnType()==void.class?null:proxy;
             });
             call(model,"applyAnimations",null,state,0f,0f,0f,0f,0f);
@@ -102,7 +150,7 @@ public final class FittedPokemonPreview {
             call(targetMatrix,"set",sourceMatrix);
             Object root=call(model,"getRootPart");call(root,"render",call(model,"getContext"),measurementPose,consumer,0xf000f0,0,0xffffffff);
             if(sample.valid()){
-                Bounds old=BOUNDS.get(state);if(old!=null&&old.model.get()==model&&Objects.equals(old.pose,sample.pose)){sample.minX=Math.min(sample.minX,old.minX);sample.minY=Math.min(sample.minY,old.minY);sample.maxX=Math.max(sample.maxX,old.maxX);sample.maxY=Math.max(sample.maxY,old.maxY);sample.samples=old.samples;}
+                Bounds old=BOUNDS.get(state);if(old!=null&&old.model.get()==model&&Objects.equals(old.pose,sample.pose)){sample.minX=Math.min(sample.minX,old.minX);sample.minY=Math.min(sample.minY,old.minY);sample.maxX=Math.max(sample.maxX,old.maxX);sample.maxY=Math.max(sample.maxY,old.maxY);sample.minZ=Math.min(sample.minZ,old.minZ);sample.maxZ=Math.max(sample.maxZ,old.maxZ);sample.samples=old.samples;}
                 sample.samples++;sample.next=System.nanoTime()+600_000_000L;BOUNDS.put(state,sample);
             }
         }catch(Throwable e){warn(e);}finally{if(model!=null)try{call(model,"setDefault");}catch(Throwable e){warn(e);}}

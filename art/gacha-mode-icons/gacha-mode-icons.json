@@ -1,0 +1,33 @@
+{
+  "image": "gacha-mode-icons.png",
+  "frames": {
+    "ITEM": {
+      "file": "item_gacha.png",
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32
+    },
+    "COBBLEMON": {
+      "file": "cobblemon_gacha.png",
+      "x": 32,
+      "y": 0,
+      "width": 32,
+      "height": 32
+    },
+    "WAIFU": {
+      "file": "waifu_gacha.png",
+      "x": 64,
+      "y": 0,
+      "width": 32,
+      "height": 32
+    },
+    "MIXED": {
+      "file": "mixed_gacha.png",
+      "x": 96,
+      "y": 0,
+      "width": 32,
+      "height": 32
+    }
+  }
+}

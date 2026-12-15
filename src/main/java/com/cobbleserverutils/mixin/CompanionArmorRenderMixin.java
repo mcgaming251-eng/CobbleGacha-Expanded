@@ -28,6 +28,12 @@ abstract class CompanionArmorRenderMixin {
                 } catch (LinkageError ignored) {
                     // A provider with a different GeckoLib API keeps its renderer.
                 }
+            } else if (provider.equals("gachawaifus")) {
+                try {
+                    CompanionEquipmentLayers.prepareSkins(((EntityRenderDispatcher) (Object) this).getRenderer(mob), mob);
+                } catch (LinkageError ignored) {
+                    // Without a compatible GeckoLib the waifu keeps its own renderer.
+                }
             }
             if (provider.equals("gachawaifus") || provider.equals("waifucraft") || provider.equals("touhou_little_maid")) {
                 CompanionArmorVisuals.render(mob, () -> original.call(entity, x, y, z, yaw, tick, pose, buffers, light));

@@ -13,10 +13,13 @@ public final class PackOpening45 {
  private static State state(Object screen){
   Object scene=((Map<?,?>)WishHud30.get(AstralPull65.class,"SCENES")).get(screen);State old=STATES.get(screen);
   if(old!=null&&old.scene==scene)return old;if(old!=null)stop(old);
-  State s=new State();s.scene=scene;try{int index=(Integer)WishHud30.get(screen,"cobbleBannerTest$selectedBanner");var cfg=WishClient27.state.backgroundIndices.get(index);s.pack=cfg!=null&&!"COSMIC".equals(cfg.animation);if(s.pack)s.animation=cfg.animation;}catch(RuntimeException ignored){}
+  State s=new State();s.scene=scene;try{int index=(Integer)WishHud30.get(screen,"cobbleBannerTest$selectedBanner");var cfg=WishClient27.state.backgroundIndices.get(index);s.pack=cfg!=null&&!"COSMIC".equals(cfg.animation)&&!AstralLoom.ID.equals(cfg.animation);if(s.pack)s.animation=cfg.animation;}catch(RuntimeException ignored){}
   STATES.put(screen,s);return s;
  }
- public static void phase(Object screen,String phase){DeckAudio48.phase(screen,phase);if(screen==null){WishAudio63.phase(null,phase);return;}State s=state(screen);if(!s.pack){WishAudio63.phase(screen,phase);return;}
+ public static void phase(Object screen,String phase){
+  // The Astral Loom brings its own sounds and music, so the deck and wish cues stay silent for it.
+  if(screen!=null&&AstralLoom.astral(screen)){DeckAudio48.phase(screen,"IDLE");WishAudio63.phase(screen,"IDLE");AstralLoom.phase(screen,phase);return;}
+  DeckAudio48.phase(screen,phase);if(screen==null){WishAudio63.phase(null,phase);return;}State s=state(screen);if(!s.pack){WishAudio63.phase(screen,phase);return;}
   if(!s.audioReset){WishAudio63.phase(screen,"IDLE");s.audioReset=true;}
   if(phase.equals("IDLE")){stop(s);WishAudio63.phase(screen,"IDLE");STATES.remove(screen);}
  }

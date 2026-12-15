@@ -66,6 +66,7 @@ public final class EventManager {
         }
     }
     public static void tick(MinecraftServer running){
+        BannerReminders.tick(running);
         if(server!=running)attach(running);long now=System.currentTimeMillis();if(now<nextTick||!failure.isEmpty())return;nextTick=now+1000;
         try{
             var s=library();var j=s.runtime();if(j!=null){if(j.phase.equals("ACTIVE")&&now>=j.endsAt){s.restore(false);refresh();}return;}

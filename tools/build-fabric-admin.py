@@ -209,10 +209,15 @@ def build(args):
         subprocess.run([str(java), "-cp", os.pathsep.join(map(str, (overlay, asm))),
                         "PatchFabricSettings", str(original), str(classes)], check=True)
 
+        # PatchBannerItems copies the Alpha59 BannerPoolServerNet over ours; keep the current sync code.
+        # PatchBannerItems copies the Alpha59 classes over ours; our sources already include its item changes, so keep ours.
+        own_pool = {p: p.read_bytes() for pattern in ("BannerPoolServerNet*.class", "BannerCustomRewardHooks*.class")
+                    for p in (classes / "com/cobbleserverutils/banner").glob(pattern)}
         item_patch = baseline / "tools/PatchBannerItems.java"
         subprocess.run([str(javac), "-cp", str(asm), "-d", str(overlay), str(item_patch)], check=True)
         subprocess.run([str(java), "-cp", os.pathsep.join(map(str, (overlay, asm))),
                         "PatchBannerItems", str(original), str(classes)], check=True)
+        for path, data in own_pool.items(): path.write_bytes(data)
         subprocess.run([str(javac), "-cp", str(asm), "-d", str(overlay),
                         str(ROOT / "tools/PatchNetworkSync.java")], check=True)
         subprocess.run([str(java), "-cp", os.pathsep.join(map(str, (overlay, asm))),
@@ -237,7 +242,7 @@ def build(args):
             mixin_config = json.loads(before.read(mixin))
             mixin_config["plugin"] = "com.cobbleserverutils.mixin.OptionalCobblemonMixins"
             mixin_config["mixins"].extend(["CompanionUseMixin", "CompanionSpawnMixin"])
-            mixin_config.setdefault("client", []).extend(["CompanionArmorRenderMixin", "CompanionArmorSlotMixin"])
+            mixin_config.setdefault("client", []).extend(["CompanionArmorRenderMixin", "CompanionArmorSlotMixin", "AstralScrollMixin"])
             updated[mixin] = json.dumps(mixin_config, indent=2).encode()
             plugin = "com/cobbleserverutils/mixin/OptionalCobblemonMixins.class"
             updated[plugin] = (ROOT / "build/classes/java/main" / plugin).read_bytes()

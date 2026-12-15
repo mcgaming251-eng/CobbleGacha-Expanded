@@ -1,0 +1,81 @@
+{
+ "charge": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:charge"
+   }
+  ]
+ },
+ "shatter": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:shatter"
+   }
+  ]
+ },
+ "switch": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:switch"
+   }
+  ]
+ },
+ "common": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:common"
+   }
+  ]
+ },
+ "rare": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:rare"
+   }
+  ]
+ },
+ "epic": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:epic"
+   }
+  ]
+ },
+ "ultra": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:ultra"
+   }
+  ]
+ },
+ "legendary": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:legendary"
+   }
+  ]
+ },
+ "space_arp_bass": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:space_arp_bass",
+    "stream": true
+   }
+  ]
+ },
+ "redshift": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:redshift",
+    "stream": true
+   }
+  ]
+ },
+ "impact": {
+  "sounds": [
+   {
+    "name": "cobblegacha_astral:impact"
+   }
+  ]
+ }
+}

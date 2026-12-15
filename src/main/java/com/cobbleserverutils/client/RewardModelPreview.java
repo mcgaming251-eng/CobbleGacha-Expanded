@@ -26,7 +26,12 @@ public final class RewardModelPreview {
     private RewardModelPreview() {}
 
     public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation) {
-        if (WishClient27.companionMode() && companion(graphics, stack, x, y, width, height, rotation)) return;
+        draw(graphics, stack, x, y, width, height, rotation, 1, 0);
+    }
+
+    /** Same as draw, with a zoom factor and a vertical pan in screen pixels for editor previews. */
+    public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation, float zoom, float pan) {
+        if (WishClient27.companionMode() && companion(graphics, stack, x, y, width, height, rotation, zoom, pan)) return;
 
         float size = Math.min(width, height) * .64f;
         var pose = graphics.pose();
@@ -45,6 +50,72 @@ public final class RewardModelPreview {
         } finally {
             pose.popPose();
         }
+    }
+
+    /**
+     * Draws a reward standing at the current pose origin, feet on y = 0, for the Astral Loom deck: a companion fitted
+     * inside width x height, or an item of the given size. No clipping; the caller clips. Returns false if nothing drew.
+     */
+    public static boolean drawGrounded(GuiGraphics graphics, ItemStack stack, float width, float height, float itemSize) {
+        if (WishClient27.companionMode()) {
+            var entity = entity(stack);
+            if (entity != null) {
+                var client = Minecraft.getInstance();
+                var dispatcher = client.getEntityRenderDispatcher();
+                var renderer = dispatcher.getRenderer(entity);
+                if (renderer != null) {
+                    if (CompanionRewards.kind(stack) == CompanionRewards.Kind.TOKEN
+                            && (CompanionRewards.SLOTS.stream().anyMatch(slot -> !entity.getItemBySlot(slot).isEmpty())
+                                || !CompanionRewards.previewSkins(entity).isEmpty())) {
+                        try {
+                            CompanionEquipmentLayers.prepare(renderer, entity);
+                        } catch (LinkageError incompatibleGeckoLib) {
+                            // The provider model remains available.
+                        }
+                    }
+                    float modelHeight = Math.max(.5f, entity.getBbHeight());
+                    float scale = Math.min(height / modelHeight, width / Math.max(modelHeight * .72f, entity.getBbWidth()));
+                    entity.yBodyRot = entity.yBodyRotO = 180;
+                    entity.yHeadRot = entity.yHeadRotO = 180;
+                    entity.setYRot(180);
+                    entity.yRotO = 180;
+                    entity.tickCount = (int) (net.minecraft.Util.getMillis() / 50 % 100_000);
+                    graphics.flush();
+                    var pose = graphics.pose();
+                    pose.pushPose();
+                    dispatcher.setRenderShadow(false);
+                    try {
+                        pose.scale(scale, scale, -scale);
+                        pose.mulPose(Axis.ZP.rotationDegrees(180));
+                        Lighting.setupForEntityInInventory();
+                        dispatcher.render(entity, 0, 0, 0, 0, 1, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT);
+                        graphics.flush();
+                        return true;
+                    } catch (RuntimeException | LinkageError failure) {
+                        MODELS.put(new Model(CompanionRewards.entityId(stack), CompanionRewards.settings(stack)), Optional.empty());
+                    } finally {
+                        dispatcher.setRenderShadow(true);
+                        Lighting.setupFor3DItems();
+                        pose.popPose();
+                    }
+                }
+            }
+        }
+        var pose = graphics.pose();
+        pose.pushPose();
+        try {
+            // The GUI item renderer centres its model at (8, 8); stand the item's box on the origin.
+            pose.translate(-itemSize / 2, -itemSize, 0);
+            pose.scale(itemSize / 16, itemSize / 16, itemSize / 16);
+            // renderItem pushes the model 150 units toward the camera; at this scale, and once the stage turns and
+            // tilts it, that push throws the item far off its spot, so take it back out.
+            pose.translate(0, 0, -150);
+            graphics.renderItem(stack, 0, 0);
+            graphics.flush();
+        } finally {
+            pose.popPose();
+        }
+        return true;
     }
 
     private static Optional<LivingEntity> createModel(Model model) {
@@ -77,7 +148,8 @@ public final class RewardModelPreview {
         return entity;
     }
 
-    private static boolean companion(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation) {
+    private static boolean companion(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation,
+            float zoom, float pan) {
         var entity = entity(stack);
         if (entity == null) return false;
 
@@ -86,7 +158,8 @@ public final class RewardModelPreview {
         var renderer = dispatcher.getRenderer(entity);
         if (renderer == null) return false;
         if (CompanionRewards.kind(stack) == CompanionRewards.Kind.TOKEN
-                && CompanionRewards.SLOTS.stream().anyMatch(slot -> !entity.getItemBySlot(slot).isEmpty())) {
+                && (CompanionRewards.SLOTS.stream().anyMatch(slot -> !entity.getItemBySlot(slot).isEmpty())
+                    || !CompanionRewards.previewSkins(entity).isEmpty())) {
             try {
                 CompanionEquipmentLayers.prepare(renderer, entity);
             } catch (LinkageError incompatibleGeckoLib) {
@@ -94,7 +167,7 @@ public final class RewardModelPreview {
             }
         }
         float modelHeight = Math.max(.5f, entity.getBbHeight());
-        float scale = Math.min(height * .77f / modelHeight, width * .68f / Math.max(modelHeight * .72f, entity.getBbWidth()));
+        float scale = Math.min(height * .77f / modelHeight, width * .68f / Math.max(modelHeight * .72f, entity.getBbWidth())) * zoom;
         float yaw = 180f + (rotation != null ? rotation : (float) Math.sin(CelestialSkin31.clock() * .85) * 14f);
         entity.yBodyRot = entity.yBodyRotO = yaw;
         entity.yHeadRot = entity.yHeadRotO = yaw;
@@ -108,7 +181,7 @@ public final class RewardModelPreview {
         pose.pushPose();
         dispatcher.setRenderShadow(false);
         try {
-            pose.translate(x + width / 2f, y + height / 2f + modelHeight * scale / 2, 80);
+            pose.translate(x + width / 2f, y + height / 2f + modelHeight * scale / 2 + pan, 80);
             pose.scale(scale, scale, -scale);
             pose.mulPose(Axis.ZP.rotationDegrees(180));
             Lighting.setupForEntityInInventory();

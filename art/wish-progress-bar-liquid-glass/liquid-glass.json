@@ -1,0 +1,103 @@
+{
+  "frame": {
+    "file": "textures/glass-reservoir.png",
+    "source": [
+      256,
+      40
+    ],
+    "horizontalCut": 62,
+    "channelInsetFromHeight": {
+      "leftAndRight": 0.83,
+      "topAndBottom": 0.235
+    }
+  },
+  "glassReflection": {
+    "file": "textures/glass-reflection.png",
+    "source": [
+      192,
+      32
+    ]
+  },
+  "fillTint": {
+    "opacityBase": 0.17,
+    "opacityScale": 0.14,
+    "stops": [
+      {
+        "at": 0,
+        "color": "depth",
+        "scale": 0.83
+      },
+      {
+        "at": 0.43,
+        "color": "mid",
+        "scale": 0.16
+      },
+      {
+        "at": 1,
+        "color": "surface",
+        "scale": 1
+      }
+    ],
+    "palette": {
+      "violet": {
+        "label": "Epic",
+        "accent": "#cea9fb",
+        "depth": "#6027bd",
+        "mid": "#a14ce9",
+        "surface": "#dea6ff",
+        "specular": "#f9e2ff",
+        "refraction": "#94adff"
+      },
+      "gold": {
+        "label": "Ultra",
+        "accent": "#ffd393",
+        "depth": "#a05217",
+        "mid": "#e89a37",
+        "surface": "#ffdb83",
+        "specular": "#fff4bf",
+        "refraction": "#ffe995"
+      },
+      "coral": {
+        "label": "Legendary",
+        "accent": "#ffab9c",
+        "depth": "#a9304e",
+        "mid": "#eb626b",
+        "surface": "#ffb09a",
+        "specular": "#fff0d0",
+        "refraction": "#ffbe89"
+      },
+      "cyan": {
+        "label": "Neutral",
+        "accent": "#88e7ee",
+        "depth": "#195a9d",
+        "mid": "#238ec3",
+        "surface": "#83ebf3",
+        "specular": "#dcfff7",
+        "refraction": "#9eb8ff"
+      }
+    }
+  },
+  "idle": {
+    "frames": 32,
+    "frameMs": 65,
+    "layout": "vertical",
+    "liquidFrame": [
+      192,
+      32
+    ],
+    "variants": {
+      "violet": {
+        "liquid": "textures/liquid-violet.png"
+      },
+      "gold": {
+        "liquid": "textures/liquid-gold.png"
+      },
+      "coral": {
+        "liquid": "textures/liquid-coral.png"
+      },
+      "cyan": {
+        "liquid": "textures/liquid-cyan.png"
+      }
+    }
+  }
+}

@@ -167,6 +167,31 @@ public final class BannerPoolServerNet {
                .append('|')
                .append(rateUpsCsv(var40))
                .append('\n');
+            // Pool preview for the Upcoming tab, keyed by -1-index so it never mixes with a live banner's pool.
+            try {
+               StringBuilder pool = new StringBuilder();
+               boolean guaranteed = BannerTestRuntime.isGuaranteedForPlayer(var0, var40);
+               if (Boolean.parseBoolean(var29.getProperty("banner." + var40.id + ".customPools", "false"))) {
+                  double common = Math.max(0.0, 100.0 - var11 - var13 - var15 - var17);
+                  appendCustomTier(pool, var40, 'C', "common", common, var29, var0, guaranteed);
+                  appendCustomTier(pool, var40, 'R', "rare", var11, var29, var0, guaranteed);
+                  appendCustomTier(pool, var40, 'E', "epic", var13, var29, var0, guaranteed);
+                  appendCustomTier(pool, var40, 'U', "ultra", var15, var29, var0, guaranteed);
+                  appendCustomTier(pool, var40, 'L', "legendary", var17, var29, var0, guaranteed);
+               } else {
+                  appendTier(pool, var40, 'R', BannerHighTiers52.viewer(var6, var40.index), var11 * var19 / 100.0, var11, var0);
+                  appendTier(pool, var40, 'E', BannerHighTiers52.viewer(var7, var40.index), var13 * var26 / 100.0, var13, var0);
+                  appendTier(pool, var40, 'U', BannerHighTiers52.viewer(var8, var40.index), var15, var15, var0);
+                  appendTier(pool, var40, 'L', BannerHighTiers52.viewer(var9, var40.index), var17, var17, var0);
+               }
+               String key = Integer.toString(-1 - var40.index);
+               for (String line : pool.toString().split("\n")) {
+                  String[] parts = line.split("\\|", 3);
+                  if (parts.length == 3) var28.append(parts[0]).append('|').append(key).append('|').append(parts[2]).append('\n');
+               }
+            } catch (Throwable poolFailure) {
+               System.err.println("[CobbleBanner] Upcoming pool preview skipped for " + var40.id + ": " + poolFailure);
+            }
          }
 
          var10000 = var28.toString();
@@ -217,28 +242,27 @@ public final class BannerPoolServerNet {
                }
             }
 
-            boolean var23 = var1.fiftyFifty && tierMatchesFifty(var3, var1.fiftyFiftyTier) && !var13.isEmpty();
             double var24 = Math.max(1.0, var1.rateUpMultiplier);
             var featuredItems = new java.util.HashSet<String>();
             for (Object item : var11) if (BannerItemStacks.featured(var7, (String) item)) featuredItems.add((String) item);
+            // The 50/50 splits the tier between all featured rewards (Pokémon and items) and everything else.
+            boolean var23 = var1.fiftyFifty && tierMatchesFifty(var3, var1.fiftyFiftyTier) && (!var13.isEmpty() || !featuredItems.isEmpty());
             if (var23) {
-               double totalWeight = var10.size() + var11.size() + featuredItems.size() * (var24 - 1.0);
-               double pokemonChance = var4 * var10.size() / totalWeight;
-               double var25 = !var8 && !var14.isEmpty() ? pokemonChance * 0.5 : pokemonChance;
-               double var26 = pokemonChance - var25;
-
-               for (String var33 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var13) {
-                  appendCustomPokemon(var0, var1, var2, var33, var25 / var13.size(), var4, true, var8 ? "GUARANTEED RATE UP" : "RATE UP 50/50");
+               int featuredCount = var13.size() + featuredItems.size();
+               int offCount = var14.size() + var11.size() - featuredItems.size();
+               double featuredChance = var8 || offCount == 0 ? var4 : var4 * 0.5;
+               double offChance = var4 - featuredChance;
+               for (String var33 : (Iterable<String>)(Iterable<?>)var13) {
+                  appendCustomPokemon(var0, var1, var2, var33, featuredChance / featuredCount, var4, true, var8 ? "GUARANTEED RATE UP" : "RATE UP 50/50");
                }
-
-               for (String var34 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var14) {
-                  appendCustomPokemon(var0, var1, var2, var34, var26 / var14.size(), var4, false, "OFF-RATE 50/50");
+               for (String var34 : (Iterable<String>)(Iterable<?>)var14) {
+                  appendCustomPokemon(var0, var1, var2, var34, offCount == 0 ? 0 : offChance / offCount, var4, false, "OFF-RATE 50/50");
                }
                for (Object entry : var11) {
                   String item = (String) entry;
                   int[] amount = (int[]) var12.getOrDefault(item, new int[]{1, 1});
-                  double weight = featuredItems.contains(item) ? var24 : 1.0;
-                  appendCustomItem(var0, var1, var2, item, amount[0], amount[1], var4 * weight / totalWeight, var4);
+                  double chance = featuredItems.contains(item) ? featuredChance / featuredCount : (offCount == 0 ? 0 : offChance / offCount);
+                  appendCustomItem(var0, var1, var2, item, amount[0], amount[1], chance, var4);
                }
             } else {
                double var18 = var11.size() + var14.size() + var13.size() * var24 + featuredItems.size() * (var24 - 1.0);

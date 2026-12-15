@@ -36,6 +36,46 @@ public final class CompanionRewards {
     public static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST,
             EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND);
     private static final ThreadLocal<Summon> ACTIVE = new ThreadLocal<>();
+    /** Armourer's Workshop skins chosen for the reward, stored as item stacks. */
+    public static final String AW_SKINS = "AWSkins";
+    public static final int MAX_AW_SKINS = 32;
+    /** Main-hand weapon skins in order of preference. */
+    public static final List<String> MAIN_HAND_SKINS = List.of("sword", "trident", "axe", "bow", "pickaxe", "shovel", "hoe");
+    /** The wardrobe cell for a second weapon or shield in the off hand. In AW's wardrobe it is slot 2 of its weapon type. */
+    public static final String OFF_HAND_SKIN = "offhand";
+
+    public static boolean isHeldSkinType(String slot) {
+        return MAIN_HAND_SKINS.contains(slot) || slot.equals("shield");
+    }
+
+    /**
+     * The skin drawn in a hand. Main hand: the first weapon skin. Off hand: the off-hand skin
+     * (a weapon or shield type in its second wardrobe slot), else a shield skin.
+     */
+    public static ItemStack handSkin(List<AwSkin> skins, boolean offHand) {
+        if (offHand) {
+            for (var skin : skins) {
+                if (skin.slot().equals(OFF_HAND_SKIN) || isHeldSkinType(skin.slot()) && skin.index() == 1) return skin.stack();
+            }
+            for (var skin : skins) if (skin.slot().equals("shield") && skin.index() == 0) return skin.stack();
+            return ItemStack.EMPTY;
+        }
+        for (var type : MAIN_HAND_SKINS) for (var skin : skins) if (skin.slot().equals(type) && skin.index() == 0) return skin.stack();
+        return ItemStack.EMPTY;
+    }
+    /** Client-only preview entities never get a real AW wardrobe, so their skins are kept here. */
+    private static final java.util.Map<LivingEntity, List<AwSkin>> PREVIEW_SKINS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Preview only: whether the real held item in a hand is hidden. A hand with a skin shows the skin; with a main-hand
+     * weapon skin and no off-hand skin, only the main weapon shows.
+     */
+    public static boolean hidesHeldItem(LivingEntity entity, boolean offHand) {
+        var skins = PREVIEW_SKINS.get(entity);
+        if (skins == null || skins.isEmpty()) return false;
+        return !handSkin(skins, offHand).isEmpty() || offHand && !handSkin(skins, false).isEmpty();
+    }
 
     public enum Kind {
         TOKEN("Summon token"), EGG("Spawn egg"), RANDOM("Summon book");
@@ -175,6 +215,77 @@ public final class CompanionRewards {
                 entity.setItemSlot(slot, gear);
                 if (entity instanceof Mob mob) mob.setDropChance(slot, 0);
             }
+        }
+        applySkins(entity, settings);
+    }
+
+    public static boolean armourersLoaded() {
+        return com.cobbleserverutils.platform.loader.PlatformLoader.getInstance().isModLoaded("armourers_workshop");
+    }
+
+    /** One Armourer's Workshop skin in a wardrobe slot, such as the second "head" slot. */
+    public record AwSkin(String slot, int index, ItemStack stack) {}
+
+    public static List<AwSkin> awSkins(CompoundTag settings, HolderLookup.Provider registries) {
+        var list = settings.getList(AW_SKINS, Tag.TAG_COMPOUND);
+        var skins = new java.util.ArrayList<AwSkin>();
+        for (int i = 0; i < list.size() && skins.size() < MAX_AW_SKINS; i++) {
+            var entry = list.getCompound(i);
+            // Entries from alpha.11 were bare items without a slot; they go to the first free slot of their type.
+            var stack = entry.contains("Item", Tag.TAG_COMPOUND) ? ItemStack.parseOptional(registries, entry.getCompound("Item"))
+                    : ItemStack.parseOptional(registries, entry);
+            if (!stack.isEmpty()) skins.add(new AwSkin(entry.getString("Slot"),
+                    entry.contains("Index", Tag.TAG_ANY_NUMERIC) ? entry.getInt("Index") : -1, stack));
+        }
+        return skins;
+    }
+
+    public static ItemStack awSkin(CompoundTag settings, String slot, int index, HolderLookup.Provider registries) {
+        for (var skin : awSkins(settings, registries)) if (skin.slot().equals(slot) && skin.index() == index) return skin.stack();
+        return ItemStack.EMPTY;
+    }
+
+    /** Puts a skin in one wardrobe slot, replacing what was there. An empty stack clears the slot. */
+    public static void setAwSkin(CompoundTag settings, String slot, int index, ItemStack stack, HolderLookup.Provider registries) {
+        var list = new net.minecraft.nbt.ListTag();
+        for (var skin : awSkins(settings, registries)) {
+            if (skin.slot().equals(slot) && skin.index() == index) continue;
+            list.add(entry(skin.slot(), skin.index(), skin.stack(), registries));
+        }
+        if (!stack.isEmpty() && list.size() < MAX_AW_SKINS) list.add(entry(slot, index, stack, registries));
+        if (list.isEmpty()) settings.remove(AW_SKINS);
+        else settings.put(AW_SKINS, list);
+    }
+
+    public static void clearAwSkins(CompoundTag settings) {
+        settings.remove(AW_SKINS);
+    }
+
+    private static CompoundTag entry(String slot, int index, ItemStack stack, HolderLookup.Provider registries) {
+        var tag = new CompoundTag();
+        tag.putString("Slot", slot);
+        tag.putInt("Index", index);
+        tag.put("Item", stack.copyWithCount(1).save(registries));
+        return tag;
+    }
+
+    public static List<AwSkin> previewSkins(LivingEntity entity) {
+        var skins = PREVIEW_SKINS.get(entity);
+        return skins == null ? List.of() : skins;
+    }
+
+    private static void applySkins(LivingEntity entity, CompoundTag settings) {
+        if (!settings.contains(AW_SKINS) || !armourersLoaded()) return;
+        var skins = awSkins(settings, entity.registryAccess());
+        if (skins.isEmpty()) return;
+        if (entity.level().isClientSide) {
+            PREVIEW_SKINS.put(entity, List.copyOf(skins));
+            return;
+        }
+        try {
+            com.cobbleserverutils.compat.ArmourersSkins.dress(entity, skins);
+        } catch (LinkageError | RuntimeException error) {
+            org.slf4j.LoggerFactory.getLogger("CobbleGacha").warn("[CobbleGacha] Could not dress companion in Armourer's Workshop skins: {}", error.toString());
         }
     }
 

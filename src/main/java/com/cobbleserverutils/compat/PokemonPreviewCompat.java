@@ -84,7 +84,7 @@ public final class PokemonPreviewCompat {
             var4 = "transform";
             FittedPokemonPreview.before(var10, var5);
             invokeNumeric3(var5, new String[]{"translate", "method_22904"}, var2 + 8.0, var3 + 1.0, 0.0);
-            invokeNumeric3(var5, new String[]{"scale", "method_22905"}, 1.6, 1.6, 1.0);
+            invokeNumeric3(var5, new String[]{"scale", "method_22905"}, 1.6, 1.6, FittedPokemonPreview.depth());
             var4 = "rotation";
             Object var11 = nativeRotation();
             var4 = "native-draw";
@@ -303,7 +303,7 @@ public final class PokemonPreviewCompat {
       if (fromEulerDegrees != null) {
          try {
             Class var2 = Class.forName("org.joml.Vector3f");
-            Object var3 = var2.getConstructor(float.class, float.class, float.class).newInstance(13.0F, yaw, 0.0F);
+            Object var3 = var2.getConstructor(float.class, float.class, float.class).newInstance(FittedPokemonPreview.pitch(), yaw, 0.0F);
             Object var4 = fromEulerDegrees.invoke(null, var1, var3);
             if (var4 != null) {
                return var4;
@@ -313,7 +313,7 @@ public final class PokemonPreviewCompat {
       }
 
       Method var6 = var0.getMethod("rotationXYZ", float.class, float.class, float.class);
-      var6.invoke(var1, (float)Math.toRadians(13.0), (float)Math.toRadians(yaw), 0.0F);
+      var6.invoke(var1, (float)Math.toRadians(FittedPokemonPreview.pitch()), (float)Math.toRadians(yaw), 0.0F);
       return var1;
    }
 

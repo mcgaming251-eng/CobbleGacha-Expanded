@@ -34,6 +34,23 @@ public final class BannerCustomRewardHooks {
    private BannerCustomRewardHooks() {
    }
 
+   /** The items this server can actually create; entries from missing mods are left out (and logged once). */
+   public static List<String> available(Object player, List<String> items) {
+      if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) || items.isEmpty()) return items;
+      List<String> usable = new ArrayList<>();
+      for (String item : items) {
+         try {
+            if (!BannerItemStacks.parse(item, serverPlayer.registryAccess()).isEmpty()) usable.add(item);
+         } catch (Exception missing) {
+            if (MISSING.add(item))
+               com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("Banner reward '{}' is not available on this server (missing mod?); skipping it", item);
+         }
+      }
+      return usable;
+   }
+
+   private static final Set<String> MISSING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
    private static String tryGrant$3735Original(Object var0, Object var1, Object var2) {
       BannerTestRuntime.BannerDef var3;
       ArrayList var4;
@@ -65,55 +82,40 @@ public final class BannerCustomRewardHooks {
             List var10 = com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
                ? csv(props.getProperty(var8 + "pokemon." + var9, ""))
                : List.of();
-            List var11 = BannerItemStacks.splitItems(props.getProperty(var8 + "items." + var9, ""));
+            // Items from mods that are not installed are skipped, so the rest of the tier still pays out.
+            List var11 = available(var1, BannerItemStacks.splitItems(props.getProperty(var8 + "items." + var9, "")));
             Map<String,int[]> var12 = parseAmountMap(props.getProperty(var8 + "itemAmounts." + var9, ""));
             if (var10.isEmpty() && var11.isEmpty()) {
                return null;
             }
 
             if (var3.fiftyFifty && tierMatchesFifty(var9, var3.fiftyFiftyTier)) {
-               Set var13 = canonicalSet(var3.rateUpIds);
-               var4 = new ArrayList();
-               ArrayList var14 = new ArrayList();
-
-               for (String var16 : (Iterable<String>)(Iterable<?>)(Iterable<String>)(Iterable<?>)var10) {
-                  if (var13.contains(speciesKey(var16))) {
-                     var4.add(var16);
-                  } else {
-                     var14.add(var16);
-                  }
+               // The 50/50 covers every featured reward on the tier: rate-up Pokémon, featured items and featured companions.
+               Set rateUps = canonicalSet(var3.rateUpIds);
+               List<Choice> featured = new ArrayList<>();
+               List<Choice> offRate = new ArrayList<>();
+               for (Object entry : var10) {
+                  String mon = (String) entry;
+                  (rateUps.contains(speciesKey(mon)) ? featured : offRate).add(new Choice(false, mon, 1.0, 1, 1));
                }
-
-               if (!var4.isEmpty()) {
-                  // Keep the Pokémon guarantee pending when this roll awards an item.
-                  if (!var11.isEmpty()) {
-                     List<Choice> rewards = new ArrayList<>();
-                     rewards.add(new Choice(false, "", var10.size(), 1, 1));
-                     double multiplier = Math.max(1.0, var3.rateUpMultiplier);
-                     for (Object entry : var11) {
-                        String item = (String) entry;
-                        int[] amount = var12.getOrDefault(item, new int[]{1, 1});
-                        rewards.add(new Choice(true, item, BannerItemStacks.featured(var1, item) ? multiplier : 1.0, amount[0], amount[1]));
-                     }
-                     while (true) {
-                        Choice reward = weighted(rewards);
-                        if (!reward.item()) break;
-                        String granted = grantItem(var0, var1, reward.id(), reward.min(), reward.max());
-                        if (granted != null) return granted;
-                        rewards.remove(reward);
-                     }
+               for (Object entry : var11) {
+                  String item = (String) entry;
+                  int[] amount = var12.getOrDefault(item, new int[]{1, 1});
+                  (BannerItemStacks.featured(var1, item) ? featured : offRate).add(new Choice(true, item, 1.0, amount[0], amount[1]));
+               }
+               if (!featured.isEmpty()) {
+                  boolean guaranteed = BannerTestRuntime.isGuaranteedForPlayer(var1, var3);
+                  boolean won = guaranteed || offRate.isEmpty() || ThreadLocalRandom.current().nextBoolean();
+                  String granted = grantFrom(var0, var1, won ? featured : offRate, var9);
+                  if (granted == null && !won) {
+                     // Nothing off-rate could be granted, so award a featured reward instead.
+                     granted = grantFrom(var0, var1, featured, var9);
+                     won = granted != null;
                   }
-                  boolean var23 = BannerTestRuntime.isGuaranteedForPlayer(var1, var3);
-                  if (!var23 && !var14.isEmpty()) {
-                     var5 = ThreadLocalRandom.current().nextBoolean() ? var4 : var14;
-                  } else {
-                     var5 = var4;
-                  }
-
-                  String var25 = (String)var5.get(ThreadLocalRandom.current().nextInt(var5.size()));
-                  String var17 = grantPokemon(var0, var1, var25, var9);
-                  if (var17 != null) {
-                     var6 = var17;
+                  if (granted != null) {
+                     var4 = new ArrayList(List.of("featured"));
+                     var5 = won ? var4 : new ArrayList();
+                     var6 = granted;
                      break label167;
                   }
                }
@@ -450,6 +452,19 @@ public final class BannerCustomRewardHooks {
          int var2 = var1.indexOf(58);
          return var2 >= 0 ? var1.substring(var2 + 1) : var1;
       }
+   }
+
+   /** Grants one reward from the list, trying others when a grant fails. */
+   private static String grantFrom(Object logic, Object player, List<Choice> choices, String tier) throws Exception {
+      List<Choice> remaining = new ArrayList<>(choices);
+      for (int attempt = 0; attempt < 6 && !remaining.isEmpty(); attempt++) {
+         Choice choice = weighted(remaining);
+         if (choice == null) return null;
+         String granted = choice.item() ? grantItem(logic, player, choice.id(), choice.min(), choice.max()) : grantPokemon(logic, player, choice.id(), tier);
+         if (granted != null) return granted;
+         remaining.remove(choice);
+      }
+      return null;
    }
 
    private static BannerCustomRewardHooks.Choice weighted(List<BannerCustomRewardHooks.Choice> var0) {

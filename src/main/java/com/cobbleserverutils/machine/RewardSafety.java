@@ -41,7 +41,8 @@ public final class RewardSafety {
                 List<String> mons = pokemonEnabled
                     ? Arrays.stream(properties.getProperty(prefix+"pokemon."+tier,"").split(",")).map(String::trim).filter(s->!s.isEmpty()).toList()
                     : List.of();
-                var items=BannerItemStacks.splitItems(properties.getProperty(prefix+"items."+tier,""));
+                // Unknown items (a mod that is not installed) are skipped at roll time rather than refusing the pull.
+                var items=com.cobbleserverutils.banner.BannerCustomRewardHooks.available(p,BannerItemStacks.splitItems(properties.getProperty(prefix+"items."+tier,"")));
                 if(mons.isEmpty()&&items.isEmpty()){missing.add(tier);continue;}
                 for(String mon:mons){String base=PokemonVariantCatalog24.baseId(mon).trim().toLowerCase(Locale.ROOT);String id=base.contains(":")?base:"cobblemon:"+base;
                     if(com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByIdentifier(net.minecraft.resources.ResourceLocation.parse(id))==null)

@@ -1,0 +1,112 @@
+{
+  "units": "source pixels",
+  "frames": {
+    "stage": {
+      "source": [
+        128,
+        128
+      ],
+      "slice": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "drawCenter": false,
+      "destinationCorner": 14,
+      "variants": {
+        "silver": "textures/stage-silver.png",
+        "cyan": "textures/stage-cyan.png",
+        "violet": "textures/stage-violet.png",
+        "mint": "textures/stage-mint.png",
+        "gold": "textures/stage-gold.png",
+        "coral": "textures/stage-coral.png"
+      },
+      "layers": {
+        "metal": "layers/stage-metal.png",
+        "glass": "layers/stage-glass.png",
+        "glowMask": "layers/stage-glow-mask.png"
+      }
+    },
+    "card": {
+      "source": [
+        128,
+        128
+      ],
+      "slice": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "drawCenter": false,
+      "destinationCorner": 12,
+      "variants": {
+        "silver": "textures/card-silver.png",
+        "cyan": "textures/card-cyan.png",
+        "violet": "textures/card-violet.png",
+        "mint": "textures/card-mint.png",
+        "gold": "textures/card-gold.png",
+        "coral": "textures/card-coral.png"
+      },
+      "layers": {
+        "metal": "layers/card-metal.png",
+        "glass": "layers/card-glass.png",
+        "glowMask": "layers/card-glow-mask.png"
+      }
+    },
+    "compact": {
+      "source": [
+        128,
+        128
+      ],
+      "slice": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "drawCenter": false,
+      "destinationCorner": 8,
+      "variants": {
+        "silver": "textures/compact-silver.png",
+        "cyan": "textures/compact-cyan.png",
+        "violet": "textures/compact-violet.png",
+        "mint": "textures/compact-mint.png",
+        "gold": "textures/compact-gold.png",
+        "coral": "textures/compact-coral.png"
+      },
+      "layers": {
+        "metal": "layers/compact-metal.png",
+        "glass": "layers/compact-glass.png",
+        "glowMask": "layers/compact-glow-mask.png"
+      }
+    }
+  },
+  "strips": {
+    "track": {
+      "file": "textures/meter-track.png",
+      "source": [
+        64,
+        9
+      ],
+      "ends": 5
+    },
+    "fill": {
+      "file": "textures/meter-fill.png",
+      "source": [
+        64,
+        9
+      ],
+      "ends": 5
+    },
+    "divider": {
+      "file": "textures/section-divider.png",
+      "source": [
+        64,
+        5
+      ],
+      "ends": 5
+    }
+  }
+}

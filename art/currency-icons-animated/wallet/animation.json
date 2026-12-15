@@ -1,0 +1,23 @@
+{
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "layout": "vertical",
+  "frameCount": 24,
+  "ticksPerFrame": 4,
+  "framesPerSecond": 5,
+  "loopMs": 4800,
+  "sprites": {
+    "WISHSTONE": {
+      "static": "wishstone.png",
+      "strip": "wishstone-idle.png"
+    },
+    "WISHLIGHT": {
+      "static": "wishlight.png",
+      "strip": "wishlight-idle.png"
+    },
+    "WISHPRISM": {
+      "static": "wishprism.png",
+      "strip": "wishprism-idle.png"
+    }
+  }
+}

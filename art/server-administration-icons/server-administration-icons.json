@@ -1,0 +1,41 @@
+{
+  "image": "server-administration-icons.png",
+  "frames": {
+    "banner_schedule": {
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    },
+    "server_events": {
+      "x": 24,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    },
+    "test_banner_odds": {
+      "x": 48,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    },
+    "banks_and_rankings": {
+      "x": 72,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    },
+    "machine_directory": {
+      "x": 96,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    },
+    "gacha_setup": {
+      "x": 120,
+      "y": 0,
+      "width": 24,
+      "height": 24
+    }
+  }
+}

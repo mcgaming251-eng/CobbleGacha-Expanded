@@ -5,16 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 /** Crisp, hand-drawn celestial trim, rendered at the same scale as the UI. */
 final class ScheduleDecor {
     static void button(GuiGraphics g,int x,int y,int w,int h,boolean primary,boolean hover){
-        int cut=w<50?3:5,edge=primary?0xff85d8cd:hover?0xffa4ced9:0xff5c8297;
-
-        g.fillGradient(x+cut,y,x+w-cut,y+h,primary?(hover?0xff376b70:0xff294e5c):(hover?0xff2c485d:0xff1e3449),primary?0xff142e3f:0xff101e30);
-        g.fillGradient(x,y+cut,x+w,y+h-cut,primary?(hover?0xff315c66:0xff244653):(hover?0xff284357:0xff192f43),0xff112333);
-        g.fill(x+cut,y,x+w-cut,y+1,edge);g.fill(x+cut,y+h-1,x+w-cut,y+h,edge);
-        g.fill(x,y+cut,x+1,y+h-cut,edge);g.fill(x+w-1,y+cut,x+w,y+h-cut,edge);
-        for(int i=0;i<cut;i++){g.fill(x+i,y+cut-i,x+i+1,y+cut-i+1,edge);g.fill(x+w-i-1,y+cut-i,x+w-i,y+cut-i+1,edge);g.fill(x+i,y+h-cut+i-1,x+i+1,y+h-cut+i,edge);g.fill(x+w-i-1,y+h-cut+i-1,x+w-i,y+h-cut+i,edge);}
-        g.fill(x+cut+3,y+3,x+w-cut-3,y+4,0x486eb9c5);g.fill(x+cut+3,y+h-4,x+w-cut-3,y+h-3,0x303d647d);
-        if(primary&&w>=80){double phase=(net.minecraft.Util.getMillis()%14000)/14000.0;int spark=x+cut+3+(int)((w-2*cut-12)*phase);int glow=(int)(40*Math.sin(phase*Math.PI));g.fill(spark,y+3,spark+9,y+4,(glow<<24)|0xc9f5e4);}
-        if(w>=80){int length=Math.min(24,w/5);g.fill(x+cut+2,y,x+cut+2+length,y+2,primary?0xffb6eddb:0xff9cbed0);g.fill(x+w-cut-length-2,y+h-2,x+w-cut-2,y+h,primary?0xffdbc793:0xff7298af);}
+        com.cobbleserverutils.client.ScheduleSkin.frame(g,x,y,w,h,primary?com.cobbleserverutils.client.ScheduleSkin.Tone.PRIMARY:com.cobbleserverutils.client.ScheduleSkin.Tone.NORMAL,true,hover);
     }
     static void ambient(GuiGraphics g,long millis){
         // Sparse, slow glints stay in decorative areas, away from labels and calendar content.

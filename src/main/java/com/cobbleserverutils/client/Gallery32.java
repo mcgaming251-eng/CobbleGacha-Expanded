@@ -62,7 +62,7 @@ public final class Gallery32 {
   String hover="";
   if(list.isEmpty())WishHud30.text(g,showPokemon?"No Pokémon configured on this banner.":"No rewards configured on this banner.",300,150,WishHud30.MUTED);
   for(int i=0;i<6;i++){int at=u.poolPage*6+i;if(at>=list.size())break;Object entry=list.get(at);int x=295+(i%3)*214,y=103+(i/3)*122;String name=WishHud30.rewardName(entry),tier=WishHud30.str(entry,"tier");int color=tierColor(tier);
-   WishHud30.rect(g,x,y,202,115,0x98101c2b);CelestialSkin31.frame(g,x,y,202,115,color);
+   WishHud30.rect(g,x,y,202,115,0x98101c2b);WishFrames.frame(g,WishFrames.Family.CARD,x,y,202,115,color,false);
    CelestialSkin31.texture(g,"light_01",x+64,y+14,75,65,.10f,color,0);WishHud30.rotatablePreview(u,selected,showPokemon?"POKEMON":showCompanions?"ENTITY":"ITEMS",at,g,entry,x+8,y+5,186,66,selected*1000+at);
    WishHud30.text(g,WishHud30.font().plainSubstrByWidth(name,185),x+9,y+75,WishHud30.INK);WishHud30.text(g,tier,x+9,y+96,color);double chance=((Number)WishHud30.get(entry,"rate")).doubleValue();String right=chance<=0?"CONFIG POOL":rate(chance);WishHud30.text(g,right,x+193-WishHud30.font().width(right),y+96,WishHud30.MUTED);
    if(mx>=x&&mx<x+202&&my>=y&&my<y+115){hover=name+(showPokemon?"":" / Quantity: "+WishHud30.str(entry,"extra"));WishHud30.line(g,x+9,y+113,184,color);}
@@ -78,7 +78,7 @@ public final class Gallery32 {
  static void pity(net.minecraft.client.gui.GuiGraphics g,WishKind27 kind){var v=ProgressClient28.view();if(v==null){WishHud30.text(g,"Syncing pity...",281,465,WishHud30.MUTED);return;}String key=v.settings.mode.equals("GLOBAL")?"GLOBAL":kind.name();
   Polish51.emblem(g,key.equals("GLOBAL")?4:0,281,449,22,0xffdccb92);WishHud30.text(g,"PITY  /  "+(key.equals("GLOBAL")?"GLOBAL":kind.label.toUpperCase()),308,457,WishHud30.GOLD);
   int[] counts=v.counters.getOrDefault(key,new int[3]),limits=Pity28.limits(v.settings,key,new int[]{10,56,111});String[] names={"EPIC","ULTRA","LEGENDARY"},icons={"pity_epic","pity_ultra","pity_legendary"};int[] colors={0xffc5a0e9,0xffedcf8c,0xffefa184};
-  for(int i=0;i<3;i++){int x=281+i*141;float progress=(float)Math.max(0,Math.min(1,(double)counts[i]/Math.max(1,limits[i])));WishHud30.rect(g,x,473,133,51,0xc5122130);WishHud30.rect(g,x,473,2,51,colors[i]);WishHud30.line(g,x+6,473,127,0xff39515e);Polish51.emblem(g,5+i,x+4,478,31,colors[i]);WishHud30.text(g,names[i],x+39,480,colors[i]);WishHud30.text(g,counts[i]+" / "+limits[i],x+39,496,WishHud30.INK);WishHud30.rect(g,x+10,516,113,2,0xff33434d);WishHud30.rect(g,x+10,516,(int)(113*progress),2,colors[i]);
+  for(int i=0;i<3;i++){int x=281+i*141;float progress=(float)Math.max(0,Math.min(1,(double)counts[i]/Math.max(1,limits[i])));WishHud30.rect(g,x,473,133,51,0xc5122130);WishFrames.frame(g,WishFrames.Family.COMPACT,x,473,133,51,colors[i],.7f);Polish51.emblem(g,5+i,x+4,478,31,colors[i]);WishHud30.text(g,names[i],x+39,480,colors[i]);WishHud30.text(g,counts[i]+" / "+limits[i],x+39,496,WishHud30.INK);WishFrames.meter(g,x+6,510,121,12,progress,colors[i]);
    if(progress>0){float opacity=(float)(.35+.20*Math.sin(CelestialSkin31.clock()*1.6+i));CelestialSkin31.texture(g,"star_04",x+4+113*progress,511,12,12,opacity,colors[i],0);}
   }
  }

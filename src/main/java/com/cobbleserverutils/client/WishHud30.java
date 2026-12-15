@@ -21,7 +21,7 @@ public final class WishHud30 {
  static final Map<String,Method> methods=new HashMap<>();
  static final Map<String,Field> fields=new HashMap<>();
  static final class Ui {
-  String page="WISH";boolean pokemonRewards=true;Boolean companionRewards;int offset,poolPage;WishKind27 viewedWish;List<Hit> hits=new ArrayList<>();boolean failed;
+  String page="WISH";boolean pokemonRewards=true;Boolean companionRewards;int offset,poolPage;WishKind27 viewedWish;int upcomingSel,upcomingListPage;boolean upcomingPool;List<Hit> hits=new ArrayList<>();boolean failed;
   final List<ModelRegion> models=new ArrayList<>();
   final Map<ModelKey,Float> modelYaw=new HashMap<>();
   ModelKey draggedModel;
@@ -96,6 +96,9 @@ public final class WishHud30 {
  }
  static String time(long ms){long s=Math.max(0,ms/1000);return s>=86400?(s/86400)+"d "+s/3600%24+"h":s>=3600?s/3600+"h "+s/60%60+"m":s/60+"m "+s%60+"s";}
  public static boolean render(Object owner,net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
+  // A wish plays its own soundtrack: keep Minecraft's background music off from the charge to the last reveal.
+  try{if(!"IDLE".equals(String.valueOf(get(owner,"phase"))))net.minecraft.client.Minecraft.getInstance().getMusicManager().stopPlaying();}catch(RuntimeException ignored){}
+  if(AstralLoom.render(owner,g,mx,my))return true;
   if((!active(owner)&&!Cosmic33.transition)||(!UiStyle36.modern()&&!Cosmic33.transition))return false;Ui u=ui(owner);net.minecraft.client.gui.screens.Screen screen=(net.minecraft.client.gui.screens.Screen)owner;Layout l=Layout.of(screen.width,screen.height);u.hits.clear();u.models.clear();g.fill(0,0,screen.width,screen.height,0xff080e16);
   g.pose().pushPose();try{g.pose().translate((float)l.x,(float)l.y,0);g.pose().scale((float)l.scale,(float)l.scale,1);draw(owner,u,g,(int)((mx-l.x)/l.scale),(int)((my-l.y)/l.scale));}
   catch(Exception e){u.failed=true;System.err.println("[CobbleGacha] New wish UI unavailable; restoring previous screen: "+e);return false;}
@@ -123,23 +126,23 @@ public final class WishHud30 {
   text(g,balance,iconX+20,18,INK);
   button(u,g,869,9,75,26,"CLOSE",GOLD,true,mx,my,()->((net.minecraft.client.gui.screens.Screen)owner).onClose());
   rect(g,0,43,82,497,0x450c151f);rect(g,81,43,1,497,0xff354452);
+  boolean upcomingPage=u.page.equals("UPCOMING");
   String[] nav={"WISH","SHOP","QUESTS","RANKINGS","EDITOR"};int visible=0;for(int i=0;i<nav.length;i++){final int n=i;if(i==4&&!Gallery32.admin()||i==3&&!WishClient27.rankingsEnabled())continue;int yy=69+visible++*75;button(u,g,9,yy,64,53,"",i==0?CYAN:GOLD,true,mx,my,()->{if(n==0)u.page="WISH";else if(n==1)ShopClient67.open(false);else if(n==2)invoke(QuestClient67.class,"open",false);else if(n==3)BankScreen52.open(false);else if(Gallery32.admin())net.minecraft.client.Minecraft.getInstance().player.connection.sendCommand("gachabanner editor");});Gallery32.nav(g,i==3?8:i==4?3:i,25,yy+3);g.drawCenteredString(font(),nav[i],41,yy+35,INK);}
   button(u,g,6,62+visible*75,70,27,UiStyle36.wishFxLabel(),CYAN,true,mx,my,UiStyle36::toggleWishAnimation);
+  if(upcomingPage){button(u,g,9,482,64,27,"OLD UI",GOLD,true,mx,my,UiStyle36::toggle);if(state==null){text(g,"Waiting for server...",305,100,INK);return;}UpcomingPage70.draw(owner,u,g,mx,my);return;}
   text(g,"BANNERS",99,62,GOLD);List<Integer> ids=order();int pages=Math.max(1,(ids.size()+3)/4);u.offset=Math.min(u.offset,pages-1);
   for(int i=0;i<4;i++){int at=u.offset*4+i;if(at>=ids.size())break;int id=ids.get(at);Object banner=banners().get(id);if(banner==null)continue;int y=82+i*87;boolean on=id==selected;CelestialSkin31.card(g,96,y,164,77,on);
-   BackgroundClient39.card(g,id,99,y+3,158,71);var featured=Gallery32.featured(pool(id));int count=featured.size();for(int slot=0;slot<count;slot++)preview(g,featured.get(slot),102+(152-count*50)/2+slot*50,y+4,50,48,id*4+slot);
+   BackgroundClient39.card(g,id,99,y+3,158,71);WishFrames.frame(g,WishFrames.Family.CARD,96,y,164,77,on?0xff000000|(Integer)get(banner,"accent"):WishFrames.SILVER,on);var featured=Gallery32.featured(pool(id));int count=featured.size();for(int slot=0;slot<count;slot++)preview(g,featured.get(slot),102+(152-count*50)/2+slot*50,y+4,50,48,id*4+slot);
    text(g,font().plainSubstrByWidth(str(banner,"name"),144),105,y+60,on?INK:MUTED);u.hits.add(new Hit(96,y,164,77,()->{set(owner,"cobbleBannerTest$selectedBanner",id);u.viewedWish=null;u.page="WISH";u.poolPage=0;u.companionRewards=null;}));}
   button(u,g,96,439,37,23,"<",GOLD,u.offset>0,mx,my,()->u.offset--);text(g,(u.offset+1)+" / "+pages,157,447,MUTED);button(u,g,223,439,37,23,">",GOLD,u.offset+1<pages,mx,my,()->u.offset++);
-  button(u,g,96,477,164,25,"UPCOMING",GOLD,true,mx,my,()->{u.page="UPCOMING";u.poolPage=0;});
+  button(u,g,96,477,164,25,"UPCOMING",GOLD,true,mx,my,()->{u.page="UPCOMING";u.upcomingPool=false;u.poolPage=0;});
   boolean daily=state!=null&&state.getDailyTimerMs()>=0;button(u,g,96,509,164,23,daily&&state.getDailyReady()?"CLAIM DAILY REWARD":daily?"DAILY / "+time((Long)invoke(owner,"liveDailyMs")):"DAILY DISABLED",GOLD,daily&&state.getDailyReady(),mx,my,()->ClientPlayNetworking.send(new ClaimDailyC2S()));
   rect(g,276,57,668,352,u.page.equals("WISH")?0x22152331:0xef101d2a);CelestialSkin31.finish(g);button(u,g,9,482,64,27,"OLD UI",GOLD,true,mx,my,UiStyle36::toggle);
   if(state==null){text(g,"Waiting for server...",305,100,INK);return;}
   if(u.page.equals("WISH"))stage(owner,u,g,b,selected,kind);
-  else if(u.page.equals("DETAILS")||u.page.equals("HISTORY")){
-   int pl=ProgressClient28.metric(owner,"pl"),pt=ProgressClient28.metric(owner,"pt");g.pose().pushPose();g.pose().translate(346-pl,43-pt,0);
-   if(u.page.equals("DETAILS"))ProgressClient28.info(owner,g);else {ProgressClient28.history(owner,g);Polish51.history(owner,g,mx-346+pl,my-43+pt);}g.pose().popPose();
-   if(u.page.equals("HISTORY")){for(int i=0;i<5;i++){final int n=i;u.hits.add(new Hit(366+i*96,91,92,22,()->{ProgressClient28.filter=ProgressClient28.KEYS[n];ProgressClient28.page=0;}));}u.hits.add(new Hit(366,356,44,20,()->ProgressClient28.page=Math.max(0,ProgressClient28.page-1)));u.hits.add(new Hit(802,356,44,20,()->ProgressClient28.page=Math.min(Math.max(0,(ProgressClient28.entries().size()-1)/9),ProgressClient28.page+1)));}
-  }else if(u.page.equals("UPCOMING"))upcoming(u,g,mx,my);else pools(u,g,selected,mx,my);
+  else if(u.page.equals("DETAILS"))ProgressPage71.details(owner,u,g,mx,my);
+  else if(u.page.equals("HISTORY"))ProgressPage71.history(owner,u,g,mx,my);
+  else if(u.page.equals("UPCOMING"))upcoming(u,g,mx,my);else pools(u,g,selected,mx,my);
   String[] tabs={"WISH","DETAILS","HISTORY","REWARDS"};for(int i=0;i<4;i++){String tab=tabs[i];button(u,g,276+i*105,419,99,24,tab,u.page.equals(tab)?CYAN:GOLD,true,mx,my,()->u.page=tab);}
   pity(owner,g,kind);
   int multi=Math.max(2,PackClient46.mult(state,owner));long cooldown=(Long)invoke(owner,"liveGachaCd");int amount=WishClient27.count(null,owner);long cost=state.getCostWishes();
@@ -161,7 +164,7 @@ public final class WishHud30 {
    text(g,font().plainSubstrByWidth(rewardName(featured.getFirst()),240),640,371,GOLD);
    text(g,"Drag to rotate",640,386,MUTED);
   }
-  for(int i=1;i<featured.size();i++){int x=302+(i-1)*121;rect(g,x,261,112,126,0xa5101c28);CelestialSkin31.frame(g,x,261,112,126,0xff7c9caa);rotatablePreview(u,selected,"WISH",i,g,featured.get(i),x+8,270,96,85,selected*5+i);text(g,font().plainSubstrByWidth(rewardName(featured.get(i)),102),x+6,368,INK);}
+  for(int i=1;i<featured.size();i++){int x=302+(i-1)*121;rect(g,x,261,112,126,0xa5101c28);WishFrames.frame(g,WishFrames.Family.CARD,x,261,112,126,0xffe6c27a,false);rotatablePreview(u,selected,"WISH",i,g,featured.get(i),x+8,270,96,85,selected*5+i);text(g,font().plainSubstrByWidth(rewardName(featured.get(i)),102),x+6,368,INK);}
 
  }
  static void pity(Object owner,net.minecraft.client.gui.GuiGraphics g,WishKind27 kind){Gallery32.pity(g,kind);}
@@ -185,6 +188,7 @@ public final class WishHud30 {
  }
  static void pools(Ui u,net.minecraft.client.gui.GuiGraphics g,int selected,int mx,int my){Gallery32.rewards(u,g,selected,mx,my);}
  public static boolean click(Object owner,double x,double y,int button){
+  if(AstralLoom.click(owner,x,y,button))return true;
   if(!active(owner)||!UiStyle36.modern())return false;
   if(button!=0)return true;
   var screen=(net.minecraft.client.gui.screens.Screen)owner;

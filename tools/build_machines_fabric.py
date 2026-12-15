@@ -45,11 +45,12 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
         'mode/GachaProfiles.java', 'banner/Backgrounds39.java', 'banner/BannerEditorHooks.java',
         'client/AnimationScreen45.java', 'client/PackClient46.java',
         'client/PackOpening45.java', 'client/ModeReveal.java',
-        'client/WishHud30.java', 'client/MainUiButtons.java', 'client/Gallery32.java', 'client/RewardModelPreview.java', 'client/ProgressClient28.java',
+        'client/WishHud30.java', 'client/MainUiButtons.java', 'client/ScheduleSkin.java', 'client/EditorSkin43.java', 'client/Gallery32.java', 'client/RewardModelPreview.java', 'client/ProgressClient28.java', 'client/ProgressPage71.java', 'client/LiquidBar.java',
         'compat/FittedPokemonPreview.java', 'compat/PokemonPreviewCompat.java',
         'mode/CompanionRewards.java', 'mixin/CompanionUseMixin.java', 'mixin/CompanionSpawnMixin.java',
-        'client/CompanionEquipmentLayers.java', 'client/CompanionArmorVisuals.java',
+        'client/CompanionEquipmentLayers.java', 'client/ArmourersSkinLayer.java', 'compat/ArmourersSkins.java', 'client/CompanionArmorVisuals.java',
         'mixin/CompanionArmorRenderMixin.java', 'mixin/CompanionArmorSlotMixin.java',
+        'economy/CurrencyTextures18.java', 'client/UpcomingPage70.java', 'client/WishFrames.java', 'client/CelestialSkin31.java', 'client/AstralLoom.java', 'client/AstralAudio.java', 'client/AstralScene.java', 'client/AstralGfx.java', 'client/AstralDeck.java', 'client/AstralFx.java', 'client/AstralModelFx.java', 'client/AstralFrames.java', 'client/CosmicGl.java', 'client/CosmicCanvas.java', 'client/CosmicMeteor.java', 'client/CosmicCrater.java', 'client/CosmicStage.java', 'mixin/AstralScrollMixin.java',
     ]
     source_dir = root / 'src/main/java/com/cobbleserverutils'
     mode_sources = []
@@ -70,6 +71,8 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
             source = source.replace('method = "addEntity"', 'method = "method_14175"')
         if relative == 'mixin/CompanionArmorRenderMixin.java':
             source = source.replace('method = "render"', 'method = "method_3954"')
+        if relative == 'mixin/AstralScrollMixin.java':
+            source = source.replace('method = "onScroll"', 'method = "method_1598"')
         if relative == 'mixin/CompanionArmorSlotMixin.java':
             source = source.replace('method = "getItemBySlot"', 'method = "method_6118"')
         staged.write_text(source, encoding='utf-8')
@@ -99,7 +102,7 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
     for file in res.rglob('*'):
         if not file.is_file(): continue
         name = file.relative_to(res).as_posix()
-        if '/font/schedule_' in name or '/textures/gui/main_ui/' in name or '/machines/' in name or 'wish_machine' in file.name or file.name.startswith('lcd_') or 'raspberry_pi_pico_board' in name or '/sounds/machine/' in name or file.name=='machine_crafting.json': result[name]=file.read_bytes()
+        if '/font/schedule_' in name or '/textures/gui/main_ui/' in name or '/textures/gui/admin_hub/' in name or '/textures/gui/gacha_modes/' in name or '/skin/profiles/' in name or '/textures/gui/currency/' in name or '/textures/gui/upcoming/' in name or '/textures/gui/switch/' in name or '/textures/gui/celestial31/icon52_' in name or '/textures/gui/frames/' in name or name.startswith('assets/cobblegacha_astral/') or name.endswith(('/textures/item/wishstone.png','/textures/item/wishlight.png','/textures/item/wishlight.png.mcmeta','/textures/item/wishprism.png','/textures/item/wishprism.png.mcmeta')) or '/machines/' in name or 'wish_machine' in file.name or file.name.startswith('lcd_') or 'raspberry_pi_pico_board' in name or '/sounds/machine/' in name or file.name=='machine_crafting.json': result[name]=file.read_bytes()
     # Validate display dependencies in the actual overlay, not only the source tree.
     import json
     for name, data in list(result.items()):

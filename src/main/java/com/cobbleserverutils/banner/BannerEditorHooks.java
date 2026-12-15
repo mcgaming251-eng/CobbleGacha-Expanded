@@ -704,7 +704,7 @@ public final class BannerEditorHooks {
             } else if (inside(var0, var2, var12 + 150, var13 + 64, 34, 22)) {
                draftRate = Math.min(10.0, Math.round((draftRate + 0.05) * 100.0) / 100.0);
                return true;
-            } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
                draftFifty = !draftFifty;
                return true;
             } else if (inside(var0, var2, var12 + 110, var13 + durationOffset(), 34, 22)) {
@@ -1611,10 +1611,8 @@ public final class BannerEditorHooks {
       text(var0, var2.scheduled && !var2.active() ? "IN " + longDelay(var2.startsInNow()) : timer(var2), var32 + 64, var36 + 28, -10902);
       text(var0, "RATE UP", var32 + 210, var36, -8219733);
       text(var0, String.format(Locale.ROOT, "%.2fx", var2.multiplier), var32 + 280, var36, -14741);
-      if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
-         text(var0, "Pokémon 50/50", var32 + 210, var36 + 14, -8219733);
-         text(var0, var2.fifty ? "On" : "Off", var32 + 310, var36 + 14, var2.fifty ? -9312600 : -5326907);
-      }
+      text(var0, "50/50", var32 + 210, var36 + 14, -8219733);
+      text(var0, var2.fifty ? "On" : "Off", var32 + 310, var36 + 14, var2.fifty ? -9312600 : -5326907);
       int var24 = var36 + 50;
       renderFeatured(var0, var2, var32, var24 + 14, var10);
       int var25 = var7 - 58;
@@ -1822,9 +1820,10 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.button(var0, var9 + 110, duration, 34, 22, "<", -14077369, -1);
          BannerBuilderSkin41.button(var0, var9 + 150, duration, 34, 22, ">", -14077369, -1);
          BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 202, duration + 7, -10902);
+         // The 50/50 applies to every featured reward, so it is offered in all gacha modes.
+         BannerBuilderSkin41.text(var0, "50/50", var9, var10 + 103, -7100476);
+         BannerBuilderSkin41.fiftySwitch(var0, var9 + 110, var10 + 96, draftFifty);
          if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
-            BannerBuilderSkin41.text(var0, "POKÉMON 50/50", var9, var10 + 103, -7100476);
-            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 96, 82, 22, draftFifty ? "ON" : "OFF", draftFifty ? -14396867 : -10868429, -1);
             BannerBuilderSkin41.text(var0, "PERFECT IVS", var9, var10 + 167, -7100476);
             BannerBuilderSkin41.button(var0, var9 + 110, var10 + 158, 160, 24, "IV SETTINGS", -13024149, -1);
             BannerBuilderSkin41.text(var0, "L " + draftIvMin[4] + "-" + draftIvMax[4], var9 + 282, var10 + 167, -3622913);
@@ -2888,7 +2887,7 @@ public final class BannerEditorHooks {
    }
 
    private static int durationOffset() {
-      return com.cobbleserverutils.client.WishClient27.pokemonMode() ? 128 : 96;
+      return 128;
    }
 
    private static int editButtonX(int left, int width) {

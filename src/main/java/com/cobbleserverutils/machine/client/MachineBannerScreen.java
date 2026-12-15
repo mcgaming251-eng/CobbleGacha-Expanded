@@ -31,8 +31,8 @@ public final class MachineBannerScreen extends AdminScreenBase {
         if(!prices){
             button(26,123,280,draft.custom?"Rarity weights: Custom":"Rarity weights: Server default","Server default uses the normal rarity weights. Custom lets you enter relative weights for this banner. The percentages below show the resulting odds.",()->{if(capture()){draft.custom=!draft.custom;init();}});
             for(int i=0;i<5;i++){final int tier=i;int bx=26+i*183;
-                fields.add(field(bx+12,216,148,""+draft.weights[i],22,BannerTuning.TIERS[i]+" weight","Relative weight for this rarity. For example, weights 90 and 10 give 90% and 10% across two enabled tiers. A weight of zero can still receive a pity award; disable the tier to remove it entirely."));fields.get(i).active=draft.enabled[i]&&draft.custom;
-                button(bx+12,290,148,draft.enabled[i]?"Available":"Disabled","Available tiers need at least one valid prize. Disabled tiers cannot be rolled and their pity progress is paused, not erased.",()->{if(!capture())return;draft.enabled[tier]=!draft.enabled[tier];try{BannerTuning.validate(draft);BannerTuning.effectiveWeights(draft);}catch(Exception e){draft.enabled[tier]=!draft.enabled[tier];message=e.getMessage();}init();});
+                fields.add(field(bx+12,222,150,number(draft.weights[i]),22,BannerTuning.TIERS[i]+" weight","Relative weight for this rarity. For example, weights 90 and 10 give 90% and 10% across two enabled tiers. A weight of zero can still receive a pity award; disable the tier to remove it entirely."));fields.get(i).active=draft.enabled[i]&&draft.custom;
+                toggle(bx+10,306,154,tier,"Available tiers need at least one valid prize. Disabled tiers cannot be rolled and their pity progress is paused, not erased.",()->{if(!capture())return;draft.enabled[tier]=!draft.enabled[tier];try{BannerTuning.validate(draft);BannerTuning.effectiveWeights(draft);}catch(Exception e){draft.enabled[tier]=!draft.enabled[tier];message=e.getMessage();}init();});
             }
         }else{
             for(int i=0;i<5;i++){int bx=26+i*183;fields.add(field(bx+12,170,148,""+draft.tierPrices[i],8,BannerTuning.TIERS[i]+" default price","Wishprism price for featured Pokemon of this rarity on this banner. Enter 0 to use the normal Auto Shop price. An individual Pokemon price takes priority."));}
@@ -45,14 +45,48 @@ public final class MachineBannerScreen extends AdminScreenBase {
         }
         button(26,498,180,"Reload saved settings","Discard local edits in both tabs and reload the server's saved values.",()->send(false));button(712,498,220,"Save changes",view.pokemonAvailable?"Apply rarity settings and featured Pokémon prices to this banner.":"Apply rarity settings to this banner.",()->send(true));
     }
+    private static final int[] COLORS={0xff9fb3bf,0xff5fd0e6,0xffc38bff,0xffeccb6a,0xffff8f7a};
+    private static final String[] EMBLEMS={"common","rare","epic","ultra","legendary"};
+    /** Weights with at most four decimals and no trailing zeros. */
+    private static String number(double value){var text=new java.math.BigDecimal(value).setScale(4,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();return text.equals("-0")?"0":text;}
+    private static String percent(double value){return value>0&&value<.01?"<0.01%":String.format(Locale.ROOT,"%.2f%%",value);}
+    /** A rarity card: GPT's frame in the rarity colour, its emblem and name. */
+    private void tierCard(GuiGraphics g,int x,int y,int w,int h,int tier,boolean on){
+        int c=COLORS[tier];
+        g.fill(x+2,y+2,x+w-2,y+h-2,on?0xf0142739:0xf00c1824);
+        com.cobbleserverutils.client.WishFrames.frame(g,com.cobbleserverutils.client.WishFrames.Family.COMPACT,x,y,w,h,on?c:0xff5c7080,on?.75f:.3f);
+        g.flush();com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobbleserverutils","textures/gui/celestial31/icon52_"+EMBLEMS[tier]+".png"),x+10,y+9,22,22,0f,0f,128,128,128,128);g.flush();
+        g.drawString(font,BannerTuning.TIERS[tier].toUpperCase(Locale.ROOT),x+38,y+16,on?c:0xff6f8a9a,true);
+    }
+    /** Available / Disabled row with GPT's Quick Switch; clicking anywhere on the row flips it. */
+    private void toggle(int x,int y,int w,int tier,String hint,Runnable task){
+        boolean on=draft.enabled[tier];
+        var row=addRenderableWidget(new net.minecraft.client.gui.components.Button(x,y,w,24,Component.literal(on?"Available":"Disabled"),b->{if(!waiting)task.run();},n->n.get()){
+            @Override protected void renderWidget(GuiGraphics g,int mx,int my,float dt){
+                boolean hover=isHoveredOrFocused();
+                g.fill(getX(),getY(),getX()+getWidth(),getY()+getHeight(),hover?0xff1a3142:0xff0f2130);
+                g.fill(getX(),getY()+getHeight()-1,getX()+getWidth(),getY()+getHeight(),on?0xff3d6b74:0xff4a3a48);
+                g.drawString(font,on?"Available":"Disabled",getX()+8,getY()+8,on?0xffe4ebec:0xffb8a0a8,false);
+                g.flush();com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobbleserverutils",on?"textures/gui/switch/quick_switch_on.png":"textures/gui/switch/quick_switch_off.png"),getX()+getWidth()-36,getY()+3,30,18,1f,7f,30,18,32,32);g.flush();
+            }});
+        help.add(row,on?"Available":"Disabled",hint);
+    }
     protected void draw(GuiGraphics g){
         if(draft==null){text(g,"Loading banner settings...",26,130,0xffa4c1d1,900);return;}
         if(!prices){
             double[] values=new double[5];try{var preview=new BannerTuning.Settings();preview.custom=draft.custom;preview.enabled=draft.enabled;preview.defaultWeights=draft.defaultWeights;for(int i=0;i<5;i++)preview.weights[i]=Double.parseDouble(fields.get(i).getValue());values=BannerTuning.effectiveWeights(preview);}catch(Exception ignored){}
-            for(int i=0;i<5;i++){int bx=26+i*183;card(g,bx,164,174,167,BannerTuning.TIERS[i].toUpperCase(Locale.ROOT));text(g,"Relative weight",bx+12,199,0xffa4c1d1,148);text(g,draft.enabled[i]?String.format(Locale.ROOT,"Chance: %.4f%%",values[i]):"Chance: disabled",bx+12,254,0xff8fe0c7,150);}
-            text(g,"Only enable rarities that have prizes. Disabled rarities cannot award empty rewards.",26,361,0xffeddaa3,906);text(g,"Pity pauses for disabled rarities. A zero weight still allows pity awards.",26,387,0xffa4c1d1,906);text(g,"Banner: "+draft.banner,26,430,0xff8faebd,906);
+            for(int i=0;i<5;i++){int bx=26+i*183;boolean on=draft.enabled[i];
+                tierCard(g,bx,164,174,180,i,on);
+                text(g,"Relative weight",bx+12,209,0xff8faebd,148);
+                text(g,"Chance",bx+12,252,0xff8faebd,148);
+                String chance=on?percent(values[i]):"Disabled";
+                g.pose().pushPose();g.pose().translate(bx+12,264,0);g.pose().scale(1.5f,1.5f,1);g.drawString(font,chance,0,0,on?COLORS[i]:0xff6f8a9a,true);g.pose().popPose();
+                com.cobbleserverutils.client.LiquidBar.draw(g,bx+8,282,158,14,on?(float)Math.sqrt(Math.max(0,values[i])/100d):0f,com.cobbleserverutils.client.LiquidBar.of(COLORS[i]));}
+            text(g,"Only enable rarities that have prizes. Disabled rarities cannot award empty rewards.",26,364,0xffeddaa3,906);text(g,"Pity pauses for disabled rarities. A zero weight still allows pity awards. Bars use a square-root scale.",26,382,0xffa4c1d1,906);text(g,"Banner: "+draft.banner,26,430,0xff8faebd,906);
         }else{
-            for(int i=0;i<5;i++){int bx=26+i*183;card(g,bx,124,174,82,BannerTuning.TIERS[i].toUpperCase(Locale.ROOT));}
+            for(int i=0;i<5;i++){int bx=26+i*183;tierCard(g,bx,124,174,82,i,true);}
             text(g,"Rarity prices: 0 uses the normal Auto Shop price.",26,217,0xffa4c1d1,906);
             card(g,26,239,518,215,"FEATURED POKEMON");card(g,560,239,372,215,"INDIVIDUAL PRICE");
             text(g,selected.isBlank()?"Choose a Pokemon on the left.":pokemonName(selected),574,267,0xffa4c1d1,330);text(g,"Wishprism",574,280,0xff8faebd,330);
