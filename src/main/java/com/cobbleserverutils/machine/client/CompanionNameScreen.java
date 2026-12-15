@@ -66,10 +66,10 @@ final class CompanionNameScreen extends AdminScreenBase {
     }
 
     @Override protected void draw(GuiGraphics graphics) {
-        text(graphics, "Name text", 45, 91, 0xffd8e5ed, 800);
-        text(graphics, "Minecraft colors", 45, 163, 0xffd8e5ed, 410);
-        text(graphics, "Custom color", 646, 163, 0xffd8e5ed, 266);
-        text(graphics, "Text formatting", 45, 269, 0xffd8e5ed, 800);
+        text(graphics, "Name text", 45, 91, 0xffeddaa3, 800);
+        text(graphics, "Minecraft colors", 45, 163, 0xffeddaa3, 410);
+        text(graphics, "Custom color", 646, 163, 0xffeddaa3, 266);
+        text(graphics, "Text formatting", 45, 269, 0xffeddaa3, 800);
         card(graphics, 45, 339, 868, 84, "In-game name preview");
         updateColor();
         var display = draft.copy();

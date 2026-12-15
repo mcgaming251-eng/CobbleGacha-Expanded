@@ -82,6 +82,7 @@ public final class PokemonPreviewCompat {
             invokePublicNoArgRequired(var5, "pushPose", "push", "method_22903");
             var6 = true;
             var4 = "transform";
+            FittedPokemonPreview.subject(var9);
             FittedPokemonPreview.before(var10, var5);
             invokeNumeric3(var5, new String[]{"translate", "method_22904"}, var2 + 8.0, var3 + 1.0, 0.0);
             invokeNumeric3(var5, new String[]{"scale", "method_22905"}, 1.6, 1.6, FittedPokemonPreview.depth());

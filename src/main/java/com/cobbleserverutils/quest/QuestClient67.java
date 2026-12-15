@@ -3,10 +3,11 @@ package com.cobbleserverutils.quest;
 import com.cobbleserverutils.banner.BannerEditorHooks;
 import com.cobbleserverutils.banner.PreviewCompatHooks;
 import com.cobbleserverutils.client.BannerToolbarBridge26;
+import com.cobbleserverutils.client.CelestialKit;
 import com.cobbleserverutils.client.EditorSkin43;
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.client.MenuEffects;
 import com.cobbleserverutils.client.QuestControls44;
-import com.cobbleserverutils.client.QuestHeader43;
 import com.cobbleserverutils.client.QuestWishClient52;
 import com.cobbleserverutils.economy.ShopModel67;
 import com.cobbleserverutils.economy.ShopScreen67;
@@ -331,7 +332,6 @@ public final class QuestClient67 implements ClientModInitializer {
 
    public static boolean renderExclusiveEditor(Object var0, int var1, int var2) {
       if (editorModalOpen() && var0 instanceof GuiGraphics var3) {
-         var3.fillGradient(0, 0, var1, var2, -15722457, -16249578);
          drawModal(var3, var1, var2, MenuEffects.editorMouseX(), MenuEffects.editorMouseY(), true);
          return true;
       } else {
@@ -577,10 +577,11 @@ public final class QuestClient67 implements ClientModInitializer {
 
    private static void drawModal(GuiGraphics var0, int var1, int var2, int var3, int var4, boolean var5) {
       var0.flush();
-      var0.fill(0, 0, var1, var2, -16249578);
       if (var5) {
+         NeonSkin.backdrop(var0, var1, var2);
          drawEditor(var0, var1, var2, var3, var4);
       } else {
+         var0.fill(0, 0, var1, var2, -16249578);
          QuestViewport38.render(var0, var1, var2, var3, var4);
       }
 
@@ -589,6 +590,11 @@ public final class QuestClient67 implements ClientModInitializer {
 
    private static void drawPlayerBoard(GuiGraphics var0, int var1, int var2, int var3, int var4) {
       rewardHover = null;
+      if (com.cobbleserverutils.client.UiStyle36.modern()) {
+         drawCelestialBoard(var0, Board.of(var1, var2), var3, var4, var1, var2);
+         return;
+      }
+
       int var5 = QuestLayout37.panelWidth(720, var1 - 36);
       int var6 = QuestLayout37.panelHeight(430, var2 - 28);
       int var7 = (var1 - var5) / 2;
@@ -646,6 +652,138 @@ public final class QuestClient67 implements ClientModInitializer {
       );
       button(var0, var7 + var5 / 2 - 70, var8 + var6 - 42, 140, 26, "CLOSE", var3, var4);
       drawRewardTooltip(var0, rewardHover, var3, var4, var1, var2);
+   }
+
+   /** Where everything on the player's board sits; drawing and clicking both read it. */
+   private record Board(int x, int y, int w, int h) {
+      static final int ROWS = 5, STEP = 64, ROW = 58;
+
+      static Board of(int width, int height) { return new Board(18, 12, width - 36, height - 24); }
+      int left() { return x + 28; }
+      int inner() { return w - 56; }
+      int[] tab(int index) { int tab = (inner() - 27) / 4; return new int[]{left() + index * (tab + 9), y + 57, tab, 26}; }
+      int[] row(int index) { return new int[]{left(), y + 90 + index * STEP, inner(), ROW}; }
+      int[] claim(int index) { int[] row = row(index); return new int[]{row[0] + row[2] - 106, row[1] + 16, 92, 26}; }
+      int[] close() { return new int[]{left() + inner() - 62, y + 17, 62, 25}; }
+      int[] previous() { return new int[]{left(), y + h - 42, 78, 25}; }
+      int[] next() { return new int[]{left() + inner() - 78, y + h - 42, 78, 25}; }
+   }
+
+   private static boolean hit(double x, double y, int[] box) { return inside(x, y, box[0], box[1], box[2], box[3]); }
+
+   private static CelestialKit.Tone kitTone(String kind) {
+      return switch (kind) {
+         case "WEEKLY" -> CelestialKit.Tone.VIOLET;
+         case "MONTHLY" -> CelestialKit.Tone.ICE;
+         case "EVENT" -> CelestialKit.Tone.GOLD;
+         default -> CelestialKit.Tone.MINT;
+      };
+   }
+
+   private static void drawCelestialBoard(GuiGraphics g, Board board, int mx, int my, int width, int height) {
+      var font = Minecraft.getInstance().font;
+      List<QuestView67.Quest> quests = playerQuests();
+      int count = quests == null ? 0 : quests.size(), pages = Math.max(1, (count + Board.ROWS - 1) / Board.ROWS);
+      playerPage = Math.max(0, Math.min(playerPage, pages - 1));
+      CelestialKit.Tone tone = kitTone(playerTab);
+
+      CelestialKit.backdrop(g, width, height);
+      CelestialKit.window(g, board.x(), board.y(), board.w(), board.h());
+      CelestialKit.title(g, "Quest board", board.left(), board.y() + 23);
+      if (count > 0) {
+         String reset = (playerTab.equals("EVENT") ? "Ends in " : "Resets in ") + resetText(quests.get(0).resetsAtEpochMs).toLowerCase(Locale.ROOT);
+         g.drawString(font, reset, board.x() + (board.w() - font.width(reset)) / 2, board.y() + 26, CelestialKit.MUTED, false);
+      }
+      kitButton(g, board.close(), "Close", CelestialKit.Tone.ICE, true, mx, my);
+      CelestialKit.rule(g, board.left(), board.y() + 49, board.inner());
+      String[] names = {"Daily", "Weekly", "Monthly", "Event"};
+      for (int i = 0; i < 4; i++) {
+         String kind = QuestThemes14.KINDS.get(i);
+         int[] tab = board.tab(i);
+         CelestialKit.tab(g, tab[0], tab[1], tab[2], tab[3], names[i], kitTone(kind), true, kind.equals(playerTab), hit(mx, my, tab));
+      }
+
+      if (count == 0) {
+         String empty = !stateReceived ? "Loading quest progress from the server..." : "There are no " + playerTab.toLowerCase(Locale.ROOT) + " quests right now.";
+         g.drawCenteredString(font, empty, width / 2, board.y() + 220, CelestialKit.MUTED);
+      } else {
+         int first = playerPage * Board.ROWS, shown = Math.min(Board.ROWS, count - first), most = 1;
+         // Every row reserves the widest reward list on the page, so the progress bars end on one line.
+         for (int i = 0; i < shown; i++) most = Math.max(most, Math.min(5, rewardSlots(quests.get(first + i)).size()));
+         for (int i = 0; i < shown; i++) drawCelestialRow(g, quests.get(first + i), board.row(i), board.claim(i), tone, most, mx, my);
+      }
+
+      String note = !stateReceived ? "Loading quest progress from the server..." : state.editorMessage.isBlank() ? "Complete a quest, then claim its reward." : com.cobbleserverutils.client.ScheduleSkin.display(state.editorMessage);
+      g.drawString(font, font.plainSubstrByWidth(note, board.inner()), board.left(), board.y() + 412, CelestialKit.MUTED, false);
+      kitButton(g, board.previous(), "< Previous", CelestialKit.Tone.ICE, playerPage > 0, mx, my);
+      kitButton(g, board.next(), "Next >", CelestialKit.Tone.ICE, playerPage + 1 < pages, mx, my);
+      g.drawCenteredString(font, "Page " + (playerPage + 1) + " / " + pages, width / 2, board.y() + board.h() - 33, CelestialKit.MUTED);
+      drawRewardTooltip(g, rewardHover, mx, my, width, height);
+   }
+
+   private static void kitButton(GuiGraphics g, int[] box, String label, CelestialKit.Tone tone, boolean enabled, int mx, int my) {
+      CelestialKit.button(g, box[0], box[1], box[2], box[3], label, tone, enabled, hit(mx, my, box));
+   }
+
+   private static void drawCelestialRow(GuiGraphics g, QuestView67.Quest quest, int[] row, int[] claim, CelestialKit.Tone tone, int slots, int mx, int my) {
+      var font = Minecraft.getInstance().font;
+      int x = row[0], y = row[1], size = 40, gap = 4;
+      boolean ready = quest.complete && !quest.claimed;
+      CelestialKit.quest(g, x, y, row[2], row[3], tone, ready);
+      int slotsLeft = claim[0] - 12 - slots * size - (slots - 1) * gap;
+      List<QuestClient67.RewardSlot> rewards = rewardSlots(quest);
+      int right = slotsLeft - 14, left = x + 16;
+      QuestIcons12.draw(g, QuestCatalog12.icon(quest.type), left, y + 10, 1);
+      String progress = quest.progress + " / " + quest.target;
+      int room = right - left - 24 - CelestialKit.width(progress) - 10;
+      g.drawString(font, font.plainSubstrByWidth(quest.title, room), left + 24, y + 10, CelestialKit.BODY, true);
+      CelestialKit.label(g, progress, right - CelestialKit.width(progress), y + 10, 1, tone.color);
+      g.drawString(font, font.plainSubstrByWidth(quest.description, right - left - 24), left + 24, y + 23, CelestialKit.MUTED, false);
+      CelestialKit.progress(g, left, y + 39, right - left, 9, quest.progress / (double)Math.max(1, quest.target), tone);
+
+      int drawn = Math.min(slots, rewards.size());
+      for (int i = 0; i < drawn; i++) {
+         int slotX = claim[0] - 12 - (drawn - i) * size - (drawn - 1 - i) * gap, slotY = y + 9;
+         // With more than five rewards the last slot counts the rest.
+         if (i == 4 && rewards.size() > 5) {
+            CelestialKit.slot(g, slotX, slotY, size, size, CelestialKit.Tone.ICE);
+            CelestialKit.labelCentred(g, "+" + (rewards.size() - 4), slotX + size / 2f, slotY + 16, 1, CelestialKit.BODY);
+            continue;
+         }
+         QuestRows44.celestialSlot(g, rewards.get(i), slotX, slotY, size);
+         if (inside(mx, my, slotX, slotY, size, size)) rewardHover = new QuestClient67.RewardHover(rewards.get(i));
+      }
+      if (drawn == 0) g.drawString(font, "No reward", slotsLeft, y + 25, CelestialKit.OFF, false);
+      kitButton(g, claim, quest.claimed ? "Claimed" : quest.complete ? "Claim" : resetText(quest.resetsAtEpochMs).toLowerCase(Locale.ROOT),
+         quest.complete ? CelestialKit.Tone.GOLD : tone, ready, mx, my);
+   }
+
+   private static boolean clickCelestialBoard(Board board, double x, double y) {
+      for (int i = 0; i < 4; i++) {
+         if (hit(x, y, board.tab(i))) {
+            playerTab = QuestThemes14.KINDS.get(i);
+            playerPage = 0;
+            return true;
+         }
+      }
+      List<QuestView67.Quest> quests = playerQuests();
+      int count = quests == null ? 0 : quests.size();
+      if (hit(x, y, board.close())) {
+         closeModal();
+      } else if (hit(x, y, board.previous())) {
+         playerPage = Math.max(0, playerPage - 1);
+      } else if (hit(x, y, board.next())) {
+         playerPage = Math.min(Math.max(0, (count - 1) / Board.ROWS), playerPage + 1);
+      } else {
+         for (int i = 0; i < Board.ROWS && playerPage * Board.ROWS + i < count; i++) {
+            QuestView67.Quest quest = quests.get(playerPage * Board.ROWS + i);
+            if (quest.complete && !quest.claimed && hit(x, y, board.claim(i))) {
+               ClientPlayNetworking.send(new QuestRequest67("CLAIM:" + quest.cycle + ":" + quest.id));
+               return true;
+            }
+         }
+      }
+      return true;
    }
 
    private static List<QuestView67.Quest> playerQuests() {
@@ -831,16 +969,8 @@ public final class QuestClient67 implements ClientModInitializer {
       );
       panel(var0, var5.x, var5.y, var5.w, var5.h, "QUEST WORKSHOP");
       String var6 = editorTab.equals("GLOBAL") ? "MONTHLY" : (selectedDef() == null ? "DAILY" : selectedDef().cycle);
-      QuestThemes14.banner(var0, var6, var5.x + 3, var5.y + 3, var5.w - 6, 38);
-      pixelCenter(
-         var0,
-         editorTab.equals("GLOBAL") ? "GLOBAL SCHEDULE / ALL QUESTS" : "QUEST WORKSHOP / " + var6,
-         var5.x + var5.w / 2,
-         var5.y + 15,
-         QuestThemes14.accent(var6)
-      );
-      int var7 = (int)((System.nanoTime() - openedAt) / 1.0E9 * 0.16 % 1.0 * (var5.w - 8));
-      var0.fill(var5.x + 4, var5.y + 42, var5.x + 4 + var7, var5.y + 44, QuestThemes14.accent(var6));
+      NeonSkin.title(var0, editorTab.equals("GLOBAL") ? "Quest workshop / Schedule" : "Quest workshop / " + com.cobbleserverutils.client.ScheduleSkin.display(var6), var5.x + 22, var5.y + 16, 1.5f);
+      NeonSkin.rule(var0, var5.x + 16, var5.y + 43, var5.w - 32);
       pixelLeft(
          var0,
          editorTab.equals("GLOBAL") ? "SHARED RESET TIMES AND EVENT DATES / ALL QUESTS" : QuestThemes14.subtitle(var6) + " / CREATE. REWARD. SCHEDULE.",
@@ -895,7 +1025,7 @@ public final class QuestClient67 implements ClientModInitializer {
             pixelLeft(var0, "UTC DATES: YYYY-MM-DDTHH:MM", var8, var9 + 410, -5784879);
             pixelLeft(var0, "New start = fresh progress. Extend the end to keep progress.", var8, var9 + 440, -8151625);
          } else if (editorTab.equals("SCHEDULE") && var10 != null) {
-            QuestThemes14.banner(var0, var10.cycle, var8, var9 + 58, var5.detailW - 28, 54);
+            NeonSkin.card(var0, var8, var9 + 58, var5.detailW - 28, 54, QuestThemes14.neon(var10.cycle));
             pixelLeft(var0, truncate(var10.title, 62), var8 + 12, var9 + 76, -1182465);
             pixelLeft(var0, "SETTINGS FOR THIS QUEST ONLY", var8, var9 + 134, QuestThemes14.accent(var10.cycle));
             pixelLeft(var0, "Uses the shared reset times or event dates in Global Schedule.", var8, var9 + 204, -5784879);
@@ -985,7 +1115,7 @@ public final class QuestClient67 implements ClientModInitializer {
 
          if (var14.id().startsWith("PICK:")) {
             QuestCatalog12.Template var21 = QuestCatalog12.TEMPLATES.get(Integer.parseInt(var14.id().substring(5)));
-            drawControl(var0, var14, "", false);
+            NeonSkin.card(var0, var14.x(), var14.y(), var14.w(), var14.h(), var14.contains(var3, var4) ? NeonSkin.Tone.MINT : NeonSkin.Tone.ICE);
             QuestIcons12.draw(
                var0,
                var21.type().equals("HATCH")
@@ -1002,14 +1132,10 @@ public final class QuestClient67 implements ClientModInitializer {
             QuestIcons12.draw(var0, var14.id().substring(4), var14.x() + 8, var14.y() + 7, 1);
          } else if (var14.id().startsWith("ROW:")) {
             QuestDefinition67 var20 = editorDraft.quests.get(Integer.parseInt(var14.id().substring(4)));
-            drawControl(var0, var14, "", !editField.isEmpty() || saving);
-            QuestThemes14.banner(var0, var20.cycle, var14.x() + 2, var14.y() + 2, var14.w() - 4, var14.h() - 4);
-            if (Integer.parseInt(var14.id().substring(4)) == selectedQuest) {
-               var0.fill(var14.x(), var14.y(), var14.x() + 3, var14.y() + var14.h(), QuestThemes14.accent(var20.cycle));
-            }
-
+            NeonSkin.row(var0, var14.x(), var14.y(), var14.w(), var14.h(), QuestThemes14.neon(var20.cycle),
+               Integer.parseInt(var14.id().substring(4)) == selectedQuest || editField.isEmpty() && !saving && var14.contains(var3, var4));
             QuestIcons12.draw(var0, QuestCatalog12.icon(var20.type), var14.x() + 8, var14.y() + 12, 1);
-            pixelLeft(var0, truncate(var20.title, 45), var14.x() + 32, var14.y() + 14, -1182465);
+            pixelLeft(var0, truncate(var20.title, 45), var14.x() + 32, var14.y() + 14, -1);
             pixelLeft(var0, var20.cycle + " / " + QuestCatalog12.category(var20.type), var14.x() + 32, var14.y() + 32, -5784879);
          } else {
             drawControl(var0, var14, truncate(var16, Math.max(4, (var14.w() - 16) / 4)), !editField.isEmpty() || saving);
@@ -1036,7 +1162,6 @@ public final class QuestClient67 implements ClientModInitializer {
          drawRewardTooltip(var0, rewardHover, var3, var4, var1, var2);
       }
 
-      QuestHeader43.finish(var0, var1, var2);
    }
 
    private static void studioPanel(GuiGraphics var0, int var1, int var2, int var3, int var4, int var5) {
@@ -1054,18 +1179,22 @@ public final class QuestClient67 implements ClientModInitializer {
       var5.translate(0.0, 0.0, 500.0);
 
       try {
-         var0.fill(0, 0, var1, var2, -1073214186);
+         var0.fill(0, 0, var1, var2, 0xb8030817);
          int var6 = (var1 - 560) / 2;
          int var7 = (var2 - 156) / 2;
-         studioPanel(var0, var6, var7, 560, 156, -10168666);
+         NeonSkin.popup(var0, var6, var7, 560, 156, NeonSkin.Tone.ICE);
          pixelLeft(var0, "EDIT " + editFieldLabel(), var6 + 22, var7 + 20, -1452376);
-         var0.fill(var6 + 20, var7 + 42, var6 + 540, var7 + 74, selectAll ? -13214344 : -16248545);
-         int var8 = Math.max(0, cursor - 112);
-         int var9 = Math.min(editBuffer.length(), var8 + 122);
-         String var10 = editBuffer.substring(var8, var9);
-         pixelLeft(var0, var10, var6 + 28, var7 + 55, -1641990);
+         NeonSkin.well(var0, var6 + 20, var7 + 42, 520, 32, "focus");
+         var font = Minecraft.getInstance().font;
+         // Scroll so the cursor always stays inside the box.
+         int var8 = 0;
+         while (var8 < cursor && font.width(editBuffer.substring(var8, cursor)) > 490) var8++;
+         String var10 = font.plainSubstrByWidth(editBuffer.substring(var8), 502);
+         if (selectAll) var0.fill(var6 + 27, var7 + 51, var6 + 29 + font.width(var10), var7 + 65, 0xff245a86);
+         var0.drawString(font, var10, var6 + 28, var7 + 54, NeonSkin.BODY, false);
          if (System.currentTimeMillis() / 500L % 2L == 0L) {
-            var0.fill(var6 + 28 + (cursor - var8) * 4, var7 + 50, var6 + 29 + (cursor - var8) * 4, var7 + 64, -8657731);
+            int caret = var6 + 28 + font.width(editBuffer.substring(var8, Math.max(var8, cursor)));
+            var0.fill(caret, var7 + 51, caret + 1, var7 + 65, NeonSkin.Tone.ICE.color);
          }
 
          pixelLeft(var0, "CTRL+A SELECT ALL / ARROWS MOVE / ENTER APPLY / ESC CANCEL", var6 + 22, var7 + 88, -7231297);
@@ -1081,6 +1210,7 @@ public final class QuestClient67 implements ClientModInitializer {
    }
 
    private static boolean handlePlayerModalClick(double var0, double var2, int var4, int var5) {
+      if (com.cobbleserverutils.client.UiStyle36.modern()) return clickCelestialBoard(Board.of(var4, var5), var0, var2);
       int var6 = QuestLayout37.panelWidth(720, var4 - 36);
       int var7 = QuestLayout37.panelHeight(430, var5 - 28);
       int var8 = (var4 - var6) / 2;
@@ -1360,16 +1490,16 @@ public final class QuestClient67 implements ClientModInitializer {
       int var6 = filterY;
       short var7 = 364;
       List var8 = QuestFilterOptions13.search(filterOptions, filterQuery);
-      studioPanel(var0, var5, var6, var7, 310, -9250372);
+      NeonSkin.popup(var0, var5, var6, var7, 310, NeonSkin.Tone.ICE);
       pixelLeft(var0, "SELECT " + filterMenu + " / ESC CLOSE", var5 + 12, var6 + 12, -1058132);
-      var0.fill(var5 + 10, var6 + 28, var5 + var7 - 10, var6 + 51, -16248545);
+      NeonSkin.well(var0, var5 + 10, var6 + 28, var7 - 20, 23, "focus");
       pixelLeft(var0, filterQuery.isEmpty() ? "TYPE TO SEARCH..." : filterQuery, var5 + 18, var6 + 37, -4007441);
 
       for (int var9 = 0; var9 < 8 && filterPage * 8 + var9 < var8.size(); var9++) {
          String var10 = (String)var8.get(filterPage * 8 + var9);
          int var11 = var6 + 60 + var9 * 25;
          boolean var12 = inside(var3, var4, var5 + 10, var11, var7 - 20, 23);
-         var0.fill(var5 + 10, var11, var5 + var7 - 10, var11 + 23, var12 ? -13216139 : -14929849);
+         NeonSkin.row(var0, var5 + 10, var11, var7 - 20, 23, NeonSkin.Tone.ICE, var12);
          pixelLeft(var0, truncate(var10, 82), var5 + 18, var11 + 8, var10.equals("CUSTOM VALUE...") ? -1783936 : -2364417);
       }
 
@@ -1441,7 +1571,7 @@ public final class QuestClient67 implements ClientModInitializer {
       int var8 = 22 + var6.length * 14;
       int var9 = Math.max(8, Math.min(var2 + 12, var4 - var7 - 8));
       int var10 = Math.max(8, Math.min(var3 + 18, var5 - var8 - 8));
-      studioPanel(var0, var9, var10, var7, var8, -2703485);
+      NeonSkin.popup(var0, var9, var10, var7, var8, NeonSkin.Tone.GOLD);
 
       for (int var11 = 0; var11 < var6.length; var11++) {
          pixelLeft(var0, var6[var11], var9 + 10, var10 + 12 + var11 * 14, -2299404);

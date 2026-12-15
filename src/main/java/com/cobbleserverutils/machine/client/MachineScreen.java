@@ -1,5 +1,6 @@
 package com.cobbleserverutils.machine.client;
 
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.machine.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,7 +12,7 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /** Themed service, stock and public-odds panels; all changes are server requests. */
-public final class MachineScreen extends Screen {
+public final class MachineScreen extends Screen implements com.cobbleserverutils.client.NeonEditor {
     public static Consumer<MachineWire.Request> sender=r->{};
     private static final Set<String> DISMISSED=new LinkedHashSet<>();
     private boolean closed;
@@ -46,6 +47,11 @@ public final class MachineScreen extends Screen {
             else mc.setScreen(new GachaProfileScreen(mc.screen, view));
             return;
         }
+        if(view.section.equals("REWARD_STATS")){com.cobbleserverutils.client.RewardStatsPage.accept(view);return;}
+        if(view.section.equals("GOGGLES")){com.cobbleserverutils.client.GogglesHud.accept(view);return;}
+        if(view.section.equals("CONSTELLATIONS")){com.cobbleserverutils.client.ConstellationScreen.accept(view);return;}
+        if(view.section.equals("SERVER_SETTINGS")&&mc.screen instanceof ItemEditorScreen screen){screen.update(view);return;}
+        if(view.section.equals("SERVER_SETTINGS")||view.section.equals("ACTIVITY_LOG")){if(mc.screen instanceof ServerSettingsScreen screen)screen.update(view);return;}
         if(view.section.equals("SCHEDULE_BOARD")){if(mc.screen instanceof ScheduleScreen screen)screen.update(view);else{var screen=new ScheduleScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
         if(view.section.equals("EVENT_MANAGER")){if(mc.screen instanceof EventScreen screen)screen.update(view);else{var screen=new EventScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
         if(view.section.equals("BANNER_SIMULATION")){if(mc.screen instanceof SimulationScreen screen)screen.update(view);else{var screen=new SimulationScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
@@ -284,72 +290,72 @@ public final class MachineScreen extends Screen {
     private void renderCustom(GuiGraphics g,int mx,int my){
         if(customStats){
             int col=(w-50)/2;
-            for(int i=0;i<6;i++){int bx=x+20+(i%2)*(col+10),by=y+99+(i/2)*52;g.drawString(font,STATS[i]+" IV",bx,by-13,0xffdbc9f0,false);g.drawString(font,"EV",bx+75,by-13,0xffb4d6dd,false);}
-            g.drawString(font,"IV: -1=random, 0-31=fixed. EV: 0-252 each, 510 total.",x+20,y+235,0xffb4d6dd,false);return;
+            for(int i=0;i<6;i++){int bx=x+20+(i%2)*(col+10),by=y+99+(i/2)*52;g.drawString(font,STATS[i]+" IV",bx,by-13,NeonSkin.BODY,false);g.drawString(font,"EV",bx+75,by-13,NeonSkin.BODY,false);}
+            g.drawString(font,"IV: -1=random, 0-31=fixed. EV: 0-252 each, 510 total.",x+20,y+235,NeonSkin.BODY,false);return;
         }
-        g.drawString(font,"Species",x+220,y+77,0xffb4d6dd,false);g.drawString(font,"Level (1-100)",x+220,y+115,0xffb4d6dd,false);g.drawString(font,"Held item ID (optional)",x+220,y+217,0xffb4d6dd,false);g.drawString(font,"Loot weight",x+220,y+255,0xffb4d6dd,false);
-        g.fill(x+20,y+78,x+200,y+275,0xff152c3b);
-        if(view.customPreview!=null){var preview=view.customPreview;g.drawString(font,font.plainSubstrByWidth(preview.label,164),x+28,y+87,0xffe8d79b,false);
+        g.drawString(font,"Species",x+220,y+77,NeonSkin.BODY,false);g.drawString(font,"Level (1-100)",x+220,y+115,NeonSkin.BODY,false);g.drawString(font,"Held item ID (optional)",x+220,y+217,NeonSkin.BODY,false);g.drawString(font,"Loot weight",x+220,y+255,NeonSkin.BODY,false);
+        NeonSkin.card(g,x+20,y+78,180,197,NeonSkin.Tone.VIOLET);
+        if(view.customPreview!=null){var preview=view.customPreview;g.drawString(font,font.plainSubstrByWidth(preview.label,164),x+28,y+87,NeonSkin.Tone.GOLD.color,false);
             try {var icon=icons.computeIfAbsent(preview.icon,data->MachineService.stack(data,minecraft.level.registryAccess()));g.pose().pushPose();g.pose().translate(x+65,y+112,0);g.pose().scale(5,5,1);try{g.renderItem(icon,0,0);}finally{g.pose().popPose();}}catch(Exception ignored){}
-            int line=y+204;for(String detail:preview.detail.split(" / ")){if(line>y+260)break;g.drawString(font,font.plainSubstrByWidth(detail,164),x+28,line,0xffb4d6dd,false);line+=12;}
+            int line=y+204;for(String detail:preview.detail.split(" / ")){if(line>y+260)break;g.drawString(font,font.plainSubstrByWidth(detail,164),x+28,line,NeonSkin.BODY,false);line+=12;}
 
-        }else{g.drawString(font,"Pokemon preview",x+28,y+90,0xffe8d79b,false);g.drawString(font,"Choose species, then",x+28,y+130,0xffb4d6dd,false);g.drawString(font,"Preview Pokemon.",x+28,y+143,0xffb4d6dd,false);}
-        g.drawString(font,"Random values roll when saved.",x+20,y+285,0xffa1b7c9,false);
+        }else{g.drawString(font,"Pokemon preview",x+28,y+90,NeonSkin.Tone.GOLD.color,false);g.drawString(font,"Choose species, then",x+28,y+130,NeonSkin.BODY,false);g.drawString(font,"Preview Pokemon.",x+28,y+143,NeonSkin.BODY,false);}
+        g.drawString(font,"Random values roll when saved.",x+20,y+285,NeonSkin.LABEL,false);
     }
     private void page(int page){if(waiting || page<0 || page>=view.pages)return;var r=new MachineWire.Request();r.session=view.session;r.action="PAGE";r.page=page;waiting=true;sentAt=System.currentTimeMillis();sender.accept(r);}
     @Override public void tick(){if(waiting && System.currentTimeMillis()-sentAt>8000){waiting=false;view.message="No response. Refresh or reopen the panel.";}}
     @Override public void render(GuiGraphics g,int mx,int my,float dt) {
-        g.fill(0,0,width,height,0xb0101422);g.pose().pushPose();g.pose().scale((float)uiScale,(float)uiScale,1);mx=(int)(mx/uiScale);my=(int)(my/uiScale);MachineTheme.panel(g,x,y,w,h);g.fill(x+1,y+34,x+w-1,y+35,0xff527d8a);
-        g.drawString(font,font.plainSubstrByWidth("COBBLEGACHA / "+(view.editor?"SERVICE ":"PRIZES ")+view.machine,view.op?w-220:w-105),x+16,y+13,0xffe2d39a,false);
-        if(view.mode.equals("UNCONFIGURED")){g.drawString(font,"First-time setup — choose how this machine operates.",x+20,y+58,0xffb8d3df,false);g.drawString(font,"User mode: set a 4–8 digit owner PIN",x+20,y+79,0xffe4d7c5,false);}
-        else if(view.editor&&!view.unlocked&&!view.mode.equals("GACHA_UI")){g.drawString(font,"Owner PIN required. Operators may access the service panel.",x+20,y+68,0xffb8d3df,false);}
+        NeonSkin.backdrop(g,width,height);g.pose().pushPose();g.pose().scale((float)uiScale,(float)uiScale,1);mx=(int)(mx/uiScale);my=(int)(my/uiScale);MachineTheme.panel(g,x,y,w,h);NeonSkin.rule(g,x+14,y+35,w-28);
+        NeonSkin.title(g,font.plainSubstrByWidth((view.editor?"Machine service ":"Machine prizes ")+view.machine,(int)((view.op?w-250:w-135)/1.3f)),x+16,y+11,1.3f);
+        if(view.mode.equals("UNCONFIGURED")){g.drawString(font,"First-time setup — choose how this machine operates.",x+20,y+58,NeonSkin.BODY,false);g.drawString(font,"User mode: set a 4–8 digit owner PIN",x+20,y+79,NeonSkin.BODY,false);}
+        else if(view.editor&&!view.unlocked&&!view.mode.equals("GACHA_UI")){g.drawString(font,"Owner PIN required. Operators may access the service panel.",x+20,y+68,NeonSkin.BODY,false);}
         else if(view.editor && view.mode.equals("GACHA_UI")) {
-            g.drawString(font,"Currently in Gacha UI Access mode.",x+20,y+67,0xffb8d3df,false);
-            g.drawString(font,"Using the front opens the Wish Collection menu.",x+20,y+84,0xffb8d3df,false);
-            if(view.op)g.drawString(font,"User mode: choose a new 4-8 digit service PIN",x+20,y+192,0xffe4d7c5,false);
+            g.drawString(font,"Currently in Gacha UI Access mode.",x+20,y+67,NeonSkin.BODY,false);
+            g.drawString(font,"Using the front opens the Wish Collection menu.",x+20,y+84,NeonSkin.BODY,false);
+            if(view.op)g.drawString(font,"User mode: choose a new 4-8 digit service PIN",x+20,y+192,NeonSkin.BODY,false);
         }
-        else if(local.equals("IMPORT_POKEMON")){g.drawString(font,"Choose how this Pokemon appears in the public reward list.",x+20,y+84,0xffb8d3df,false);g.drawString(font,"Grouped entries show stat ranges. The exact Pokemon is preserved.",x+20,y+99,0xffb8d3df,false);}
-        else if(local.equals("PIN")){g.drawString(font,"Current PIN",x+20,y+87,0xffb8d3df,false);g.drawString(font,"New PIN (4–8 digits)",x+190,y+87,0xffb8d3df,false);}
+        else if(local.equals("IMPORT_POKEMON")){g.drawString(font,"Choose how this Pokemon appears in the public reward list.",x+20,y+84,NeonSkin.BODY,false);g.drawString(font,"Grouped entries show stat ranges. The exact Pokemon is preserved.",x+20,y+99,NeonSkin.BODY,false);}
+        else if(local.equals("PIN")){g.drawString(font,"Current PIN",x+20,y+87,NeonSkin.BODY,false);g.drawString(font,"New PIN (4–8 digits)",x+190,y+87,NeonSkin.BODY,false);}
         else if(!local.equals("CUSTOM") && view.section.equals("PAYMENT")) {
-            g.drawString(font,"Choose the currency item by ID or copy it from your hand.",x+20,y+78,0xffb8d3df,false);
-            g.drawString(font,"Quantity per play",x+20,y+96,0xffb8d3df,false);
-            g.drawString(font,"Item ID / optional [components]",x+20,y+136,0xffb8d3df,false);
-            if(!view.payment.isEmpty())try{var token=icons.computeIfAbsent(view.payment,data->MachineService.stack(data,minecraft.level.registryAccess()));g.renderItem(token,x+20,y+248);g.drawString(font,"Current token: "+token.getHoverName().getString()+" x"+view.paymentCount,x+44,y+252,0xffe2d39a,false);}catch(Exception ignored){}
+            g.drawString(font,"Choose the currency item by ID or copy it from your hand.",x+20,y+78,NeonSkin.BODY,false);
+            g.drawString(font,"Quantity per play",x+20,y+96,NeonSkin.BODY,false);
+            g.drawString(font,"Item ID / optional [components]",x+20,y+136,NeonSkin.BODY,false);
+            if(!view.payment.isEmpty())try{var token=icons.computeIfAbsent(view.payment,data->MachineService.stack(data,minecraft.level.registryAccess()));g.renderItem(token,x+20,y+248);g.drawString(font,"Current token: "+token.getHoverName().getString()+" x"+view.paymentCount,x+44,y+252,NeonSkin.Tone.GOLD.color,false);}catch(Exception ignored){}
         }else if(local.equals("CUSTOM")){renderCustom(g,mx,my);}
         else if(local.equals("SUPPLY")){
-            g.drawString(font,"REWARD SUPPLY / "+font.plainSubstrByWidth(selected.label,w-160),x+20,y+48,0xffe8d79b,false);
-            g.drawString(font,"Stock is counted in prize bundles, not individual items.",x+20,y+78,0xffb4d6dd,false);
-            g.drawString(font,"Bundles available per restock",x+20,y+144,0xffb4d6dd,false);
-            g.drawString(font,"Daily: midnight UTC / Weekly: Monday / Monthly: first day",x+20,y+236,0xffb4d6dd,false);
-            g.drawString(font,"Current stock: "+(selected.count<0?"Unlimited":""+selected.count),x+20,y+260,0xffe8d79b,false);
-            if(selected.nextRestock>0)g.drawString(font,"Next reset: "+java.time.Instant.ofEpochMilli(selected.nextRestock),x+20,y+275,0xffb4d6dd,false);
+            g.drawString(font,"Reward supply / "+font.plainSubstrByWidth(selected.label,w-160),x+20,y+48,NeonSkin.Tone.GOLD.color,false);
+            g.drawString(font,"Stock is counted in prize bundles, not individual items.",x+20,y+78,NeonSkin.BODY,false);
+            g.drawString(font,"Bundles available per restock",x+20,y+144,NeonSkin.BODY,false);
+            g.drawString(font,"Daily: midnight UTC / Weekly: Monday / Monthly: first day",x+20,y+236,NeonSkin.BODY,false);
+            g.drawString(font,"Current stock: "+(selected.count<0?"Unlimited":""+selected.count),x+20,y+260,NeonSkin.Tone.GOLD.color,false);
+            if(selected.nextRestock>0)g.drawString(font,"Next reset: "+java.time.Instant.ofEpochMilli(selected.nextRestock),x+20,y+275,NeonSkin.BODY,false);
         }
         else if(local.equals("SAVE_TEMPLATE")){
-            g.drawString(font,"SAVE THIS MACHINE AS A TEMPLATE",x+20,y+48,0xffe8d79b,false);
-            g.drawString(font,"Template name",x+20,y+88,0xffb4d6dd,false);
-            g.drawString(font,"Settings only. No stocked items, Pokemon, payments or PIN are copied.",x+20,y+207,0xffb4d6dd,false);
+            g.drawString(font,"Save this machine as a template",x+20,y+48,NeonSkin.Tone.GOLD.color,false);
+            g.drawString(font,"Template name",x+20,y+88,NeonSkin.BODY,false);
+            g.drawString(font,"Settings only. No stocked items, Pokemon, payments or PIN are copied.",x+20,y+207,NeonSkin.BODY,false);
         }
-        else if(local.equals("CUSTOM_OPTIONS")){g.drawString(font,"Choose "+optionKind.toLowerCase(Locale.ROOT),x+20,y+48,0xffd8cfb3,false);}
+        else if(local.equals("CUSTOM_OPTIONS")){g.drawString(font,"Choose "+optionKind.toLowerCase(Locale.ROOT),x+20,y+48,NeonSkin.BODY,false);}
         else if(!view.section.equals("TEMPLATES")) {
             hits.clear();int cols=w<530?2:3;int cellw=(w-40)/cols;int rows=(view.rows.size()+cols-1)/cols;int rowh=Math.min(31,Math.max(19,(h-(Set.of("MAIN","LOOT").contains(view.section)?237:211))/Math.max(1,rows)));
             for(int i=0;i<view.rows.size();i++){
                 var row=view.rows.get(i);int bx=x+20+(i%cols)*cellw,by=y+(Set.of("MAIN","LOOT").contains(view.section)?137:111)+(i/cols)*rowh;
                 boolean hover=mx>=bx&&mx<bx+cellw-4&&my>=by&&my<by+rowh-2;
-                g.fill(bx,by,bx+cellw-4,by+rowh-2,selected!=null&&selected.id.equals(row.id)?0xff385366:hover?0xff273e50:0xff142c3b);
+                NeonSkin.row(g,bx,by,cellw-4,rowh-1,selected!=null&&selected.id.equals(row.id)?NeonSkin.Tone.MINT:NeonSkin.Tone.ICE,hover||selected!=null&&selected.id.equals(row.id));
                 try{if(!row.icon.isEmpty())g.renderItem(icons.computeIfAbsent(row.icon,data->MachineService.stack(data,minecraft.level.registryAccess())),bx+3,by+2);}catch(Exception ignored){}
-                g.drawString(font,font.plainSubstrByWidth(row.label,cellw-31),bx+25,by+2,0xffe6dfcb,false);
+                g.drawString(font,font.plainSubstrByWidth(row.label,cellw-31),bx+25,by+2,NeonSkin.BODY,false);
                 String meta=view.section.equals("PROCEEDS")?"Stored payments: "+view.proceeds:view.section.equals("ITEMS")||view.section.equals("POKEMON")||view.section.equals("POKEMON_MEMBERS")||view.section.equals("SPECIES")||view.section.equals("REGISTRY")||view.section.equals("TOKENS")?row.detail.isEmpty()?"Available: "+row.count:row.detail:String.format(Locale.ROOT,"%.2f%% / %s",row.chance*100,row.count<0?"Unlimited":row.count+" left");
-                if(rowh>22)g.drawString(font,font.plainSubstrByWidth(meta,cellw-30),bx+25,by+13,0xff92bdca,false);
+                if(rowh>22)g.drawString(font,font.plainSubstrByWidth(meta,cellw-30),bx+25,by+13,NeonSkin.LABEL,false);
                 hits.add(new Hit(bx,by,cellw-4,rowh-2,row));
             }
-            if(view.unlocked && !Set.of("STOCK","PROCEEDS","SPECIES").contains(view.section)){g.drawString(font,"Qty",x+20,y+h-101,0xffa1bfcb,false);if(!view.section.equals("TOKENS"))g.drawString(font,"Weight",x+97,y+h-101,0xffa1bfcb,false);}
-            g.drawString(font,(view.page+1)+" / "+view.pages,x+w-225,y+h-24,0xffa1bfcb,false);
+            if(view.unlocked && !Set.of("STOCK","PROCEEDS","SPECIES").contains(view.section)){g.drawString(font,"Qty",x+20,y+h-101,NeonSkin.LABEL,false);if(!view.section.equals("TOKENS"))g.drawString(font,"Weight",x+97,y+h-101,NeonSkin.LABEL,false);}
+            g.drawString(font,(view.page+1)+" / "+view.pages,x+w-225,y+h-24,NeonSkin.LABEL,false);
         }
         super.render(g,mx,my,dt);
         if(local.equals("CUSTOM") && !customStats && view.customPreview!=null && mx>=x+20&&mx<x+200&&my>=y+78&&my<y+275){var lines=new ArrayList<Component>();view.customPreview.stats.forEach((key,value)->lines.add(Component.literal(key+": "+value)));g.renderComponentTooltip(font,lines,mx,my);}
         for(var hit:hits)if(mx>=hit.x&&mx<hit.x+hit.w&&my>=hit.y&&my<hit.y+hit.h){var lines=new ArrayList<Component>();lines.add(Component.literal(hit.row.label));lines.add(Component.literal(String.format(Locale.ROOT,"Chance: %.3f%% / %s",hit.row.chance*100,hit.row.count<0?"Unlimited":hit.row.count+" left")));if(!hit.row.detail.isBlank())for(String line:hit.row.detail.split(" / "))lines.add(Component.literal(line));if(hit.row.ranges.isEmpty())hit.row.stats.forEach((k,v)->lines.add(Component.literal(k+": "+v)));else hit.row.ranges.forEach((k,v)->lines.add(Component.literal(k+": "+v)));g.renderComponentTooltip(font,lines,mx,my);break;}
-        g.drawString(font,font.plainSubstrByWidth(view.message.isEmpty()?"Hover over controls for help. Select a reward before changing it.":view.message,w-240),x+18,y+h-10,view.message.isEmpty()?0xff8faebd:0xffffc6a1,false);
-        if(waiting)g.drawString(font,"Saving…",x+w-155,y+15,0xff9fe1d8,false);
+        g.drawString(font,font.plainSubstrByWidth(view.message.isEmpty()?"Hover over controls for help. Select a reward before changing it.":view.message,w-240),x+18,y+h-10,view.message.isEmpty()?NeonSkin.LABEL:NeonSkin.Tone.GOLD.color,false);
+        if(waiting)g.drawString(font,"Saving…",x+w-155,y+15,NeonSkin.Tone.MINT.color,false);
         if(search!=null)help.add(search,view.section.equals("PAYMENT")?"Currency item ID":"Search",view.section.equals("PAYMENT")?"Enter the currency's namespace:item_id, optionally followed by data components. Browse items to search the registry, or copy a complete item from your hand.":"Search by name or namespace:item_id. Only results in this section are shown.");
         if(count!=null)help.add(count,local.equals("PIN")?"New service PIN":view.section.equals("PAYMENT")||view.section.equals("TOKENS")?"Items charged per play":"Quantity",local.equals("PIN")?"Choose a new 4-8 digit PIN. Reopening the machine service panel requires this PIN.":view.section.equals("PAYMENT")||view.section.equals("TOKENS")?"Number of currency items a player pays for one play. Setting the token does not take items from your inventory.":Set.of("LOOT","MAIN").contains(view.section)?"Number of items in one winning prize bundle. Select a reward, enter the quantity, then use Set prize quantity. Stock limits count bundles separately.":"Number of items to transfer from your inventory to this machine.");
         if(odds!=null)help.add(odds,"Reward weight",MenuHelp.describe("Weight"));

@@ -19,6 +19,7 @@ public final class Pity28 {
   public Map<String,int[]> counters=new LinkedHashMap<>();
   public Map<String,List<GachaEntry>> history=new LinkedHashMap<>();
   public Map<String,Long> totals=new LinkedHashMap<>();
+  public Map<String,long[]> tally=new LinkedHashMap<>();
   public String message="";
  }
  private static Path path(){try{var f=BannerTestRuntime.class.getDeclaredField("CONFIG_FILE");f.setAccessible(true);return ((Path)f.get(null)).resolveSibling("wish-pity28.json");}catch(Exception e){throw new IllegalStateException(e);}}
@@ -54,14 +55,39 @@ public final class Pity28 {
  public static int[] rollBanner(int[] counters,int[] limits,double random,double[] rates){try{return (int[])Class.forName("com.cobbleserverutils.machine.BannerTierRules").getMethod("rollCurrent",int[].class,int[].class,double.class,double[].class).invoke(null,counters,limits,random,rates);}catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot resolve enabled banner tiers",e);}}
  public static GachaTier roll(PlayerData d){var c=ServerUtils.INSTANCE.getConfig();return GachaTier.Companion.byOrdinal(advance(d,settings(),WishTypes27.selected().name(),fallback(),java.util.concurrent.ThreadLocalRandom.current().nextDouble()*100,c.getChanceEpicPercent(),c.getChanceRarePercent()));}
  public static void record(PlayerData d,GachaEntry e,String wish,int cap){maps(d);e.wishType28=wish;var list=d.wishHistory28.computeIfAbsent(wish,k->new ArrayList<>());list.add(e);while(list.size()>Math.max(1,cap))list.remove(0);d.wishPulls28.merge(wish,1L,Long::sum);}
- public static void tag(GachaEntry e,net.minecraft.server.level.ServerPlayer p){LuckStats53.complete(p.getUUID());record(PlayerDataStore.INSTANCE.get(p),e,WishTypes27.selected().name(),ServerUtils.INSTANCE.getConfig().getGachaHistorySize());}
+ /** Pulls kept per player and wish. */
+ public static int kept(){return com.cobbleserverutils.machine.ServerSettings.get().historyEntries;}
+ public static boolean shiny(String desc){return desc!=null&&desc.contains(") SHINY");}
+ /** Starts the lifetime counts from what older versions saved. now is the pull being recorded, already in the totals. */
+ private static void tally(PlayerData d,UUID id,GachaEntry now){
+  if(d.wishTally28!=null)return;
+  maps(d);Map<String,long[]> out=new HashMap<>();boolean legend=now!=null&&now.getTier().equals("LENDARIO"),ultra=now!=null&&now.getTier().equals("ULTRA");
+  Map<String,LuckStats53.Stats> luck=LuckStats53.all.getOrDefault(id.toString(),Map.of());boolean shared=settings().mode.equals("GLOBAL");
+  List<String> keys=new ArrayList<>(List.of("GLOBAL"));for(var k:WishKind27.values())keys.add(k.name());
+  for(String key:keys){
+   boolean all=key.equals("GLOBAL");List<GachaEntry> list=all?d.getHistory():d.wishHistory28.getOrDefault(key,List.of());
+   long total=all?d.getTotalPulls()-(now==null?0:1):d.wishPulls28.getOrDefault(key,0L);long[] t=new long[4];
+   for(int i=0;i<list.size();i++){var e=list.get(i);if(e.getTier().equals("LENDARIO")){t[0]++;t[3]=total-(list.size()-1-i);}if(e.getTier().equals("ULTRA"))t[1]++;if(shiny(e.getDesc()))t[2]++;}
+   if(all){t[0]=Math.max(t[0],d.getTotalLegendary()-(legend?1:0));t[1]=Math.max(t[1],d.getTotalUltra()-(ultra?1:0));}
+   else if(luck.containsKey(key))t[0]=Math.max(t[0],luck.get(key).legends);
+   // Pity remembers the last legendary for longer than the old history did.
+   if(now==null&&t[3]==0&&t[0]>0&&all==shared)t[3]=Math.max(0,total-counters(d,key)[2]);
+   out.put(key,t);
+  }
+  d.wishTally28=out;
+ }
+ private static void count(PlayerData d,String key,GachaEntry e,long total){
+  long[] t=d.wishTally28.computeIfAbsent(key,k->new long[4]);
+  if(e.getTier().equals("LENDARIO")){t[0]++;t[3]=total;}if(e.getTier().equals("ULTRA"))t[1]++;if(shiny(e.getDesc()))t[2]++;
+ }
+ public static void tag(GachaEntry e,net.minecraft.server.level.ServerPlayer p){var d=PlayerDataStore.INSTANCE.get(p);String wish=WishTypes27.selected().name();tally(d,p.getUUID(),e);LuckStats53.complete(p.getUUID());record(d,e,wish,kept());count(d,"GLOBAL",e,d.getTotalPulls());count(d,wish,e,d.wishPulls28.get(wish));}
  public static List<GachaEntry> historyView(List<GachaEntry> source){
   // Bound network size independently of an administrator's on-disk retention setting.
   List<GachaEntry> out=new ArrayList<>();
-  for(int i=Math.max(0,source.size()-100);i<source.size();i++){var e=source.get(i);String desc=e.getDesc();var copy=new GachaEntry(e.getTime(),e.getTier(),desc.substring(0,Math.min(512,desc.length())));copy.wishType28=e.wishType28;out.add(copy);}return out;
+  for(int i=Math.max(0,source.size()-140);i<source.size();i++){var e=source.get(i);String desc=e.getDesc();var copy=new GachaEntry(e.getTime(),e.getTier(),desc.substring(0,Math.min(512,desc.length())));copy.wishType28=e.wishType28;out.add(copy);}return out;
  }
- public static View view(PlayerData d){
-  maps(d);View v=new View();v.settings=settings();v.settings.thresholds.putIfAbsent("GLOBAL",fallback());v.counters.put("GLOBAL",counters(d,"GLOBAL"));v.history.put("GLOBAL",historyView(d.getHistory()));v.totals.put("GLOBAL",d.getTotalPulls());
+ public static View view(PlayerData d,UUID id){
+  maps(d);tally(d,id,null);View v=new View();v.settings=settings();v.settings.thresholds.putIfAbsent("GLOBAL",fallback());v.counters.put("GLOBAL",counters(d,"GLOBAL"));v.history.put("GLOBAL",historyView(d.getHistory()));v.totals.put("GLOBAL",d.getTotalPulls());v.tally.putAll(d.wishTally28);
   for(var k:WishKind27.values()){v.counters.put(k.name(),counters(d,k.name()));v.history.put(k.name(),historyView(d.wishHistory28.getOrDefault(k.name(),List.of())));v.totals.put(k.name(),d.wishPulls28.getOrDefault(k.name(),0L));}return v;
  }
  public static void register(){

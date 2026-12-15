@@ -23,6 +23,7 @@ public final class MachineWire {
         public EventStore.Draft event;
         public SchedulePlan.Draft schedule;
         public int[] counters;
+        public ServerSettings.Data settings;
     }
     public static final class PokemonDraft {
         public String species="",form="",nature="",ability="",gender="",heldItem="";
@@ -41,6 +42,8 @@ public final class MachineWire {
         public Map<String,String> ranges=new LinkedHashMap<>();
         public Map<String,Integer> stats=new LinkedHashMap<>();
     }
+    /** A mod on the server whose rewards CobbleGacha can use. */
+    public static final class Mod {public String id="",name="";public boolean companion;}
     public static final class View {
         public String session="",mode="UNCONFIGURED",section="MAIN",message="",payment="",phase="IDLE",machine="";
         public boolean editor,op,unlocked,owner,pickerGrouped;
@@ -54,6 +57,13 @@ public final class MachineWire {
         public PullSimulation.Report simulation;
         public Row customPreview;
         public List<String> options=new ArrayList<>();
+        public List<Mod> mods=new ArrayList<>();
+        public ServerSettings.Data settings;
+        public Constellations.Page stars;
+        public Goggles.Stats goggles;
+        public List<String> backups=new ArrayList<>();
+        public List<ActivityLog.Entry> log=new ArrayList<>();
+        public int logTotal;
         public int page,pages=1,paymentCount=1;
         public long proceeds;
         public List<Row> rows=new ArrayList<>();

@@ -99,19 +99,32 @@ public final class ShopPreview69 {
       }
    }
 
+   /** The offer as an item stack, or null until it can be made. */
+   public Object stack(ShopModel67.Offer offer) {
+      ShopPreview69.Preview preview = this.preview(offer);
+      return preview == null ? null : preview.stack();
+   }
+
    public void draw(GuiGraphics var1, ShopModel67.Offer var2, int var3, int var4, int var5, int var6) {
+      draw(var1, var2, var3, var4, var5, var6, true);
+   }
+
+   /** Without the backdrop the reward stands on whatever the page drew behind it. */
+   public void draw(GuiGraphics var1, ShopModel67.Offer var2, int var3, int var4, int var5, int var6, boolean backdrop) {
       ShopPreview69.Preview var7 = this.preview(var2);
       if (var7 == null) {
-         var1.fillGradient(var3, var4, var3 + var5, var4 + var6, -15259587, -15853527);
+         if (backdrop) var1.fillGradient(var3, var4, var3 + var5, var4 + var6, -15259587, -15853527);
          var1.drawCenteredString(Minecraft.getInstance().font, "Preview unavailable", var3 + var5 / 2, var4 + var6 / 2, -5719086);
       } else {
          if (var7.pokemon()) {
-            FittedPokemonPreview.windowBackground(var1, var3, var4, var3 + var5, var4 + var6, -15721685, -16183525, var7);
+            FittedPokemonPreview.windowBackground(var1, var3, var4, var3 + var5, var4 + var6, backdrop ? -15721685 : 0, backdrop ? -16183525 : 0, var7);
             if (!FittedPokemonPreview.draw(var1, var7, var3 + var5 / 2, var4 + var6 / 2, Math.min(var5, var6), System.currentTimeMillis(), 0)) {
                var1.drawCenteredString(Minecraft.getInstance().font, "Preview unavailable", var3 + var5 / 2, var4 + var6 / 2, -5719086);
             }
          } else {
-            var1.fillGradient(var3, var4, var3 + var5, var4 + var6, -15259587, -15853527);
+            if (backdrop) var1.fillGradient(var3, var4, var3 + var5, var4 + var6, -15259587, -15853527);
+            // Companion tokens and spawn eggs show who they summon.
+            if (com.cobbleserverutils.client.RewardModelPreview.drawCompanion(var1, (ItemStack)var7.stack(), var3, var4, var5, var6, null, 0)) return;
             float var8 = Math.min(var5, var6) * 0.65F / 16.0F;
             PoseStack var9 = var1.pose();
             var9.pushPose();

@@ -24,10 +24,9 @@ final class MenuHelp {
             int x=Math.clamp(mx+12,10,Math.max(10,width-boxW-10)),y=my+16;
             if(y+boxH>height-10)y=Math.max(10,my-boxH-8);
             g.pose().pushPose();g.pose().translate(0,0,600);
-            g.fill(x+3,y+3,x+boxW+3,y+boxH+3,0x88000000);g.fill(x,y,x+boxW,y+boxH,0xff0b1827);
-            g.fill(x,y,x+boxW,y+1,0xff92c9d1);g.fill(x,y,x+1,y+boxH,0xff486b7e);g.fill(x+boxW-1,y,x+boxW,y+boxH,0xff486b7e);g.fill(x,y+boxH-1,x+boxW,y+boxH,0xff486b7e);
-            g.drawString(font,font.plainSubstrByWidth(t.title,wrap),x+10,y+8,0xffeddaa3,false);
-            int lineY=y+24;for(var line:lines){g.drawString(font,line,x+10,lineY,0xffc1d3df,false);lineY+=11;}
+            com.cobbleserverutils.client.NeonSkin.popup(g,x,y,boxW,boxH,com.cobbleserverutils.client.NeonSkin.Tone.ICE);
+            g.drawString(font,font.plainSubstrByWidth(t.title,wrap),x+10,y+8,com.cobbleserverutils.client.NeonSkin.HEADING,false);
+            int lineY=y+24;for(var line:lines){g.drawString(font,line,x+10,lineY,com.cobbleserverutils.client.NeonSkin.LABEL,false);lineY+=11;}
             g.flush();g.pose().popPose();return;
         }
     }

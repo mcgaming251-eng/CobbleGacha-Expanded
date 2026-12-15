@@ -1,4 +1,5 @@
 package com.cobbleserverutils.machine.client;
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.machine.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -45,7 +46,8 @@ public final class MachineBannerScreen extends AdminScreenBase {
         }
         button(26,498,180,"Reload saved settings","Discard local edits in both tabs and reload the server's saved values.",()->send(false));button(712,498,220,"Save changes",view.pokemonAvailable?"Apply rarity settings and featured Pokémon prices to this banner.":"Apply rarity settings to this banner.",()->send(true));
     }
-    private static final int[] COLORS={0xff9fb3bf,0xff5fd0e6,0xffc38bff,0xffeccb6a,0xffff8f7a};
+    private static final int[] COLORS={NeonSkin.Tone.MINT.color,NeonSkin.Tone.ICE.color,NeonSkin.Tone.VIOLET.color,NeonSkin.Tone.GOLD.color,NeonSkin.Tone.RED.color};
+    private static final NeonSkin.Tone[] TONES={NeonSkin.Tone.MINT,NeonSkin.Tone.ICE,NeonSkin.Tone.VIOLET,NeonSkin.Tone.GOLD,NeonSkin.Tone.RED};
     private static final String[] EMBLEMS={"common","rare","epic","ultra","legendary"};
     /** Weights with at most four decimals and no trailing zeros. */
     private static String number(double value){var text=new java.math.BigDecimal(value).setScale(4,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();return text.equals("-0")?"0":text;}
@@ -53,11 +55,10 @@ public final class MachineBannerScreen extends AdminScreenBase {
     /** A rarity card: GPT's frame in the rarity colour, its emblem and name. */
     private void tierCard(GuiGraphics g,int x,int y,int w,int h,int tier,boolean on){
         int c=COLORS[tier];
-        g.fill(x+2,y+2,x+w-2,y+h-2,on?0xf0142739:0xf00c1824);
-        com.cobbleserverutils.client.WishFrames.frame(g,com.cobbleserverutils.client.WishFrames.Family.COMPACT,x,y,w,h,on?c:0xff5c7080,on?.75f:.3f);
+        NeonSkin.card(g,x,y,w,h,on?TONES[tier]:NeonSkin.Tone.ICE);
         g.flush();com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobbleserverutils","textures/gui/celestial31/icon52_"+EMBLEMS[tier]+".png"),x+10,y+9,22,22,0f,0f,128,128,128,128);g.flush();
-        g.drawString(font,BannerTuning.TIERS[tier].toUpperCase(Locale.ROOT),x+38,y+16,on?c:0xff6f8a9a,true);
+        NeonSkin.heading(g,com.cobbleserverutils.client.ScheduleSkin.display(BannerTuning.TIERS[tier].toUpperCase(Locale.ROOT)),x+38,y+15,on?c:NeonSkin.OFF);
     }
     /** Available / Disabled row with GPT's Quick Switch; clicking anywhere on the row flips it. */
     private void toggle(int x,int y,int w,int tier,String hint,Runnable task){
@@ -65,9 +66,8 @@ public final class MachineBannerScreen extends AdminScreenBase {
         var row=addRenderableWidget(new net.minecraft.client.gui.components.Button(x,y,w,24,Component.literal(on?"Available":"Disabled"),b->{if(!waiting)task.run();},n->n.get()){
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float dt){
                 boolean hover=isHoveredOrFocused();
-                g.fill(getX(),getY(),getX()+getWidth(),getY()+getHeight(),hover?0xff1a3142:0xff0f2130);
-                g.fill(getX(),getY()+getHeight()-1,getX()+getWidth(),getY()+getHeight(),on?0xff3d6b74:0xff4a3a48);
-                g.drawString(font,on?"Available":"Disabled",getX()+8,getY()+8,on?0xffe4ebec:0xffb8a0a8,false);
+                NeonSkin.row(g,getX(),getY(),getWidth(),getHeight(),on?NeonSkin.Tone.MINT:NeonSkin.Tone.RED,hover);
+                g.drawString(font,on?"Available":"Disabled",getX()+8,getY()+8,on?NeonSkin.BODY:NeonSkin.OFF,false);
                 g.flush();com.mojang.blaze3d.systems.RenderSystem.enableBlend();
                 g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobbleserverutils",on?"textures/gui/switch/quick_switch_on.png":"textures/gui/switch/quick_switch_off.png"),getX()+getWidth()-36,getY()+3,30,18,1f,7f,30,18,32,32);g.flush();
             }});
@@ -82,13 +82,13 @@ public final class MachineBannerScreen extends AdminScreenBase {
                 text(g,"Relative weight",bx+12,209,0xff8faebd,148);
                 text(g,"Chance",bx+12,252,0xff8faebd,148);
                 String chance=on?percent(values[i]):"Disabled";
-                g.pose().pushPose();g.pose().translate(bx+12,264,0);g.pose().scale(1.5f,1.5f,1);g.drawString(font,chance,0,0,on?COLORS[i]:0xff6f8a9a,true);g.pose().popPose();
-                com.cobbleserverutils.client.LiquidBar.draw(g,bx+8,282,158,14,on?(float)Math.sqrt(Math.max(0,values[i])/100d):0f,com.cobbleserverutils.client.LiquidBar.of(COLORS[i]));}
+                g.pose().pushPose();g.pose().translate(bx+12,264,0);g.pose().scale(1.5f,1.5f,1);g.drawString(font,chance,0,0,on?COLORS[i]:NeonSkin.OFF,true);g.pose().popPose();
+                NeonSkin.meter(g,bx+10,289,154,on?Math.sqrt(Math.max(0,values[i])/100d):0,TONES[i]);}
             text(g,"Only enable rarities that have prizes. Disabled rarities cannot award empty rewards.",26,364,0xffeddaa3,906);text(g,"Pity pauses for disabled rarities. A zero weight still allows pity awards. Bars use a square-root scale.",26,382,0xffa4c1d1,906);text(g,"Banner: "+draft.banner,26,430,0xff8faebd,906);
         }else{
             for(int i=0;i<5;i++){int bx=26+i*183;tierCard(g,bx,124,174,82,i,true);}
             text(g,"Rarity prices: 0 uses the normal Auto Shop price.",26,217,0xffa4c1d1,906);
-            card(g,26,239,518,215,"FEATURED POKEMON");card(g,560,239,372,215,"INDIVIDUAL PRICE");
+            card(g,26,239,518,215,"Featured Pokemon");card(g,560,239,372,215,"Individual price");
             text(g,selected.isBlank()?"Choose a Pokemon on the left.":pokemonName(selected),574,267,0xffa4c1d1,330);text(g,"Wishprism",574,280,0xff8faebd,330);
             if(draft.pokemon.isEmpty())text(g,"Mark Pokemon as rate-up in the banner editor first.",40,280,0xffa4c1d1,490);
             text(g,"Individual price > rarity price > Auto Shop default",574,411,0xff8faebd,330);

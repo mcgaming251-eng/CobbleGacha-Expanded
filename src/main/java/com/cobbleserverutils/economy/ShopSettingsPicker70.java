@@ -6,7 +6,7 @@ import java.util.*;
 import com.cobbleserverutils.banner.PokemonSettingsUi375;
 
 /** Hosts the original searchable settings picker with a temporary, isolated settings entry. */
-public final class ShopSettingsPicker70 extends net.minecraft.client.gui.screens.Screen {
+public final class ShopSettingsPicker70 extends net.minecraft.client.gui.screens.Screen implements com.cobbleserverutils.client.NeonEditor {
     private static final Class<?> UI=PokemonSettingsUi375.class;
     private static final Class<?> HOOKS=com.cobbleserverutils.banner.PokemonEntrySettingsHooks.class;
     private final ShopScreen67 parent;private final String kind;
@@ -39,7 +39,7 @@ public final class ShopSettingsPicker70 extends net.minecraft.client.gui.screens
     public void renderBackground(net.minecraft.client.gui.GuiGraphics g,int x,int y,float dt){}
     public boolean isPauseScreen(){return false;}
     public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
-        g.fill(0,0,width,height,0xff0b1422);var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
+        com.cobbleserverutils.client.NeonSkin.backdrop(g,width,height);var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
         try{ShopPicker68.call("init",g);invoke("renderPicker",g,w,h);g.flush();}catch(Exception e){parent.state.message="Selector rendering failed.";onClose();}finally{pose.popPose();}
     }
     private void finishIfChosen(){try{if("".equals(field(UI,"picker").get(null))){String name=switch(kind){case "ITEM"->"heldItem";case "NATURE"->"nature";default->"ability";};field(ShopModel67.Offer.class,name).set(parent.editing,field(temporary.getClass(),name).get(temporary));onClose();}}catch(Exception e){onClose();}}

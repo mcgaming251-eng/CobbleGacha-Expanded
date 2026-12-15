@@ -11,6 +11,8 @@ public final class PlayerData {
    public java.util.Map<String,int[]> wishPity28 = new java.util.HashMap<>();
    public java.util.Map<String,java.util.List<GachaEntry>> wishHistory28 = new java.util.HashMap<>();
    public java.util.Map<String,Long> wishPulls28 = new java.util.HashMap<>();
+   /** Lifetime counts per wish: legendary, ultra, shiny, and the pull number of the last legendary (0 for none yet). */
+   public java.util.Map<String,long[]> wishTally28;
    @Nullable
    private HomePos home;
    private long rtpLastUseMillis;

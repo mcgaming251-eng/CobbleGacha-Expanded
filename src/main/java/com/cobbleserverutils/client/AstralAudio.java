@@ -16,11 +16,18 @@ final class AstralAudio {
     private record Later(long at, Runnable run) {}
     private static final List<Later> LATER = new ArrayList<>();
 
+    private static long heard;
+
     private AstralAudio() {}
+
+    /** Whether a wish's music is sounding, so the menu's music can step aside. */
+    static boolean playing() { return heard != 0 && System.nanoTime() - heard < 300_000_000L; }
 
     private static ResourceLocation id(String name) { return ResourceLocation.fromNamespaceAndPath(AstralLoom.NS, name); }
 
-    static Object play(String name, float volume) {
+    static Object play(String name, float level) {
+        float volume = level * GachaOptions.volume(GachaOptions.Volume.EFFECTS);
+        if (volume <= 0) return null;
         try {
             var sound = new SimpleSoundInstance(id(name), SoundSource.MASTER, volume, 1, RandomSource.create(), false, 0,
                     SoundInstance.Attenuation.NONE, 0, 0, 0, true);
@@ -70,7 +77,7 @@ final class AstralAudio {
             this.looping = true;
             this.relative = true;
             this.attenuation = Attenuation.NONE;
-            this.volume = at ? volume : .001f;
+            this.volume = at ? volume * GachaOptions.volume(GachaOptions.Volume.WISH_MUSIC) : .001f;
             this.target = volume;
         }
 
@@ -79,7 +86,8 @@ final class AstralAudio {
         @Override
         public void tick() {
             if (Minecraft.getInstance().screen != owner) ending = true;
-            float goal = ending ? 0 : target;
+            if (!ending) heard = System.nanoTime();
+            float goal = ending ? 0 : target * GachaOptions.volume(GachaOptions.Volume.WISH_MUSIC);
             // About 850 ms to settle at 20 ticks per second.
             volume += (goal - volume) * .12f;
             if (ending && volume < .01f) stop();

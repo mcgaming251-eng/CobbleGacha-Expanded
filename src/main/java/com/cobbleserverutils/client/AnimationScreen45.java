@@ -7,9 +7,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Local preview and banner-draft choice. Applying never pulls or grants rewards. */
-public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Screen {
+public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Screen implements NeonEditor {
     private static final int W = 760, H = 490;
-    private static final int GOLD = 0xffeccb6a, TEXT = 0xffeef3f8, MUTED = 0xffa6bdcc, DIM = 0xff6f8597;
+    private static final int TEXT = NeonSkin.BODY, MUTED = NeonSkin.LABEL, DIM = NeonSkin.OFF;
     /** Preview stage: 16:9 so the animations fill it edge to edge. */
     private static final int SX = 252, SY = 74, SW = 488, SH = 274;
 
@@ -61,13 +61,12 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
         };
     }
 
-    private static int accent(String animation) {
+    private static NeonSkin.Tone tone(String animation) {
         return switch (animation) {
-            case "ASTRAL" -> 0xffc38bff;
-            case "COSMIC" -> 0xff73ccff;
-            case "FORGE" -> 0xffffb45e;
-            case "CONSTELLATION" -> 0xff8ee0c6;
-            default -> 0xffffd47a;
+            case "ASTRAL" -> NeonSkin.Tone.VIOLET;
+            case "COSMIC" -> NeonSkin.Tone.ICE;
+            case "CONSTELLATION" -> NeonSkin.Tone.MINT;
+            default -> NeonSkin.Tone.GOLD;
         };
     }
 
@@ -122,7 +121,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float dt) {
-        g.fillGradient(0, 0, width, height, 0xff060c18, 0xff0b1426);
+        NeonSkin.backdrop(g, width, height);
         var p = g.pose();
         p.pushPose();
         try {
@@ -130,8 +129,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
             p.scale((float) scale, (float) scale, 1);
             int ax = (int) ((mx - ox) / scale), ay = (int) ((my - oy) / scale);
             hits.clear();
-            g.fill(0, 0, W, H, 0xf0081220);
-            WishFrames.frame(g, WishFrames.Family.STAGE, 0, 0, W, H, GOLD, .55f);
+            NeonSkin.panel(g, 0, 0, W, H);
             header(g, ax, ay);
             list(g, ax, ay);
             stage(g);
@@ -144,27 +142,15 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     }
 
     private void header(GuiGraphics g, int ax, int ay) {
-        AstralLoom.label(g, "PULL ANIMATION", 24, 22, 1.7f, GOLD);
+        NeonSkin.title(g, "Pull animation", 22, 17, 1.6f);
         g.drawString(WishHud30.font(), "Choose how wishes on this banner are revealed. Previews never spend wishes.", 24, 44, MUTED, false);
-        // Sound switch.
-        int x = 662, y = 20;
-        boolean hover = ax >= x - 54 && ax < x + 74 && ay >= y && ay < y + 22;
-        g.drawString(WishHud30.font(), "SOUND", x - 46, y + 7, hover ? TEXT : MUTED, false);
-        toggle(g, x, y + 3, sound);
-        hits.add(new Hit(x - 54, y, 128, 22, () -> {
+        boolean hover = ax >= 628 && ax < 736 && ay >= 18 && ay < 42;
+        NeonSkin.button(g, 628, 18, 108, 24, sound ? "SOUND: ON" : "SOUND: OFF", sound ? NeonSkin.Tone.MINT : NeonSkin.Tone.ICE, true, hover);
+        hits.add(new Hit(628, 18, 108, 24, () -> {
             sound = !sound;
             if (!sound) { PackOpening45.stop(audio); AstralLoom.stopPreview(); }
         }));
-        g.fill(24, 62, 736, 63, 0x40eccb6a);
-    }
-
-    private static void toggle(GuiGraphics g, int x, int y, boolean on) {
-        int w = 34, h = 16, track = on ? 0xff3e8f74 : 0xff2a3442;
-        g.fill(x + 2, y, x + w - 2, y + h, track);
-        g.fill(x, y + 2, x + w, y + h - 2, track);
-        int k = on ? x + w - 14 : x + 2;
-        g.fill(k, y + 2, k + 12, y + h - 2, on ? 0xffe8fff5 : 0xffa6b4c2);
-        g.drawString(WishHud30.font(), on ? "ON" : "OFF", x + w + 6, y + 4, on ? 0xff8ee0c6 : DIM, false);
+        NeonSkin.rule(g, 24, 62, 712);
     }
 
     /** The animation cards: accent bar, name, a short line and tags for the banner's current and new animations. */
@@ -175,16 +161,13 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
         for (String animation : choices) {
             int x = 20, w = 220;
             boolean on = selected.equals(animation), hover = ax >= x && ax < x + w && ay >= y && ay < y + h;
-            int accent = accent(animation);
-            g.fill(x, y, x + w, y + h, on ? 0xe0162236 : hover ? 0xd0111b2c : 0xb00c1524);
-            WishFrames.frame(g, WishFrames.Family.CARD, x, y, w, h, accent, on ? 1f : hover ? .5f : .18f);
-            g.fill(x + 6, y + 8, x + 9, y + h - 8, on ? accent : (accent & 0x00ffffff) | 0x70000000);
-            AstralLoom.label(g, animationLabel(animation).toUpperCase(java.util.Locale.ROOT), x + 16, y + 10, 1f, on ? TEXT : 0xffc8d4de);
+            NeonSkin.row(g, x, y, w, h, tone(animation), on || hover);
+            AstralLoom.label(g, animationLabel(animation), x + 16, y + 10, 1f, on ? TEXT : tone(animation).color);
             String line = WishHud30.font().plainSubstrByWidth(description(animation), w - 30);
             if (h >= 44) g.drawString(WishHud30.font(), line + (line.length() < description(animation).length() ? "..." : ""), x + 16, y + 26, on ? MUTED : DIM, false);
             int tagX = x + w - 8;
-            if (animation.equals(AstralLoom.COSMIC)) tagX = tag(g, tagX, y + h - 16, "NEW", 0xffc38bff);
-            if (animation.equals(current)) tag(g, tagX, y + h - 16, "IN USE", 0xff8ee0c6);
+            if (animation.equals(AstralLoom.COSMIC)) tagX = tag(g, tagX, y + h - 16, "NEW", NeonSkin.Tone.VIOLET.color);
+            if (animation.equals(current)) tag(g, tagX, y + h - 16, "IN USE", NeonSkin.Tone.MINT.color);
             final String choice = animation;
             hits.add(new Hit(x, y, w, h, () -> choose(choice)));
             y += h + gap;
@@ -201,8 +184,12 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     }
 
     private void stage(GuiGraphics g) {
-        WishFrames.frame(g, WishFrames.Family.STAGE, SX - 5, SY - 5, SW + 10, SH + 10, accent(selected), .8f);
-        g.fill(SX, SY, SX + SW, SY + SH, 0xff050a16);
+        playStage(g);
+        NeonSkin.banner(g, SX - 2, SY - 2, SW + 4, SH + 4);
+    }
+
+    private void playStage(GuiGraphics g) {
+                g.fill(SX, SY, SX + SW, SY + SH, 0xff050a16);
         double t = (System.nanoTime() - started) / 1e9;
         if (astral()) {
             if (t > (selected.equals(AstralLoom.COSMIC) ? 14 : 9.5)) { replay(); t = 0; }
@@ -250,8 +237,8 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
             int value = first + i, x = SX + i * (w + gap);
             int color = 0xff000000 | AstralLoom.RGB[value];
             boolean on = tier == value, hover = ax >= x && ax < x + w && ay >= y && ay < y + 24;
-            g.fill(x, y, x + w, y + 24, on ? (color & 0x00ffffff) | 0x38000000 : hover ? 0x601a2a3e : 0x40101a28);
-            g.fill(x, y + 22, x + w, y + 24, on ? color : (color & 0x00ffffff) | 0x50000000);
+            NeonSkin.Tone[] tones = {NeonSkin.Tone.MINT, NeonSkin.Tone.ICE, NeonSkin.Tone.VIOLET, NeonSkin.Tone.GOLD, NeonSkin.Tone.RED};
+            NeonSkin.row(g, x, y, w, 24, tones[value], on || hover);
             // A small diamond emblem in the rarity colour.
             int cx = x + 12, cy = y + 11;
             for (int d = 0; d < 4; d++) g.fill(cx - d, cy - 3 + d, cx + d + 1, cy - 2 + d, color);
@@ -267,20 +254,18 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     }
 
     private void footer(GuiGraphics g, int ax, int ay) {
-        g.fill(24, 430, 736, 431, 0x30eccb6a);
-        button(g, 20, 442, 220, 30, "REPLAY PREVIEW", 0xff8eafc0, ax, ay, this::replay);
-        button(g, 252, 442, 300, 30, "USE " + animationLabel(selected).toUpperCase(java.util.Locale.ROOT), GOLD, ax, ay, () -> {
+        NeonSkin.rule(g, 24, 430, 712);
+        button(g, 20, 442, 220, 30, "REPLAY PREVIEW", NeonSkin.Tone.ICE, ax, ay, this::replay);
+        button(g, 252, 442, 300, 30, "USE " + animationLabel(selected).toUpperCase(java.util.Locale.ROOT), NeonSkin.Tone.MINT, ax, ay, () -> {
             BackgroundClient39.draft.animation = selected;
             onClose();
         });
-        button(g, 564, 442, 176, 30, "CANCEL", 0xff8eafc0, ax, ay, this::onClose);
+        button(g, 564, 442, 176, 30, "CANCEL", NeonSkin.Tone.RED, ax, ay, this::onClose);
     }
 
-    private void button(GuiGraphics g, int x, int y, int w, int h, String text, int accent, int ax, int ay, Runnable run) {
+    private void button(GuiGraphics g, int x, int y, int w, int h, String text, NeonSkin.Tone tone, int ax, int ay, Runnable run) {
         boolean hover = ax >= x && ax < x + w && ay >= y && ay < y + h;
-        g.fill(x, y, x + w, y + h, hover ? 0xe01a2c44 : 0xd0101c2e);
-        WishFrames.frame(g, WishFrames.Family.COMPACT, x, y, w, h, accent, hover ? .95f : .55f);
-        AstralLoom.label(g, text, x + w / 2f, y + h / 2f - 4, 1f, hover ? 0xffffffff : accent, true);
+        NeonSkin.button(g, x, y, w, h, text, tone, true, hover);
         hits.add(new Hit(x, y, w, h, run));
     }
 }

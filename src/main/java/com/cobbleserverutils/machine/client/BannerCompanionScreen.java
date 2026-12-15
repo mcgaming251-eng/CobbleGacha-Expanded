@@ -1,7 +1,7 @@
 package com.cobbleserverutils.machine.client;
 
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.banner.BannerItemStacks;
-import com.cobbleserverutils.client.LiquidBar;
 import com.cobbleserverutils.client.RewardModelPreview;
 import com.cobbleserverutils.client.WishFrames;
 import com.cobbleserverutils.mode.CompanionRewards;
@@ -29,9 +29,9 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         void accept(String id, int min, int max);
     }
 
-    private static final int MINT = 0xffa1e1d5, TEXT = 0xffe4ebec, MUTED = 0xffadc0cd;
-    private static final int VIO = 0xffb79cff, GOLD = 0xffe6ce93, SILVER = 0xffc9d4dc, PANEL = 0xf0142739, WELL = 0xf0081016,
-            SELECTED = 0xf02a2346, STAGE_BODY = 0xef101d2a, CORAL = 0xffff8f7a, CYAN = 0xff7fd9e3, GOLDEN = 0xffeccb6a;
+    private static final int MINT = NeonSkin.Tone.MINT.color, TEXT = NeonSkin.BODY, MUTED = NeonSkin.LABEL;
+    private static final int VIO = NeonSkin.Tone.VIOLET.color, GOLD = NeonSkin.Tone.GOLD.color, SILVER = 0xffc9d4dc, PANEL = 0xf0142739, WELL = 0xf0081016,
+            SELECTED = 0xf02a2346, STAGE_BODY = 0xef101d2a, CORAL = NeonSkin.Tone.RED.color, CYAN = NeonSkin.Tone.ICE.color, GOLDEN = GOLD;
     private static final int MODEL_X = 49, MODEL_Y = 128, MODEL_W = 236, MODEL_H = 256;
     /** Content panel to the right of the preview, its inner left edge and width, and the right-hand column. */
     private static final int CX = 330, CY = 122, CW = 604, CH = 336, X = 350, WD = 564, RX = 616, RW = 298;
@@ -57,9 +57,11 @@ public final class BannerCompanionScreen extends AdminScreenBase {
     private int invX = 346, invY = 284, offX = 636, offY = 368, mouseX, mouseY;
     private Cell draggedFrom;
     private Tab tab = Tab.DETAILS;
-    private boolean rotating;
+    private boolean rotating, moving;
     private ItemStack draggedGear = ItemStack.EMPTY;
-    private float rotation, zoom = 1, pan;
+    /** The preview turned to the right and its front downward, its zoom, and how far it was moved while zoomed in. */
+    private final float[] turn = new float[2];
+    private float zoom = 1, panX, pan;
 
     private static List<Cell> wardrobeCells() {
         var cells = new java.util.ArrayList<Cell>();
@@ -142,25 +144,24 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         return widget;
     }
 
-    private static void cut(GuiGraphics g, int x, int y, int w, int h, int c, int color) {
-        for (int i = 0; i < c; i++) {
-            g.fill(x + c - i, y + i, x + w - (c - i), y + i + 1, color);
-            g.fill(x + c - i, y + h - 1 - i, x + w - (c - i), y + h - i, color);
-        }
-        g.fill(x, y + c, x + w, y + h - c, color);
+    private static void box(GuiGraphics g, WishFrames.Family family, int x, int y, int w, int h, int body, int accent, float glow) {
+        // Sunken squares are fields, big stages are panels, and everything else is a row that lights up.
+        if (body == WELL) NeonSkin.well(g, x, y, w, h, "idle");
+        else if (family == WishFrames.Family.STAGE) NeonSkin.panel(g, x, y, w, h);
+        else if (family == WishFrames.Family.CARD || h <= 40) NeonSkin.row(g, x, y, w, h, toneOf(accent), glow > .54f);
+        else NeonSkin.card(g, x, y, w, h, toneOf(accent));
     }
 
-    private static void box(GuiGraphics g, WishFrames.Family family, int x, int y, int w, int h, int body, int accent, float glow) {
-        cut(g, x + 1, y + 1, w - 2, h - 2, Math.min(5, h / 3), body);
-        WishFrames.frame(g, family, x, y, w, h, accent, glow);
+    private static NeonSkin.Tone toneOf(int color) {
+        for (var tone : NeonSkin.Tone.values()) if (tone.color == color) return tone;
+        return NeonSkin.Tone.ICE;
     }
 
     private void heading(GuiGraphics g, String label, int x, int y, int width) {
-        g.fill(x + 2, y, x + 4, y + 1, VIO); g.fill(x + 1, y + 1, x + 5, y + 2, VIO); g.fill(x, y + 2, x + 6, y + 4, VIO);
-        g.fill(x + 1, y + 4, x + 5, y + 5, VIO); g.fill(x + 2, y + 5, x + 4, y + 6, VIO);
-        g.drawString(font, label, x + 11, y - 1, GOLD, true);
-        int lineX = x + 15 + font.width(label);
-        WishFrames.divider(g, lineX, y + 1, x + width - lineX, VIO, .9f);
+        String shown = com.cobbleserverutils.client.ScheduleSkin.display(label);
+        NeonSkin.heading(g, shown, x, y - 2);
+        int lineX = x + 8 + NeonSkin.headingWidth(shown);
+        NeonSkin.rule(g, lineX, y + 2, x + width - lineX);
     }
 
     private static void item(GuiGraphics g, ItemStack stack, int x, int y, int size) {
@@ -188,8 +189,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
 
     private void chip(GuiGraphics g, String label, int x, int y, int color, boolean filled) {
         int width = font.width(label) + 14;
-        cut(g, x + 1, y + 1, width - 2, 13, 3, filled ? (0x46000000 | color & 0xffffff) : 0xd0081016);
-        WishFrames.frame(g, WishFrames.Family.COMPACT, x, y, width, 15, color, filled);
+        NeonSkin.row(g, x, y, width, 15, toneOf(color), filled);
         g.drawString(font, label, x + 7, y + 4, color, false);
     }
 
@@ -207,7 +207,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
             box(g, WishFrames.Family.CARD, x, y, w, h, on ? SELECTED : 0xf0101d2a, on ? VIO : SILVER, on ? 1f : hover ? .7f : .35f);
             well(g, x + 8, y + 7, 26, on ? VIO : SILVER, icon);
             g.drawString(font, label, x + 42, y + 9, on || hover ? TEXT : MUTED, false);
-            g.drawString(font, font.plainSubstrByWidth(sub, w - 50), x + 42, y + 22, 0xff7f9aab, false);
+            g.drawString(font, font.plainSubstrByWidth(sub, w - 50), x + 42, y + 22, NeonSkin.OFF, false);
         });
     }
 
@@ -355,11 +355,11 @@ public final class BannerCompanionScreen extends AdminScreenBase {
                 boolean selected = candidate == slot;
                 var worn = CompanionRewards.equipment(settings, candidate, registries);
                 box(g, WishFrames.Family.COMPACT, bx, by, 250, bh, selected ? SELECTED : PANEL, selected ? VIO : SILVER, selected ? 1f : hover ? .6f : .35f);
-                cut(g, bx + 4, by + 4, 22, 22, 3, WELL);
+                NeonSkin.well(g, bx + 4, by + 4, 22, 22, "idle");
                 item(g, worn, bx + 7, by + 7, 16);
                 g.drawString(font, slotName(candidate), bx + 32, by + 5, MUTED, false);
                 g.drawString(font, font.plainSubstrByWidth(worn.isEmpty() ? "Empty" : worn.getHoverName().getString(), candidate.isArmor() ? 150 : 210),
-                        bx + 32, by + 16, worn.isEmpty() ? 0xff5f7a8a : TEXT, false);
+                        bx + 32, by + 16, worn.isEmpty() ? NeonSkin.OFF : TEXT, false);
             });
             if (candidate.isArmor()) armorVisibility(X + 186, y + 7, candidate);
         }
@@ -393,7 +393,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
                     int worn = CompanionRewards.awSkins(settings, minecraft.level.registryAccess()).size();
                     g.drawString(font, "Wardrobe", bx + 32, by + 6, TEXT, false);
                     g.drawString(font, worn == 0 ? "No Armourer's Workshop skins" : worn + (worn == 1 ? " Armourer's Workshop skin" : " Armourer's Workshop skins"), bx + 32, by + 18, MUTED, false);
-                    String open = "OPEN  >";
+                    String open = "Open  >";
                     g.drawString(font, open, bx + bw - 10 - font.width(open), by + 12, hover ? 0xffffffff : GOLD, false);
                 });
     }
@@ -428,8 +428,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         for (var cell : WARDROBE) {
             var stack = CompanionRewards.awSkin(settings, cell.slot, cell.index, registries);
             boolean hover = cell.equals(hovered);
-            graphics.fill(cell.x, cell.y, cell.x + 25, cell.y + 25, hover ? 0xff294655 : 0xff4f7487);
-            graphics.fill(cell.x + 1, cell.y + 1, cell.x + 24, cell.y + 24, stack.isEmpty() ? 0xff142836 : 0xff1e3343);
+            NeonSkin.well(graphics, cell.x, cell.y, 25, 25, hover || !stack.isEmpty() ? "focus" : "idle");
             if (stack.isEmpty()) {
                 graphics.setColor(1, 1, 1, .32f);
                 com.mojang.blaze3d.systems.RenderSystem.enableBlend();
@@ -613,7 +612,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         }
         var kind = CompanionRewards.kind(source);
         var registries = minecraft.level.registryAccess();
-        String kindLabel = kind.label.toUpperCase(Locale.ROOT);
+        String kindLabel = kind.label;
         chip(graphics, kindLabel, w - 26 - font.width(kindLabel) - 14, 26, VIO, true);
         // ---- preview panel
         box(graphics, WishFrames.Family.STAGE, 26, 74, 290, 384, STAGE_BODY, VIO, 1f);
@@ -621,15 +620,15 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         float nameScale = font.width(name) * 2 <= 250 ? 2f : 1.5f;
         scaledText(graphics, Component.literal(font.plainSubstrByWidth(name, (int) (250 / nameScale))), 44, 90, nameScale, TEXT);
         text(graphics, source.getHoverName().getString(), 44, 112, VIO, 250);
-        RewardModelPreview.draw(graphics, preview, MODEL_X, MODEL_Y, MODEL_W, MODEL_H, rotation, zoom, pan);
+        RewardModelPreview.draw(graphics, preview, MODEL_X, MODEL_Y, MODEL_W, MODEL_H, turn[0], turn[1], zoom, panX, pan);
         if (kind != CompanionRewards.Kind.RANDOM) {
-            String hint = zoom > 1.01f ? "Drag to rotate and move - scroll to zoom" : "Drag to rotate - scroll to zoom";
+            String hint = zoom > 1.01f ? "Drag to rotate - right-drag to move" : "Drag to rotate - scroll to zoom";
             graphics.drawString(font, hint, 171 - font.width(hint) / 2, 392, MUTED, false);
             for (int i = 0; i < CompanionRewards.SLOTS.size(); i++) {
                 var worn = CompanionRewards.equipment(settings, CompanionRewards.SLOTS.get(i), registries);
                 int x = 44 + i * 42;
                 box(graphics, WishFrames.Family.COMPACT, x, 410, 34, 30, WELL, worn.isEmpty() ? SILVER : VIO, worn.isEmpty() ? .3f : .7f);
-                if (worn.isEmpty()) graphics.drawString(font, "+", x + 15, 421, 0xff5f7a8a, false);
+                if (worn.isEmpty()) graphics.drawString(font, "+", x + 15, 421, NeonSkin.OFF, false);
                 else item(graphics, worn, x + 9, 417, 16);
             }
         }
@@ -654,7 +653,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         box(g, WishFrames.Family.COMPACT, X, 150, WD, 46, PANEL, VIO, .55f);
         well(g, X + 6, 155, 36, VIO, new ItemStack(Items.NAME_TAG));
         g.drawString(font, "Custom name", X + 52, 158, MUTED, false);
-        if (settings.getString("Name").isBlank()) g.drawString(font, "Uses the companion's own name", X + 52, 172, 0xff6f8a9a, false);
+        if (settings.getString("Name").isBlank()) g.drawString(font, "Uses the companion's own name", X + 52, 172, NeonSkin.OFF, false);
         else scaledText(g, CompanionRewards.customName(settings), X + 52, 170, 1.5f, TEXT);
         heading(g, "SIZE AND HEALTH", X, 252, WD);
         String[][] cards = {{"Maximum health", "Blank uses the default"}, {"Scale", "Between 0.5x and 2x"}};
@@ -669,7 +668,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
             g.drawString(font, cards[i][1], x + 267 - font.width(cards[i][1]), y + 9, MUTED, false);
         }
         quantityCard(g, kind, 330);
-        g.drawString(font, "Changes show on the preview straight away.", X, 406, 0xff6f8a9a, false);
+        g.drawString(font, "Changes show on the preview straight away.", X, 406, NeonSkin.OFF, false);
     }
 
     /** Quantity card; the steppers themselves are widgets placed by {@link #quantity}. */
@@ -716,13 +715,13 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         for (var entry : attributes.entrySet()) {
             var stat = entry.getKey();
             int x = X + i % 2 * 287, y = 150 + i / 2 * 70;
-            int accent; ItemStack icon; LiquidBar.Liquid liquid;
+            int accent; ItemStack icon;
             switch (stat.key()) {
-                case "Attack" -> { accent = CORAL; icon = new ItemStack(Items.IRON_SWORD); liquid = LiquidBar.Liquid.CORAL; }
-                case "Speed" -> { accent = MINT; icon = new ItemStack(Items.FEATHER); liquid = LiquidBar.Liquid.CYAN; }
-                case "Armor" -> { accent = CYAN; icon = new ItemStack(Items.IRON_CHESTPLATE); liquid = LiquidBar.Liquid.CYAN; }
-                case "Knockback" -> { accent = GOLDEN; icon = new ItemStack(Items.NETHERITE_INGOT); liquid = LiquidBar.Liquid.GOLD; }
-                default -> { accent = VIO; icon = new ItemStack(Items.NETHER_STAR); liquid = LiquidBar.Liquid.VIOLET; }
+                case "Attack" -> { accent = CORAL; icon = new ItemStack(Items.IRON_SWORD); }
+                case "Speed" -> { accent = MINT; icon = new ItemStack(Items.FEATHER); }
+                case "Armor" -> { accent = CYAN; icon = new ItemStack(Items.IRON_CHESTPLATE); }
+                case "Knockback" -> { accent = GOLDEN; icon = new ItemStack(Items.NETHERITE_INGOT); }
+                default -> { accent = VIO; icon = new ItemStack(Items.NETHER_STAR); }
             }
             box(g, WishFrames.Family.COMPACT, x, y, 277, 62, PANEL, accent, .55f);
             well(g, x + 6, y + 6, 26, accent, icon);
@@ -733,7 +732,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
                 String value = entry.getValue().getValue().strip();
                 if (!value.isEmpty()) progress = (float) ((Double.parseDouble(value) - stat.min()) / (stat.max() - stat.min()));
             } catch (NumberFormatException ignored) {}
-            LiquidBar.draw(g, x + 6, y + 40, 265, 14, progress, liquid);
+            NeonSkin.meter(g, x + 8, y + 47, 261, progress, toneOf(accent));
             i++;
         }
         heading(g, "SUMMONING", X, 300, WD);
@@ -755,8 +754,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         for (int cell = 0; cell <= 36; cell++) {
             int x = cell == 36 ? offX : invX + cell % 9 * cellStep;
             int y = cell == 36 ? offY : invY + cell / 9 * cellStep;
-            graphics.fill(x, y, x + size, y + size, cell == 36 ? 0xff5b4a86 : 0xff2f4858);
-            graphics.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xff0c1824);
+            NeonSkin.well(graphics, x, y, size, size, "idle");
             graphics.renderItem(inventoryStack(cell), x + (size - 16) / 2, y + (size - 16) / 2);
         }
         text(graphics, "Off hand", offX + cellStep + 2, offY + (cellStep - 3) / 2 - 4, MUTED, 120);
@@ -811,8 +809,9 @@ public final class BannerCompanionScreen extends AdminScreenBase {
                 return true;
             }
         }
-        if (button == 0 && preview != null && x / scale >= MODEL_X && x / scale < MODEL_X + MODEL_W && y / scale >= MODEL_Y && y / scale < MODEL_Y + MODEL_H) {
-            rotating = true;
+        if (button <= 1 && preview != null && x / scale >= MODEL_X && x / scale < MODEL_X + MODEL_W && y / scale >= MODEL_Y && y / scale < MODEL_Y + MODEL_H) {
+            rotating = button == 0;
+            moving = button == 1;
             return true;
         }
         return super.mouseClicked(x, y, button);
@@ -824,7 +823,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
             zoom = Math.clamp(zoom * (vertical > 0 ? 1.15f : 1 / 1.15f), 1f, 5f);
             if (zoom <= 1.01f) {
                 zoom = 1;
-                pan = 0;
+                pan = panX = 0;
             } else {
                 // Keep the point under the cursor in place while zooming.
                 float centre = MODEL_Y + MODEL_H / 2f + pan, cursor = (float)(y / scale);
@@ -842,10 +841,17 @@ public final class BannerCompanionScreen extends AdminScreenBase {
 
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         if (button == 0 && !draggedGear.isEmpty()) return true;
+        if (moving && button == 1) {
+            // When zoomed in, the model can be moved so the head, feet or a weapon can be inspected.
+            if (zoom > 1.01f) {
+                float side = MODEL_W / 2f * zoom;
+                panX = Math.clamp(panX + (float) (dx / scale), -side, side);
+                pan = clampPan(pan + (float) (dy / scale));
+            }
+            return true;
+        }
         if (!rotating || button != 0) return super.mouseDragged(x, y, button, dx, dy);
-        rotation = (rotation + (float)(dx / scale)) % 360;
-        // When zoomed in, dragging up or down moves the model so the head or feet can be inspected.
-        if (zoom > 1.01f) pan = clampPan(pan + (float)(dy / scale));
+        com.cobbleserverutils.client.WishHud30.turn(turn, dx / scale, dy / scale);
         return true;
     }
 
@@ -890,6 +896,10 @@ public final class BannerCompanionScreen extends AdminScreenBase {
                     break;
                 }
             }
+            return true;
+        }
+        if (moving && button == 1) {
+            moving = false;
             return true;
         }
         if (!rotating || button != 0) return super.mouseReleased(x, y, button);

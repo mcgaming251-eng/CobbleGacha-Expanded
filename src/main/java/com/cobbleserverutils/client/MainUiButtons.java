@@ -59,7 +59,7 @@ public final class MainUiButtons {
  }
 
  public static void draw(GuiGraphics g, int x, int y, int w, int h, String label, Variant variant, boolean selected, boolean enabled, boolean hover) {
-  boolean pressed = enabled && hover && Minecraft.getInstance().mouseHandler.isLeftPressed();
+  boolean pressed = enabled && hover && NeonSkin.pressing();
   // A hovered selected control keeps its selected frame so the current page stays readable.
   State state = !enabled ? State.DISABLED : pressed ? State.PRESSED : selected ? State.SELECTED : hover ? State.HOVER : State.IDLE;
   float edge = Math.min(w * .32f, CAP * h / ART_H);

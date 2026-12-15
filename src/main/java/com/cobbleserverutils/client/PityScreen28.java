@@ -4,7 +4,7 @@ import net.minecraft.*;
 import com.cobbleserverutils.platform.client.networking.v1.ClientPlayNetworking;
 
 /** Operator controls use screen-owned widgets so clicks cannot leak to the editor. */
-public final class PityScreen28 extends net.minecraft.client.gui.screens.Screen {
+public final class PityScreen28 extends net.minecraft.client.gui.screens.Screen implements NeonEditor {
  final net.minecraft.client.gui.screens.Screen previous;Pity28.Settings draft;String scope="GLOBAL",error="";net.minecraft.client.gui.components.EditBox[] inputs=new net.minecraft.client.gui.components.EditBox[3];double scale,ox,oy;
  PityScreen28(net.minecraft.client.gui.screens.Screen previous,Pity28.View view){super(net.minecraft.network.chat.Component.literal("Pity Settings"));this.previous=previous;draft=view==null?null:Economy67.JSON.fromJson(Economy67.JSON.toJson(view.settings),Pity28.Settings.class);}
  int x(int v){return (int)(ox+v*scale);}int y(int v){return (int)(oy+v*scale);}int size(int v){return Math.max(1,(int)(v*scale));}
@@ -29,7 +29,7 @@ public final class PityScreen28 extends net.minecraft.client.gui.screens.Screen 
   String[] labels={"Global","Gacha","Solar","Lunar","Verdant"};
   for(int i=0;i<5;i++){final String key=ProgressClient28.KEYS[i];button(20+i*113,144,108,(scope.equals(key)?"> ":"")+labels[i].toUpperCase(),()->{if(capture()){scope=key;init();}}).active=!draft.regularWishOnly||i<2;}
   int[] limits=Pity28.limits(draft,scope,new int[]{10,56,111});
-  for(int i=0;i<3;i++){inputs[i]=new net.minecraft.client.gui.components.EditBox(font,20+i*190,207,180,25,net.minecraft.network.chat.Component.literal("Threshold"));inputs[i].setValue(String.valueOf(limits[i]));inputs[i].setMaxLength(6);addRenderableWidget(inputs[i]);}
+  for(int i=0;i<3;i++){inputs[i]=NeonSkin.number(font,20+i*190,203,180,26,net.minecraft.network.chat.Component.literal("Threshold"),1,100000);inputs[i].setValue(String.valueOf(limits[i]));inputs[i].setMaxLength(6);addRenderableWidget(inputs[i]);}
   button(20,249,260,"USE GLOBAL THRESHOLDS",()->{draft.thresholds.remove(scope);init();}).active=!scope.equals("GLOBAL")&&draft.thresholds.containsKey(scope);
   button(20,374,265,"SAVE SETTINGS",()->{if(capture()){ClientPlayNetworking.send(new PityRequest28(Economy67.JSON.toJson(draft)));onClose();}});
   button(305,374,275,"CANCEL",this::onClose);
@@ -49,17 +49,16 @@ public final class PityScreen28 extends net.minecraft.client.gui.screens.Screen 
  public boolean mouseReleased(double x,double y,int b){return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
  public boolean mouseDragged(double x,double y,int b,double dx,double dy){return super.mouseDragged((x-ox)/scale,(y-oy)/scale,b,dx/scale,dy/scale);}
  public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
-  g.fill(0,0,width,height,0xee091321);var p=g.pose();p.pushPose();p.translate(ox,oy,0);p.scale((float)scale,(float)scale,1);
-  EditorSkin43.panel(g,0,0,600,420,0,0);g.fill(2,2,598,38,0xff253248);
-  g.drawString(font,"PITY / WISH SETTINGS",20,16,0xfff1d888);
-  if(draft==null)ProgressClient28.text(g,"Waiting for server settings...",20,113,0xffabc0d5);
+  NeonSkin.backdrop(g,width,height);var p=g.pose();p.pushPose();p.translate(ox,oy,0);p.scale((float)scale,(float)scale,1);
+  NeonSkin.panel(g,0,0,600,420);NeonSkin.title(g,"Pity and wish settings",20,13,1.4f);NeonSkin.rule(g,20,40,560);
+  if(draft==null)NeonSkin.text(g,"Waiting for server settings...",20,113,0xffabc0d5);
   else{
-   ProgressClient28.text(g,"THRESHOLDS FOR",20,126,0xff9ab3cc);String[] names={"EPIC","ULTRA","LEGENDARY"};
-   for(int i=0;i<3;i++)ProgressClient28.text(g,names[i],20+i*190,185,0xffd1c0ec);
-   ProgressClient28.text(g,scope.equals("GLOBAL")?"Global defaults also apply to wishes without an override.":draft.thresholds.containsKey(scope)?"Custom thresholds for this wish type.":"Inheriting global thresholds. Edit a value to override.",20,284,0xffabc0d5);
-   ProgressClient28.text(g,error.isEmpty()?"Changing modes preserves both sets of progress; it does not merge them.":error,20,296,error.isEmpty()?0xff8298b0:0xffff8585);
-   ProgressClient28.text(g,draft.regularWishOnly?"All banners use Gacha Wish. Extra wishes are hidden in the shop.":"Each banner can use Gacha, Solar, Lunar or Verdant Wish.",20,323,0xff96c9ba);
-   ProgressClient28.text(g,"Saved balances and banner choices are kept when extra types are disabled.",20,338,0xff8298b0);
+   NeonSkin.heading(g,"Thresholds for",20,124);NeonSkin.rule(g,20,312,560);String[] names={"Epic","Ultra","Legendary"};NeonSkin.Tone[] tones={NeonSkin.Tone.VIOLET,NeonSkin.Tone.GOLD,NeonSkin.Tone.RED};
+   for(int i=0;i<3;i++)NeonSkin.text(g,names[i],20+i*190,187,tones[i].color);
+   NeonSkin.text(g,scope.equals("GLOBAL")?"Global defaults also apply to wishes without an override.":draft.thresholds.containsKey(scope)?"Custom thresholds for this wish type.":"Inheriting global thresholds. Edit a value to override.",20,284,0xffabc0d5);
+   NeonSkin.text(g,error.isEmpty()?"Changing modes preserves both sets of progress; it does not merge them.":error,20,296,error.isEmpty()?0xff8298b0:0xffff8585);
+   NeonSkin.text(g,draft.regularWishOnly?"All banners use Gacha Wish. Extra wishes are hidden in the shop.":"Each banner can use Gacha, Solar, Lunar or Verdant Wish.",20,323,0xff96c9ba);
+   NeonSkin.text(g,"Saved balances and banner choices are kept when extra types are disabled.",20,338,0xff8298b0);
   }
   super.render(g,(int)((mx-ox)/scale),(int)((my-oy)/scale),dt);g.flush();p.popPose();
  }

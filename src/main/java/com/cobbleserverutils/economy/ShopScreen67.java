@@ -1,20 +1,30 @@
 package com.cobbleserverutils.economy;
 
+import com.cobbleserverutils.client.CelestialKit;
+import com.cobbleserverutils.client.NeonEditor;
+import com.cobbleserverutils.client.NeonSkin;
+import com.cobbleserverutils.client.ScheduleSkin;
+import com.cobbleserverutils.client.UiStyle36;
 import net.minecraft.*;
 import com.cobbleserverutils.platform.client.networking.v1.ClientPlayNetworking;
 import java.util.*;
 import static com.cobbleserverutils.economy.ShopModel67.*;
 
-public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen {
+public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen implements NeonEditor {
+    /** Offer, Prism, Auto Shop and quest reward editing use the editor kit; the players' exchange uses the celestial one. */
+    public boolean neon(){return state.mode.equals("EDIT")||autoManagement||settings||questRewardSave!=null;}
+    private boolean celestial(){return UiStyle36.modern()&&!neon();}
+    /** Pages laid out for 900 pixels sit in the middle of a wider exchange. */
+    private int shift(){return (w-900)/2;}
     public static void refreshWishMode(){if(net.minecraft.client.Minecraft.getInstance().screen instanceof ShopScreen67 s)ShopClient67.open(s.state.mode.equals("EDIT"));}
     java.util.function.Consumer<Offer> questRewardSave;
     State state;final net.minecraft.client.gui.screens.Screen previous;String exchange="WISHLIGHT";WishKind27 conversionKind=WishKind27.GACHA;int page,conversionAmount=1;Offer editing,details;
-    int w=900;final int h=600;double scale,ox,oy;boolean waiting,settings,autoManagement,confirmReset,draggingDaySlider,confirmPrismReset;AutoShopSettings autoDraft;PotentialPrismSettings prismDraft;long revealStart,stateReceivedNanos=System.nanoTime();
-    private boolean wideShop(){return com.cobbleserverutils.client.UiStyle36.modern()&&state.mode.equals("SHOP")&&questRewardSave==null;}
+    int w=900;final int h=600;double scale,ox,oy;boolean waiting,settings,autoManagement,confirmReset,draggingDaySlider;AutoShopSettings autoDraft;long revealStart,stateReceivedNanos=System.nanoTime();
+    private boolean wideShop(){return UiStyle36.modern()&&state.mode.equals("SHOP")&&questRewardSave==null;}
     private int offerWidth(){return wideShop()?ShopLayout37.offerWidth(w):280;}
     private int offerX(int index){return wideShop()?ShopLayout37.offerX(w,index):24+(index%3)*288;}
     final Map<String,net.minecraft.client.gui.components.EditBox> fields=new LinkedHashMap<>();final ShopPreview69 previews=new ShopPreview69();String choosing;List<String> choices=List.of();
-    ShopScreen67(State state,net.minecraft.client.gui.screens.Screen previous){super(net.minecraft.network.chat.Component.literal("Wish Exchange"));this.state=state;this.previous=previous;this.autoDraft=copyAuto(state.autoShop);this.prismDraft=copyPrism(state.prismSettings);this.stateReceivedNanos=System.nanoTime();}
+    ShopScreen67(State state,net.minecraft.client.gui.screens.Screen previous){super(net.minecraft.network.chat.Component.literal("Wish Exchange"));this.state=state;this.previous=previous;this.autoDraft=copyAuto(state.autoShop);this.stateReceivedNanos=System.nanoTime();}
     public static void editQuestReward(Offer reward,java.util.function.Consumer<Offer> save){
         State state=new State();state.mode="EDIT";state.admin=true;
         ShopScreen67 screen=new ShopScreen67(state,net.minecraft.client.Minecraft.getInstance().screen);
@@ -35,92 +45,72 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
         action(40,530,240,28,"USE THIS QUEST REWARD",()->{if(capture())try{ShopModel67.validate(editing);questRewardSave.accept(Economy67.JSON.fromJson(Economy67.JSON.toJson(editing),Offer.class));minecraft.setScreen(previous);}catch(Exception ex){state.message=ex.getMessage();}});
         action(302,530,130,28,"CANCEL",()->minecraft.setScreen(previous));
     }
-    void update(State next){state=next;stateReceivedNanos=System.nanoTime();waiting=false;previews.clear();if(autoManagement){autoDraft=copyAuto(next.autoShop);confirmReset=false;}if(next.mode.equals("PRISM_ADMIN")){prismDraft=copyPrism(next.prismSettings);confirmPrismReset=false;}if(editing!=null&&next.message.equals("Offer saved")){String id=editing.id;next.offers.stream().filter(o->o.id.equals(id)).findFirst().ifPresent(o->editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class));}if(next.purchase!=null){editing=null;details=null;settings=false;autoManagement=false;revealStart=System.nanoTime();}init();}
+    void update(State next){state=next;stateReceivedNanos=System.nanoTime();waiting=false;previews.clear();if(autoManagement){autoDraft=copyAuto(next.autoShop);confirmReset=false;}if(editing!=null&&next.message.equals("Offer saved")){String id=editing.id;next.offers.stream().filter(o->o.id.equals(id)).findFirst().ifPresent(o->editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class));}if(next.purchase!=null){editing=null;details=null;settings=false;autoManagement=false;revealStart=System.nanoTime();}init();}
     private void send(String action,String id,Offer offer){if(waiting)return;Request r=new Request();r.action=action;r.id=id;r.offer=offer;r.nonce=state.nonce;waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
     private void sendAuto(String action){if(waiting)return;Request r=new Request();r.action=action;r.nonce=state.nonce;r.autoShop=copyAuto(autoDraft);waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
-    private void sendPrism(String action){if(waiting)return;Request r=new Request();r.action=action;r.nonce=state.nonce;r.prismSettings=copyPrism(prismDraft);waiting=true;ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
+    /** Asks the server for the Potential Prism settings, or changes them; the answer opens the item editor. */
+    public static void prism(String action,String nonce,PotentialPrismSettings settings){Request r=new Request();r.action=action;r.nonce=nonce;r.prismSettings=settings==null?null:copyPrism(settings);ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(r)));}
     private static AutoShopSettings copyAuto(AutoShopSettings in){return ShopDefaults86.copySettings(in);}
     private static PotentialPrismSettings copyPrism(PotentialPrismSettings in){return PotentialPrismRules25.copySettings(in);}
     public void renderBackground(net.minecraft.client.gui.GuiGraphics g,int mouseX,int mouseY,float delta){}
     public boolean isPauseScreen(){return false;}
     public void onClose(){if(state.purchase!=null){state.purchase=null;init();return;}if(choosing!=null){choosing=null;init();return;}if(settings){if(captureSettings()){settings=false;init();}return;}if(autoManagement&&wishManagement){wishManagement=false;autoDraft=copyAuto(state.autoShop);init();return;}if(autoManagement){autoManagement=false;confirmReset=false;autoDraft=copyAuto(state.autoShop);init();return;}if(details!=null){details=null;init();return;}if(questRewardSave!=null){minecraft.setScreen(previous);return;}if(editing!=null){editing=null;init();return;}minecraft.setScreen(previous);if(previous instanceof com.cobbleserverutils.GachaScreen)ClientPlayNetworking.send(new com.cobbleserverutils.OpenGachaC2S());}
     protected void init(){
+        if(state.mode.equals("PRISM_ADMIN")){com.cobbleserverutils.machine.client.ItemEditorScreen.accept(state,previous);return;}
         clearWidgets();fields.clear();w=900;scale=Math.min(width/900d,height/600d);if(wideShop()){scale=height/600d;w=ShopLayout37.canvasWidth(width,height);}ox=(width-w*scale)/2;oy=(height-h*scale)/2;
-        if(state.purchase!=null){action(350,548,200,26,"CONTINUE",()->{state.purchase=null;init();});return;}
-        action(w-78,16,58,22,"CLOSE",this::onClose);
-        if(state.mode.equals("PRISM_ADMIN")){buildPotentialPrismManagement();return;}
-        if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=24+(i%3)*286,y=120+(i/3)*170;String label="UPGRADE "+cfg.statsPerUse+" IV"+(cfg.statsPerUse==1?"":"S")+" TO "+cfg.targetIv;Action a=action(x+10,y+119,260,26,label,()->send("IV",p.uuid,null));a.active=cfg.enabled&&state.prismUsesRemaining!=0&&!eligible(p.ivs,cfg.targetIv).isEmpty();}return;}
+        if(state.purchase!=null){action(350+shift(),548,200,26,"CONTINUE",()->{state.purchase=null;init();});return;}
+        if(celestial())action(w-ShopLayout37.MARGIN-62,27,62,25,"CLOSE",this::onClose);else action(w-78,16,58,22,"CLOSE",this::onClose);
+        if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=44+(i%3)*274,y=120+(i/3)*170;String label="UPGRADE "+cfg.statsPerUse+" IV"+(cfg.statsPerUse==1?"":"S")+" TO "+cfg.targetIv;Action a=action(x+10,y+119,244,26,label,()->send("IV",p.uuid,null));a.active=cfg.enabled&&state.prismUsesRemaining!=0&&!eligible(p.ivs,cfg.targetIv).isEmpty();}return;}
         if(settings){buildSettings();return;}
         if(autoManagement){buildAutoManagement();return;}
-        if(details!=null){boolean available=offerAvailable(details);String buyLabel=!available?(details.rotatingLimited?"EXPIRED":"PURCHASE LIMIT REACHED"):"BUY / "+details.price+" "+currencyShort(details.currency);action(270,544,260,28,buyLabel,()->send("BUY",details.id,null)).active=available&&balance(details)>=details.price;action(548,544,100,28,"BACK",()->{details=null;init();});return;}
+        if(details!=null){boolean available=offerAvailable(details);String buyLabel=!available?(details.rotatingLimited?"EXPIRED":"PURCHASE LIMIT REACHED"):"BUY / "+details.price+" "+currencyShort(details.currency);Action buy=action(270+shift(),532,260,28,buyLabel,()->send("BUY",details.id,null));if(available)buy.price("Buy",currencyIcon(details.currency),details.price,balance(details)>=details.price);buy.active=available&&balance(details)>=details.price;action(548+shift(),532,100,28,"BACK",()->{details=null;init();});return;}
         if(questRewardSave!=null){buildQuestReward();return;}
-        int tabW=wideShop()?ShopLayout37.tabWidth(w):185,tabGap=10;
-        action(24,76,tabW,26,"WISHLIGHT EXCHANGE",()->{exchange="WISHLIGHT";page=0;editing=null;init();});
-        action(24+tabW+tabGap,76,tabW,26,"WISHPRISM EXCHANGE",()->{exchange="WISHPRISM";page=0;editing=null;init();});
+        boolean wide=wideShop();int tabW=wide?ShopLayout37.tabWidth(w):185,tabGap=wide?ShopLayout37.GAP:10,tabX=wide?ShopLayout37.MARGIN:24,tabY=wide?ShopLayout37.TAB_Y:76,tabH=wide?28:26;
+        action(tabX,tabY,tabW,tabH,"WISHLIGHT EXCHANGE",()->{exchange="WISHLIGHT";page=0;editing=null;init();}).tab(CelestialKit.Tone.ICE,exchange.equals("WISHLIGHT")).icon(2);
+        action(tabX+tabW+tabGap,tabY,tabW,tabH,"WISHPRISM EXCHANGE",()->{exchange="WISHPRISM";page=0;editing=null;init();}).tab(CelestialKit.Tone.VIOLET,exchange.equals("WISHPRISM")).icon(3);
         if(state.mode.equals("EDIT")){
             action(505,76,205,26,"AUTO SHOP MANAGEMENT",()->{autoManagement=true;wishManagement=false;confirmReset=false;autoDraft=copyAuto(state.autoShop);init();});
             action(726,76,150,26,"+ NEW OFFER",()->{editing=new Offer();editing.currency=exchange;init();});
         }
         if(editing!=null){buildForm();return;}
         if(!state.mode.equals("EDIT")){
-            action(wideShop()?24+2*(tabW+tabGap):414,76,tabW,26,"WISHSTONE CONVERTER",()->{exchange="CONVERT";page=0;init();});
+            action(wide?tabX+2*(tabW+tabGap):414,tabY,tabW,tabH,"WISHSTONE CONVERTER",()->{exchange="CONVERT";page=0;init();}).tab(CelestialKit.Tone.GOLD,exchange.equals("CONVERT")).icon(0);
             if(exchange.equals("CONVERT")){buildConversion();return;}
         }
         List<Offer> list=list();int pages=Math.max(1,(list.size()+5)/6);page=Math.max(0,Math.min(page,pages-1));
-        for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=118+(i/3)*214;
-            action(x+10,y+178,offerWidth()-22,24,state.mode.equals("EDIT")?"EDIT OFFER":"VIEW / "+o.price+" "+currencyShort(o.currency),()->{if(state.mode.equals("EDIT")){editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class);}else details=o;init();});
+        for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=wide?ShopLayout37.offerY(i):118+(i/3)*214;
+            Action open=action(x+12,y+(wide?ShopLayout37.OFFER_H-38:178),offerWidth()-24,wide?26:24,state.mode.equals("EDIT")?"EDIT OFFER":"VIEW / "+o.price+" "+currencyShort(o.currency),()->{if(state.mode.equals("EDIT")){editing=Economy67.JSON.fromJson(Economy67.JSON.toJson(o),Offer.class);}else details=o;init();}).tone(exchange.equals("WISHPRISM")?CelestialKit.Tone.VIOLET:CelestialKit.Tone.ICE);
+            if(!state.mode.equals("EDIT"))open.price("",currencyIcon(o.currency),o.price,balance(o)>=o.price);
         }
-        action(24,566,42,22,"<",()->{page--;init();}).active=page>0;
-        action(w-66,566,42,22,">",()->{page++;init();}).active=page+1<pages;
+        if(wide){
+            action(ShopLayout37.MARGIN,540,78,25,"< PREVIOUS",()->{page--;init();}).active=page>0;
+            action(w-ShopLayout37.MARGIN-78,540,78,25,"NEXT >",()->{page++;init();}).active=page+1<pages;
+        }else{
+            action(24,566,42,22,"<",()->{page--;init();}).active=page>0;
+            action(w-66,566,42,22,">",()->{page++;init();}).active=page+1<pages;
+        }
     }
-    private void buildPotentialPrismManagement(){
-        action(84,94,350,28,prismDraft.enabled?"PRISM USE: ENABLED":"PRISM USE: DISABLED",()->{if(capturePrism()){prismDraft.enabled=!prismDraft.enabled;confirmPrismReset=false;init();}});
-        action(466,94,350,28,"STAT CHOICE: "+(prismDraft.statSelection.equals("LOWEST")?"LOWEST IV FIRST":"RANDOM"),()->{if(capturePrism()){prismDraft.statSelection=prismDraft.statSelection.equals("LOWEST")?"RANDOM":"LOWEST";confirmPrismReset=false;init();}});
-        input("Target IV",String.valueOf(prismDraft.targetIv),84,158,210);
-        input("Stats upgraded per use",String.valueOf(prismDraft.statsPerUse),315,158,210);
-        input("Prisms consumed per use",String.valueOf(prismDraft.prismsPerUse),546,158,270);
-        action(84,236,350,28,"USE LIMIT: "+prismDraft.useLimitPeriod,()->{if(capturePrism()){prismDraft.useLimitPeriod=switch(prismDraft.useLimitPeriod){case "NONE"->"WEEKLY";case "WEEKLY"->"MONTHLY";default->"NONE";};if(prismDraft.useLimitPeriod.equals("NONE"))prismDraft.useLimit=0;else if(prismDraft.useLimit<1)prismDraft.useLimit=1;confirmPrismReset=false;init();}});
-        input("Uses per player per period",String.valueOf(prismDraft.useLimit),466,236,350);
-        action(84,324,350,28,prismDraft.wishlightShopEnabled?"WISHLIGHT SHOP: ENABLED":"WISHLIGHT SHOP: DISABLED",()->{if(capturePrism()){prismDraft.wishlightShopEnabled=!prismDraft.wishlightShopEnabled;init();}});
-        input("Wishlight price",String.valueOf(prismDraft.wishlightPrice),466,324,165);
-        input("Wishlight weekly stock",String.valueOf(prismDraft.wishlightWeeklyStock),651,324,165);
-        action(84,386,350,28,prismDraft.wishprismShopEnabled?"WISHPRISM SHOP: ENABLED":"WISHPRISM SHOP: DISABLED",()->{if(capturePrism()){prismDraft.wishprismShopEnabled=!prismDraft.wishprismShopEnabled;init();}});
-        input("Wishprism price",String.valueOf(prismDraft.wishprismPrice),466,386,165);
-        input("Wishprism weekly stock",String.valueOf(prismDraft.wishprismWeeklyStock),651,386,165);
-        action(84,478,350,28,confirmPrismReset?"CONFIRM RESET USE COUNTS":"RESET EVERYONE'S USE COUNTS",()->{if(confirmPrismReset){if(capturePrism())sendPrism("PRISM_RESET_USES");}else{confirmPrismReset=true;init();}});
-        action(466,520,210,30,"SAVE PRISM SETTINGS",()->{if(capturePrism())sendPrism("PRISM_SAVE");});
-        action(696,520,120,30,"BACK",this::onClose);
-    }
-    private boolean capturePrism(){try{
-        prismDraft.targetIv=Integer.parseInt(text("Target IV"));
-        prismDraft.statsPerUse=Integer.parseInt(text("Stats upgraded per use"));
-        prismDraft.prismsPerUse=Integer.parseInt(text("Prisms consumed per use"));
-        prismDraft.useLimit=Integer.parseInt(text("Uses per player per period"));
-        prismDraft.wishlightPrice=Integer.parseInt(text("Wishlight price"));
-        prismDraft.wishlightWeeklyStock=Integer.parseInt(text("Wishlight weekly stock"));
-        prismDraft.wishprismPrice=Integer.parseInt(text("Wishprism price"));
-        prismDraft.wishprismWeeklyStock=Integer.parseInt(text("Wishprism weekly stock"));
-        PotentialPrismRules25.validate(prismDraft);return true;
-    }catch(Exception e){state.message=e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():"Potential Prism settings must use whole numbers in the allowed ranges.";return false;}}
     private long conversionBank(){return state.wishBanks.getOrDefault(conversionKind.name(),conversionKind==WishKind27.GACHA?state.bankedWishes:0L);}
     private long conversionLimit(){return Math.max(0,Math.min(10000,Math.min(state.wishstone/Wishstone17.RATE,Wishstone17.LIMIT-conversionBank())));}
     private void buildConversion(){
+        int s=shift();
         if(state.regularWishOnly)conversionKind=WishKind27.GACHA;
-        action(230,185,440,24,conversionKind.label,()->{conversionKind=WishKind27.values()[(conversionKind.ordinal()+1)%4];conversionAmount=1;init();}).active=!state.regularWishOnly;
+        action(230+s,185,440,26,conversionKind.label+(state.regularWishOnly?"":" / CHANGE"),()->{conversionKind=WishKind27.values()[(conversionKind.ordinal()+1)%4];conversionAmount=1;init();}).active=!state.regularWishOnly;
         long max=conversionLimit();conversionAmount=(int)Math.max(1,Math.min(conversionAmount,max));
-        action(256,414,54,25,"-10",()->{conversionAmount=Math.max(1,conversionAmount-10);init();}).active=conversionAmount>1;
-        action(320,414,54,25,"-",()->{conversionAmount--;init();}).active=conversionAmount>1;
-        action(384,414,54,25,"+",()->{conversionAmount++;init();}).active=conversionAmount<max;
-        action(448,414,54,25,"+10",()->{conversionAmount=(int)Math.min(max,conversionAmount+10);init();}).active=conversionAmount<max;
-        action(512,414,132,25,"MAX: "+max,()->{conversionAmount=(int)max;init();}).active=max>0;
-        action(285,491,330,27,"CONVERT / "+((long)conversionAmount*160)+" WISHSTONE",()->{
+        action(256+s,414,54,25,"-10",()->{conversionAmount=Math.max(1,conversionAmount-10);init();}).active=conversionAmount>1;
+        action(320+s,414,54,25,"-",()->{conversionAmount--;init();}).active=conversionAmount>1;
+        action(384+s,414,54,25,"+",()->{conversionAmount++;init();}).active=conversionAmount<max;
+        action(448+s,414,54,25,"+10",()->{conversionAmount=(int)Math.min(max,conversionAmount+10);init();}).active=conversionAmount<max;
+        action(512+s,414,132,25,"MAX: "+max,()->{conversionAmount=(int)max;init();}).active=max>0;
+        action(285+s,491,330,27,"CONVERT / "+((long)conversionAmount*160)+" WISHSTONE",()->{
             if(waiting)return;Request request=new Request();request.action="CONVERT";request.wishType=conversionKind.name();request.amount=conversionAmount;request.nonce=state.nonce;waiting=true;
             ClientPlayNetworking.send(new ShopRequest67(Economy67.JSON.toJson(request)));
-        }).active=max>=conversionAmount;
+        }).tone(CelestialKit.Tone.GOLD).price("Convert",0,(long)conversionAmount*160,state.wishstone>=(long)conversionAmount*160).active=max>=conversionAmount;
     }
     private long balance(Offer o){return o.currency.equals("WISHLIGHT")?state.wishlight:state.wishprism;}
     private List<Offer> list(){return state.offers.stream().filter(o->o.currency.equals(exchange)).toList();}
     private String currencyShort(String c){return c.equals("WISHLIGHT")?"Wishlight":"Wishprism";}
+    private static int currencyIcon(String currency){return currency.equals("WISHLIGHT")?2:3;}
     private long serverNow(){return state.serverEpochMs<=0?System.currentTimeMillis():state.serverEpochMs+Math.max(0,(System.nanoTime()-stateReceivedNanos)/1_000_000L);}
     private long timeLeft(long end){return Math.max(0,end-serverNow());}
     private boolean offerAvailable(Offer o){if(o==null)return false;if(o.remaining==0)return false;return !o.rotatingLimited||timeLeft(o.endsAtEpochMs)>0;}
@@ -257,39 +247,57 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
     }catch(Exception e){state.message="IVs must be 0-31 or Randomised.";return false;}}
     private String text(String key){return fields.get(key).getValue().trim();}
     private boolean capture(){try{if(questRewardSave!=null){editing.id="quest_reward";editing.price=1;editing.name=text("Reward name");editing.quantity=Integer.parseInt(text("Quantity"));if(editing.kind.equals("POKEMON"))editing.level=Integer.parseInt(text("Pokemon level"));previews.clear();return true;}editing.id=text("Offer ID");editing.name=text("Display name");editing.price=Integer.parseInt(text("Price"));editing.quantity=Integer.parseInt(text("Quantity"));if(editing.kind.equals("POKEMON"))editing.level=Integer.parseInt(text("Pokemon level"));previews.clear();return true;}catch(Exception e){state.message=questRewardSave!=null?"Quantity and level must be whole numbers.":"Price, quantity and level must be whole numbers.";return false;}}
-    private void input(String label,String value,int x,int y,int width){net.minecraft.client.gui.components.EditBox f=new net.minecraft.client.gui.components.EditBox(font,x,y,width,23,net.minecraft.network.chat.Component.literal(label));f.setMaxLength(120);f.setValue(value);fields.put(label,f);addRenderableWidget(f);}
+    private void input(String label,String value,int x,int y,int width){net.minecraft.client.gui.components.EditBox f=NeonSkin.field(font,x,y,width,23,net.minecraft.network.chat.Component.literal(label));f.setMaxLength(120);f.setValue(value);fields.put(label,f);addRenderableWidget(f);}
     private Action action(int x,int y,int width,int height,String label,Runnable run){return addRenderableWidget(new Action(x,y,width,height,label,run));}
     private final class Action extends net.minecraft.client.gui.components.Button {
-        final int x,y,w,h;final String label;float hover;
+        final int x,y,w,h;final String label;float hover;private CelestialKit.Tone tone=CelestialKit.Tone.ICE;private boolean tab,chosen;
+        /** The currency drawn beside the label or the price, or -1, and the price that replaces the label. */
+        private int icon=-1;private String verb,amount;private boolean affordable=true;
+        Action tone(CelestialKit.Tone value){tone=value;return this;}
+        Action icon(int value){icon=value;return this;}
+        Action price(String value,int currency,long cost,boolean enough){verb=value;icon=currency;amount=number(cost);affordable=enough;return this;}
+        private void celestialLabel(net.minecraft.client.gui.GuiGraphics g){
+            int size=Math.min(18,h-8);
+            if(tab){
+                String text=ScheduleSkin.display(label);float k=Math.min(1.1f,(w-size-26)/(float)Math.max(1,CelestialKit.width(text)));
+                float wide=CelestialKit.width(text)*k,left=x+(w-wide-size-6)/2f;
+                CurrencyTextures18.draw(g,icon,Math.round(left),y+(h-size)/2,size);
+                CelestialKit.label(g,text,left+size+6,y+(h-8*k)/2f,k,active?tone.color:CelestialKit.OFF);return;
+            }
+            int lead=verb.isEmpty()?0:font.width(verb)+7,left=x+(w-lead-size-5-font.width(amount))/2,ty=y+(h-7)/2;
+            if(lead>0)g.drawString(font,verb,left,ty,active?CelestialKit.BODY:CelestialKit.OFF,active);
+            CurrencyTextures18.draw(g,icon,left+lead,y+(h-size)/2,size);
+            g.drawString(font,amount,left+lead+size+5,ty,!affordable?CelestialKit.Tone.BRONZE.color:active?CelestialKit.BODY:CelestialKit.OFF,true);
+        }
+        Action tab(CelestialKit.Tone value,boolean selected){tone=value;tab=true;chosen=selected;return this;}
         Action(int x,int y,int w,int h,String label,Runnable run){super(x,y,w,h,net.minecraft.network.chat.Component.literal(label),b->{if(!waiting)run.run();},DEFAULT_NARRATION);this.x=x;this.y=y;this.w=w;this.h=h;this.label=label;}
-        public void renderWidget(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){hover+=(mx>=x&&mx<x+w&&my>=y&&my<y+h?1-hover:-hover)*.25f;int accent=label.contains("WISHPRISM")?0xffbb9ae2:label.contains("RANDOM")||label.contains("RND ON")?0xff75cfb3:label.contains("EXACT")?0xffe3c983:0xff8399bb;
+        public void renderWidget(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){hover+=(mx>=x&&mx<x+w&&my>=y&&my<y+h?1-hover:-hover)*.25f;
+            if(celestial()){
+                boolean over=mx>=x&&mx<x+w&&my>=y&&my<y+h||isFocused();
+                boolean own=icon>=0;
+                if(tab)CelestialKit.tab(g,x,y,w,h,own?"":ScheduleSkin.display(label),tone,active,chosen,over);else CelestialKit.button(g,x,y,w,h,own?"":label,tone,active,over);
+                if(own)celestialLabel(g);
+                return;
+            }
+            if(tab&&chosen&&neon()){NeonSkin.button(g,x,y,w,h,"> "+label,active,hover>.1);return;}
+            int accent=label.contains("WISHPRISM")?0xffbb9ae2:label.contains("RANDOM")||label.contains("RND ON")?0xff75cfb3:label.contains("EXACT")?0xffe3c983:0xff8399bb;
             com.cobbleserverutils.client.EditorSkin43.widget(g,x,y,w,h,label,accent,active,hover>.1);}
     }
     public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
-        g.fillGradient(0,0,width,height,0xff0b1327,0xff243951);var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
+        if(neon())NeonSkin.backdrop(g,width,height);else if(celestial())CelestialKit.backdrop(g,width,height);else g.fillGradient(0,0,width,height,0xff0b1327,0xff243951);var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
         try{
             double themeTime=System.nanoTime()*1e-9;boolean premium=exchange.equals("WISHPRISM");
-            ShopTheme72.background(g,premium,themeTime,w);
-            title(g,questRewardSave!=null&&!settings?"QUEST REWARD EDITOR":state.mode.equals("PRISM_ADMIN")?"POTENTIAL PRISM / SERVER SETTINGS":state.mode.equals("IV")?"POTENTIAL PRISM":autoManagement?"AUTO SHOP MANAGEMENT":settings?"POKEMON SETTINGS":state.mode.equals("EDIT")?"WISH EXCHANGE / EDITOR":exchange.equals("CONVERT")?"WISHSTONE CONVERTER":"WISH EXCHANGE",24,24,0xfff2d991);
+            if(celestial())celestialHeader(g);
+            else{
+            if(!neon())ShopTheme72.background(g,premium,themeTime,w);
+            header(g,questRewardSave!=null&&!settings?"QUEST REWARD EDITOR":state.mode.equals("IV")?"POTENTIAL PRISM":autoManagement?"AUTO SHOP MANAGEMENT":settings?"POKEMON SETTINGS":state.mode.equals("EDIT")?"WISH EXCHANGE / EDITOR":exchange.equals("CONVERT")?"WISHSTONE CONVERTER":"WISH EXCHANGE",24,24,0xfff2d991);
             if(state.mode.equals("SHOP")&&editing==null&&!settings&&choosing==null&&details==null&&state.purchase==null){title(g,"Gacha Wishes "+state.wishes+"  (bank "+state.bankedWishes+")",24,43,0xffbacde5);
             if(!exchange.equals("CONVERT")&&state.wishResetAtEpochMs>0)title(g,"WISHES / "+state.autoShop.wishCycle+" RESET  "+duration(timeLeft(state.wishResetAtEpochMs)),24,55,0xff9fc9df);
             int cx=wideShop()?310:320,step=wideShop()?(w-310)/3:185;
             currency(g,null,"Wishstone "+state.wishstone,cx,46);WishstoneArt17.icon(g,cx,41,1);currency(g,Economy67.WISHLIGHT,"Wishlight "+state.wishlight,cx+step,46);currency(g,Economy67.WISHPRISM,"Wishprism "+state.wishprism,cx+step*2,46);}
-            if(state.purchase!=null)receipt(g);
-            else if(state.mode.equals("PRISM_ADMIN")){
-                panel(g,60,72,780,500,0xffa88bd3);
-                title(g,"BALANCE THE POTENTIAL PRISM WITHOUT EDITING CONFIG FILES",84,78,0xffffe0a3);
-                title(g,"EFFECT",84,132,0xffe4c8ff);
-                title(g,"Lower the IV target / raise item cost to nerf it; increase stats per use or use LOWEST IV to buff it.",84,190,0xffaebed5);
-                title(g,"PLAYER USE LIMIT",84,210,0xffe4c8ff);
-                String limitInfo=prismDraft.useLimitPeriod.equals("NONE")?"No per-player usage cap.":prismDraft.useLimit+" use(s) per player / "+prismDraft.useLimitPeriod.toLowerCase(java.util.Locale.ROOT)+". Weekly uses the shop reset weekday; monthly resets on the 1st (UTC).";
-                title(g,font.plainSubstrByWidth(limitInfo,720),84,278,0xffaebed5);
-                title(g,"BUILT-IN SHOP LISTINGS",84,296,0xffe4c8ff);
-                title(g,"Price and weekly stock are independent for Wishlight and Wishprism. Stock 0 = unlimited.",84,430,0xffaebed5);
-                title(g,"Disabling a listing removes only that built-in shop offer; it does not disable the item itself.",84,450,0xff93aec9);
-                labels(g);
             }
-            else if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);String effect=(cfg.statSelection.equals("LOWEST")?"Lowest":"Random")+" "+cfg.statsPerUse+" eligible IV"+(cfg.statsPerUse==1?"":"s")+" -> "+cfg.targetIv+" / costs "+cfg.prismsPerUse+" prism"+(cfg.prismsPerUse==1?"":"s")+".";title(g,effect,24,76,0xffb9cbe0);String limit=state.prismUsesRemaining<0?"Server use limit: unlimited":(cfg.useLimitPeriod+" uses: "+state.prismUsesThisPeriod+" / "+cfg.useLimit+(state.prismUseResetAtEpochMs>0?" / resets in "+duration(timeLeft(state.prismUseResetAtEpochMs)):""));title(g,limit,24,91,state.prismUsesRemaining==0?0xffffa090:0xff9fd6e9);if(!cfg.enabled)title(g,"Potential Prism use is disabled by the server.",500,91,0xffff9b9b);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=24+(i%3)*286,y=120+(i/3)*170;panel(g,x,y,280,155,0xffbaa4ed);title(g,p.name,x+12,y+16,0xfff0dbad);title(g,"HP / ATK / DEF / SpA / SpD / SPE",x+8,y+53,0xff92a2bf);title(g,Arrays.toString(p.ivs),x+12,y+80,0xffd7e0f1);}}
+            if(state.purchase!=null){pose.pushPose();pose.translate(shift(),0,0);try{receipt(g);}finally{g.flush();pose.popPose();}}
+            else if(state.mode.equals("IV")){PotentialPrismSettings cfg=copyPrism(state.prismSettings);String effect=(cfg.statSelection.equals("LOWEST")?"Lowest":"Random")+" "+cfg.statsPerUse+" eligible IV"+(cfg.statsPerUse==1?"":"s")+" -> "+cfg.targetIv+" / costs "+cfg.prismsPerUse+" prism"+(cfg.prismsPerUse==1?"":"s")+".";title(g,effect,44,76,0xffb9cbe0);String limit=state.prismUsesRemaining<0?"Server use limit: unlimited":(cfg.useLimitPeriod+" uses: "+state.prismUsesThisPeriod+" / "+cfg.useLimit+(state.prismUseResetAtEpochMs>0?" / resets in "+duration(timeLeft(state.prismUseResetAtEpochMs)):""));title(g,limit,44,91,state.prismUsesRemaining==0?0xffffa090:0xff9fd6e9);if(!cfg.enabled)title(g,"Potential Prism use is disabled by the server.",500,91,0xffff9b9b);for(int i=0;i<state.party.size();i++){PartyEntry p=state.party.get(i);int x=44+(i%3)*274,y=120+(i/3)*170;if(celestial())CelestialKit.quest(g,x,y,264,155,CelestialKit.Tone.VIOLET,false);else panel(g,x,y,264,155,0xffbaa4ed);title(g,p.name,x+12,y+16,0xfff0dbad);title(g,"HP / ATK / DEF / SpA / SpD / SPE",x+8,y+53,0xff92a2bf);title(g,Arrays.toString(p.ivs),x+12,y+80,0xffd7e0f1);}}
             else if(autoManagement&&wishManagement){
                 panel(g,105,112,690,420,0xff7f95bb);
                 title(g,"WISH PURCHASE RULES",140,126,0xffffe2a4);
@@ -316,16 +324,18 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
                 }
                 title(g,"GLOBAL WEEKLY REFRESH DAY",140,354,0xffffdfa1);
                 title(g,dayName(autoDraft.weeklyResetDay)+" \u2022 00:00 UTC",610,354,0xff9fd6e9);
-                int sx=166,sy=382,sw=568;g.fill(sx,sy,sx+sw,sy+3,0xff536984);g.fill(sx,sy+1,sx+(autoDraft.weeklyResetDay-1)*sw/6,sy+3,0xff7dd6df);
-                for(int i=0;i<7;i++){int xx=sx+i*sw/6;boolean sel=i+1==autoDraft.weeklyResetDay;g.fill(xx-2,sy-5,xx+3,sy+8,sel?0xffffd878:0xff8aa5bf);title(g,new String[]{"MON","TUE","WED","THU","FRI","SAT","SUN"}[i],xx-10,sy+15,sel?0xffffdf91:0xff9fb4cc);}
+                int sx=166,sy=382,sw=568;
+                for(int i=0;i<7;i++){int xx=sx+i*sw/6;boolean sel=i+1==autoDraft.weeklyResetDay;if(!sel)g.fill(xx,sy-8,xx+1,sy+9,0xff3d6282);String name=new String[]{"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}[i];title(g,name,xx-font.width(name)/2,sy+14,sel?0xffffdf91:0xff9fb4cc);}
+                NeonSkin.drawSlider(g,sx-6,sy,sw+12,(autoDraft.weeklyResetDay-1)/6d,NeonSkin.Tone.GOLD,draggingDaySlider?"pressed":(mx-ox)/scale>=150&&(mx-ox)/scale<=750&&(my-oy)/scale>=370&&(my-oy)/scale<=394?"hover":"idle");
                 title(g,"Click or drag the slider. Saving a different day starts a fresh weekly cycle for everyone.",140,420,0xff93aec9);
                 title(g,"Manual reset clears purchase counts only; it does NOT move the current refresh timer.",140,497,0xffd3ba9a);
                 labels(g);
             }
             else if(settings&&choosing!=null){title(g,"SELECT "+choosing.toUpperCase(java.util.Locale.ROOT),40,98,0xffe3d4ae);}
-            else if(settings){panel(g,24,84,288,440,0xff8b9bbc);previews.draw(g,editing,40,130,256,270);title(g,font.plainSubstrByWidth(editing.name,256),40,105,0xfff1dfb1);title(g,"LIVE FORM PREVIEW",40,416,0xffedd18e);title(g,"Level "+editing.level+" / "+editing.statMode,40,437,0xffbdcce0);title(g,editing.statMode.equals("EXACT")?"Defaults are fixed when saved.":questRewardSave!=null?"Unspecified values roll when claimed.":"Unspecified values roll on purchase.",40,463,0xff9ab3ce);title(g,"Type a value from 0 to 31; RND allows a fresh roll.",330,482,0xffa9b9d3);title(g,"NATURE",605,143,0xffc0d2e8);title(g,"ABILITY",330,196,0xffc0d2e8);title(g,"HELD ITEM",605,196,0xffc0d2e8);labels(g);}
-            else if(details!=null){previews.draw(g,details,40,100,350,390);info(g,details,425,120,420);}
-            else if(editing!=null){panel(g,24,118,542,395,0xff7186aa);panel(g,580,118,296,395,0xff8a7bb5);title(g,questRewardSave!=null?"REWARD PREVIEW":"OFFER PREVIEW",596,134,0xffe6d29d);previews.draw(g,editing,596,155,264,225);title(g,font.plainSubstrByWidth(editing.name,250),596,395,0xffe9e3d4);title(g,editing.kind.equals("POKEMON")?"Lv. "+editing.level+" / "+editing.statMode:"Quantity: "+editing.quantity,596,416,0xffc2d1e7);title(g,questRewardSave!=null?"Granted when this quest is claimed":"Price: "+editing.price+" "+currencyShort(editing.currency),596,438,0xffd3c2f1);title(g,"Selected: "+font.plainSubstrByWidth(editing.value,460),40,187,0xffb5c9df);title(g,"Choose the reward players receive.",40,360,0xffa9bdd7);if(questRewardSave==null)title(g,"Choose the currency spent at checkout.",300,360,0xffa9bdd7);title(g,editing.kind.equals("POKEMON")?"Pokemon Editor controls form, nature, ability and IVs.":"Items are delivered directly to the inventory.",40,432,0xffaec4db);labels(g);}
+            else if(settings){panel(g,24,84,288,440,0xff8b9bbc);previews.draw(g,editing,40,130,256,270,false);title(g,font.plainSubstrByWidth(editing.name,256),40,105,0xfff1dfb1);title(g,"LIVE FORM PREVIEW",40,416,0xffedd18e);title(g,"Level "+editing.level+" / "+editing.statMode,40,437,0xffbdcce0);title(g,editing.statMode.equals("EXACT")?"Defaults are fixed when saved.":questRewardSave!=null?"Unspecified values roll when claimed.":"Unspecified values roll on purchase.",40,463,0xff9ab3ce);title(g,"Type a value from 0 to 31; RND allows a fresh roll.",330,482,0xffa9b9d3);title(g,"NATURE",605,143,0xffc0d2e8);title(g,"ABILITY",330,196,0xffc0d2e8);title(g,"HELD ITEM",605,196,0xffc0d2e8);labels(g);}
+            else if(details!=null)drawDetails(g,(mx-ox)/scale,(my-oy)/scale);
+            else if(editing!=null){panel(g,24,118,542,395,0xff7186aa);panel(g,580,118,296,395,0xff8a7bb5);title(g,questRewardSave!=null?"REWARD PREVIEW":"OFFER PREVIEW",596,134,0xffe6d29d);previews.draw(g,editing,596,155,264,225,false);title(g,font.plainSubstrByWidth(editing.name,250),596,395,0xffe9e3d4);title(g,editing.kind.equals("POKEMON")?"Lv. "+editing.level+" / "+editing.statMode:"Quantity: "+editing.quantity,596,416,0xffc2d1e7);title(g,questRewardSave!=null?"Granted when this quest is claimed":"Price: "+editing.price+" "+currencyShort(editing.currency),596,438,0xffd3c2f1);title(g,"Selected: "+font.plainSubstrByWidth(editing.value,460),40,187,0xffb5c9df);title(g,"Choose the reward players receive.",40,360,0xffa9bdd7);if(questRewardSave==null)title(g,"Choose the currency spent at checkout.",300,360,0xffa9bdd7);title(g,editing.kind.equals("POKEMON")?"Pokemon Editor controls form, nature, ability and IVs.":"Items are delivered directly to the inventory.",40,432,0xffaec4db);labels(g);}
+            else if(exchange.equals("CONVERT")&&celestial())celestialConversion(g,themeTime);
             else if(exchange.equals("CONVERT")&&!state.mode.equals("EDIT")){
                 g.fill(422,103,591,105,0xffb8e6ed);
                 WishstoneArt17.panel(g,state.wishstone,conversionBank(),conversionAmount,themeTime);
@@ -334,9 +344,10 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
                 try{wishPose.translate(588,231,0);wishPose.scale(4,4,1);g.renderItem(new net.minecraft.world.item.ItemStack(WishTypes27.item(conversionKind)),0,0);g.flush();}
                 finally{wishPose.popPose();}
             }
+            else if(celestial())celestialOffers(g,list(),(mx-ox)/scale,(my-oy)/scale);
             else {
-                List<Offer> list=list();ShopTabs44.draw(g,premium,w,wideShop()?ShopLayout37.tabWidth(w):185);if(list.isEmpty()){
-                    ShopTheme72.empty(g,premium,themeTime);
+                List<Offer> list=list();if(!neon())ShopTabs44.draw(g,premium,w,wideShop()?ShopLayout37.tabWidth(w):185);if(list.isEmpty()){
+                    if(neon())NeonSkin.panel(g,125,135,650,400);else ShopTheme72.empty(g,premium,themeTime);
                     g.drawCenteredString(font,premium?"WISHPRISM EXCHANGE":"WISHLIGHT EXCHANGE",450,162,0xffd7c296);
                     g.drawCenteredString(font,"NEW DISCOVERIES AWAIT",450,352,0xffffe4ad);
                     g.drawCenteredString(font,"There are no offers in this exchange yet.",450,376,0xffbccfdf);
@@ -346,20 +357,24 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
                     currency(g,Economy67.WISHPRISM,"EARN WISHPRISM",473,451);
                     title(g,"Rare and higher pulls grant Wishprism.",474,478,0xffb3cddd);
                 }
-                for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=118+(i/3)*214,cw=offerWidth();ShopTheme72.card(g,x,y,cw,premium,(mx-ox)/scale>=x&&(mx-ox)/scale<x+cw&&(my-oy)/scale>=y&&(my-oy)/scale<y+208,themeTime,i);previews.draw(g,o,x+10,y+10,cw-22,103);g.drawCenteredString(font,font.plainSubstrByWidth(o.name,cw-24),x+cw/2,y+118,0xfff5e9d1);String sub=o.rotatingLimited?"LIMITED \u2022 "+font.plainSubstrByWidth(o.bannerName,cw-40):(o.kind.equals("POKEMON")?"Lv. "+o.level+" / "+o.statMode+(o.shiny?" / SHINY":""):"ITEM / x"+o.quantity);g.drawCenteredString(font,sub,x+cw/2,y+142,o.rotatingLimited?0xffffd08a:0xffb8cadf);String st=status(o);if(!st.isEmpty())g.drawCenteredString(font,st,x+cw/2,y+159,o.rotatingLimited?0xffffaa88:(o.weeklyLimit>0?0xff9fd6e9:0xff8ea6bf));}
-                g.drawCenteredString(font,"PAGE "+(page+1),w/2,580,0xffaebed5);
+                for(int i=0;i<6&&page*6+i<list.size();i++){Offer o=list.get(page*6+i);int x=offerX(i),y=118+(i/3)*214,cw=offerWidth();if(neon())NeonSkin.card(g,x,y,cw,208,premium?NeonSkin.Tone.VIOLET:NeonSkin.Tone.ICE);else ShopTheme72.card(g,x,y,cw,premium,(mx-ox)/scale>=x&&(mx-ox)/scale<x+cw&&(my-oy)/scale>=y&&(my-oy)/scale<y+208,themeTime,i);previews.draw(g,o,x+10,y+10,cw-22,103,!neon());g.drawCenteredString(font,font.plainSubstrByWidth(o.name,cw-24),x+cw/2,y+118,0xfff5e9d1);String sub=o.rotatingLimited?"LIMITED \u2022 "+font.plainSubstrByWidth(o.bannerName,cw-40):(o.kind.equals("POKEMON")?"Lv. "+o.level+" / "+o.statMode+(o.shiny?" / SHINY":""):"ITEM / x"+o.quantity);g.drawCenteredString(font,sub,x+cw/2,y+142,o.rotatingLimited?0xffffd08a:0xffb8cadf);String st=status(o);if(!st.isEmpty())g.drawCenteredString(font,st,x+cw/2,y+159,o.rotatingLimited?0xffffaa88:(o.weeklyLimit>0?0xff9fd6e9:0xff8ea6bf));}
+                g.drawCenteredString(font,"Page "+(page+1)+" / "+Math.max(1,(list.size()+5)/6),w/2,573,0xffaebed5);
             }
             super.render(g,(int)((mx-ox)/scale),(int)((my-oy)/scale),dt);
-            if(!state.message.isEmpty()&&state.purchase==null)g.drawCenteredString(font,font.plainSubstrByWidth(state.message,800),450,585,0xffffd98e);
-            if(waiting)g.drawCenteredString(font,"Processing...",450,585,0xffffd98e);
+            if(!state.message.isEmpty()&&state.purchase==null)g.drawCenteredString(font,font.plainSubstrByWidth(state.message,800),w/2,messageY(),0xffffd98e);
+            if(waiting)g.drawCenteredString(font,"Processing...",w/2,messageY(),0xffffd98e);
             g.flush();
         }finally{pose.popPose();}
+        if(showingOffer())com.cobbleserverutils.client.RewardStatsPage.tooltip(g,mx,my);
     }
+    /** Whether the stats page of an offer is open, whose model can be turned with the mouse. */
+    private boolean showingOffer(){return details!=null&&celestial()&&state.mode.equals("SHOP")&&state.purchase==null&&editing==null;}
+    private boolean turning;
     private void receipt(net.minecraft.client.gui.GuiGraphics g){
         Purchase r=state.purchase;double elapsed=(System.nanoTime()-revealStart)/1e9;double t=r.animated?Math.min(1,elapsed/.8):1;
         var pose=g.pose();pose.pushPose();try{
         if(t<1){pose.translate(450,0,0);pose.scale((float)Math.max(.035,Math.abs(Math.cos(t*Math.PI))),1,1);pose.translate(-450,0,0);if(t<.5){panel(g,260,95,380,430,0xffc4afff);g.drawCenteredString(font,"REVEALING...",450,300,0xffedddff);return;}}
-        panel(g,24,83,852,446,0xffb4a5e4);previews.draw(g,r.pokemon,40,100,345,400);title(g,"POKEMON RECEIVED",422,102,0xffffe2a4);info(g,r.pokemon,422,124,430);
+        panel(g,24,83,852,446,0xffb4a5e4);previews.draw(g,r.pokemon,40,100,345,400,!celestial());title(g,"POKEMON RECEIVED",422,102,0xffffe2a4);info(g,r.pokemon,422,124,430);
         title(g,font.plainSubstrByWidth("Moves: "+String.join(", ",r.moves),430),422,316,0xffaebfd4);
         title(g,"STAT          VALUE       IV       EV",422,349,0xffe1c4fb);
         for(int i=0;i<6;i++)title(g,String.format(java.util.Locale.ROOT,"%-5s         %-3d         %-2d       %d",ShopPokemon69.LABELS[i],r.stats[i],r.ivs[i],r.evs[i]),422,372+i*19,0xffd8e4ee);
@@ -378,17 +393,130 @@ public final class ShopScreen67 extends net.minecraft.client.gui.screens.Screen 
     }
     private static String value(String s,String fallback){return s.isBlank()?fallback:s;}
     private void currency(net.minecraft.client.gui.GuiGraphics g,net.minecraft.world.item.Item item,String label,int x,int y){int cw=wideShop()?(w-310)/3-7:180;
-        if(y==46&&com.cobbleserverutils.client.UiStyle36.modern()){int accent=label.startsWith("Wishprism")?0xffc3a4eb:label.startsWith("Wishlight")?0xff91dfeb:0xffb5b8f0;
+        if(y==46&&UiStyle36.modern()){int accent=label.startsWith("Wishprism")?0xffc3a4eb:label.startsWith("Wishlight")?0xff91dfeb:0xffb5b8f0;
             g.fillGradient(x-6,y-9,x+cw-6,y+15,0xec243d4e,0xf00c1c2b);g.fill(x-6,y-6,x-4,y+12,accent);
             if(item!=null)g.renderItem(new net.minecraft.world.item.ItemStack(item),x,y-4);title(g,font.plainSubstrByWidth(label,cw-29),x+23,y,0xffe1e9e9);return;}
         if(y==46){g.fill(x-6,y-6,x+cw-6,y+16,0xff354861);g.fill(x-5,y-5,x+cw-7,y+15,0xff101d31);}if(item!=null)g.renderItem(new net.minecraft.world.item.ItemStack(item),x,y-3);title(g,font.plainSubstrByWidth(label,cw-29),x+23,y,0xffd2c0f4);}
 
     private void labels(net.minecraft.client.gui.GuiGraphics g){for(var e:fields.entrySet())title(g,e.getKey(),e.getValue().getX(),e.getValue().getY()-12,0xffc0d2e8);}
-    private void title(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y,int color){g.drawString(font,text,x,y,color);}
-    private void panel(net.minecraft.client.gui.GuiGraphics g,int x,int y,int width,int height,int edge){com.cobbleserverutils.client.EditorSkin43.panel(g,x,y,width,height,0,edge);}
-    public boolean mouseClicked(double x,double y,int b){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&!wishManagement&&b==0&&lx>=150&&lx<=750&&ly>=370&&ly<=420){setSliderDay(lx);draggingDaySlider=true;return true;}return super.mouseClicked(lx,ly,b);}
-    public boolean mouseReleased(double x,double y,int b){if(draggingDaySlider&&b==0){draggingDaySlider=false;return true;}return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
-    public boolean mouseDragged(double x,double y,int b,double dx,double dy){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&!wishManagement&&draggingDaySlider&&b==0){setSliderDay(lx);return true;}return super.mouseDragged(lx,ly,b,dx/scale,dy/scale);}
+    private void title(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y,int color){
+        if(neon()){
+            boolean caps=text.length()>3&&text.equals(text.toUpperCase(java.util.Locale.ROOT))&&!text.equals(text.toLowerCase(java.util.Locale.ROOT));
+            int rgb=color&0xffffff;
+            boolean section=rgb==0xffe2a4||rgb==0xffe0a3||rgb==0xe4c8ff||rgb==0xffdfa1||rgb==0xe6d29d||rgb==0xedd18e||rgb==0xe3d4ae;
+            if(caps&&section)NeonSkin.heading(g,ScheduleSkin.display(text),x,y-1);else NeonSkin.text(g,text,x,y,color);
+        }else g.drawString(font,celestial()?ScheduleSkin.display(text):text,x,y,color);
+    }
+    private void header(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y,int color){
+        if(neon())NeonSkin.title(g,ScheduleSkin.display(text),x,y-3,1.6f);else title(g,text,x,y,color);
+    }
+    /** The server's answer sits just inside the bottom edge of the page. */
+    private int messageY(){return celestial()?569:587;}
+    private static CelestialKit.Tone offerTone(Offer o){
+        String id=(o.value+" "+o.name).toLowerCase(java.util.Locale.ROOT);
+        if(id.contains("solar"))return CelestialKit.Tone.GOLD;
+        if(id.contains("lunar")||id.contains("wishstone"))return CelestialKit.Tone.VIOLET;
+        if(id.contains("verdant"))return CelestialKit.Tone.MINT;
+        if(o.rotatingLimited||o.shiny)return CelestialKit.Tone.GOLD;
+        return o.kind.equals("POKEMON")?CelestialKit.Tone.VIOLET:CelestialKit.Tone.ICE;
+    }
+    private static String number(long value){return String.format(java.util.Locale.ROOT,"%,d",value);}
+    /** The gold window, the page title and, on the exchange itself, the balances and reset clock. */
+    private void celestialHeader(net.minecraft.client.gui.GuiGraphics g){
+        int left=ShopLayout37.MARGIN,right=w-ShopLayout37.MARGIN;
+        CelestialKit.window(g,14,8,w-28,584);
+        CelestialKit.title(g,state.mode.equals("IV")?"Potential Prism":details!=null?"Offer details":exchange.equals("CONVERT")?"Wishstone converter":"Wish exchange",left,32);
+        CelestialKit.rule(g,left,61,right-left);
+        if(!state.mode.equals("SHOP")||state.purchase!=null)return;
+        String[] names={"Wishstone","Wishlight","Wishprism"};long[] amounts={state.wishstone,state.wishlight,state.wishprism};
+        CelestialKit.Tone[] tones={CelestialKit.Tone.VIOLET,CelestialKit.Tone.ICE,CelestialKit.Tone.GOLD};int[] icons={0,2,3};
+        int x=right-70;
+        for(int i=2;i>=0;i--){
+            String amount=number(amounts[i]);int cw=CelestialKit.walletWidth(names[i],amount);
+            x-=cw;CelestialKit.wallet(g,x,27,cw,25,names[i],amount,tones[i]);CurrencyTextures18.draw(g,icons[i],x+9,31,17);x-=8;
+        }
+        if(details!=null)return;
+        g.drawString(font,"Gacha Wishes "+number(state.wishes)+"  /  Bank "+number(state.bankedWishes),left,69,CelestialKit.MUTED,false);
+        if(!exchange.equals("CONVERT")&&state.wishResetAtEpochMs>0){
+            String reset=ScheduleSkin.display(state.autoShop.wishCycle)+" reset in "+duration(timeLeft(state.wishResetAtEpochMs));
+            g.drawString(font,reset,right-font.width(reset),69,CelestialKit.MUTED,false);
+        }
+    }
+    private void celestialOffers(net.minecraft.client.gui.GuiGraphics g,List<Offer> list,double mx,double my){
+        com.cobbleserverutils.client.RewardStatsPage.closeOffer();
+        if(list.isEmpty()){
+            int x=ShopLayout37.MARGIN;
+            CelestialKit.Tone tone=exchange.equals("WISHPRISM")?CelestialKit.Tone.VIOLET:CelestialKit.Tone.ICE;
+            CelestialKit.offer(g,x,ShopLayout37.OFFER_Y,w-x*2,405,tone,false);
+            CelestialKit.orbit(g,w/2f,240,170,tone);
+            CurrencyTextures18.draw(g,tone==CelestialKit.Tone.ICE?2:3,w/2-32,208+Math.round(CelestialKit.bob(3)),64);
+            CelestialKit.labelCentred(g,"New discoveries await",w/2f,352,1.5f,CelestialKit.TITLE);
+            g.drawCenteredString(font,"There are no offers in this exchange yet.",w/2,380,CelestialKit.BODY);
+            g.drawCenteredString(font,"Every wish grants 5 Wishlight. Rare and higher pulls grant Wishprism.",w/2,400,CelestialKit.MUTED);
+        }
+        for(int i=0;i<6&&page*6+i<list.size();i++){
+            Offer o=list.get(page*6+i);int x=offerX(i),y=ShopLayout37.offerY(i),cw=offerWidth(),ch=ShopLayout37.OFFER_H;CelestialKit.Tone tone=offerTone(o);
+            boolean pokemon=o.kind.equals("POKEMON");
+            CelestialKit.offer(g,x,y,cw,ch,tone,mx>=x&&mx<x+cw&&my>=y&&my<y+ch);
+            CelestialKit.orbit(g,x+cw/2f,y+57,96,tone);
+            // Only the reward floats; the rings stay put.
+            if(pokemon)previews.draw(g,o,x+12,y+8,cw-24,100,false);else floating(g,o,x+12,y+17,cw-24,80,3);
+            g.drawCenteredString(font,font.plainSubstrByWidth(o.name,cw-24),x+cw/2,y+114,CelestialKit.BODY);
+            String about=o.rotatingLimited?"Limited / "+font.plainSubstrByWidth(o.bannerName,cw-70):pokemon?"Lv. "+o.level+" / "+(o.statMode.equals("EXACT")?"Fixed stats":"Random stats")+(o.shiny?" / Shiny":""):"x"+o.quantity;
+            String stock=o.rotatingLimited?(timeLeft(o.endsAtEpochMs)<=0?"Expired":"Ends in "+duration(timeLeft(o.endsAtEpochMs))):o.remaining==0?"Sold out":
+                o.wishOffer&&o.remaining>=0?o.remaining+(state.autoShop.wishCycle.equals("MONTHLY")?" left this month":" left this week"):o.weeklyLimit>0?Math.max(0,o.remaining)+" / "+o.weeklyLimit+" left this week":o.builtin?"No limit":"";
+            g.drawCenteredString(font,font.plainSubstrByWidth(about,cw-24),x+cw/2,y+129,CelestialKit.MUTED);
+            if(!stock.isEmpty())g.drawCenteredString(font,stock,x+cw/2,y+143,o.remaining==0?CelestialKit.Tone.BRONZE.color:o.rotatingLimited?CelestialKit.Tone.GOLD.color:CelestialKit.MUTED);
+        }
+        g.drawCenteredString(font,"Page "+(page+1)+" / "+Math.max(1,(list.size()+5)/6),w/2,549,CelestialKit.MUTED);
+    }
+    private void floating(net.minecraft.client.gui.GuiGraphics g,Offer o,int x,int y,int width,int height,float distance){
+        var pose=g.pose();pose.pushPose();
+        try{pose.translate(0,CelestialKit.bob(distance),0);previews.draw(g,o,x,y,width,height,false);g.flush();}finally{pose.popPose();}
+    }
+    private void drawDetails(net.minecraft.client.gui.GuiGraphics g,double mx,double my){
+        if(!celestial()){previews.draw(g,details,40,100,350,390);info(g,details,425,120,420);return;}
+        CelestialKit.Tone tone=offerTone(details);
+        int left=ShopLayout37.MARGIN,room=w-left*2;
+        CelestialKit.offer(g,left,74,room,448,tone,false);
+        float k=Math.min((room-40)/(float)com.cobbleserverutils.client.RewardStatsPage.OFFER_WIDTH,412f/com.cobbleserverutils.client.RewardStatsPage.OFFER_HEIGHT);
+        List<String> chips=new ArrayList<>();
+        if(details.rotatingLimited){chips.add("Limited");if(!details.bannerName.isBlank())chips.add(font.plainSubstrByWidth(ScheduleSkin.display(details.bannerName),150));}
+        if(details.shiny)chips.add("Shiny");
+        boolean expired=timeLeft(details.endsAtEpochMs)<=0;
+        String[] stock=details.rotatingLimited?new String[]{expired?"Offer":"Ends in",expired?"Expired":duration(timeLeft(details.endsAtEpochMs))}
+            :new String[]{"Stock",details.remaining==0?"Sold out":details.wishOffer&&details.remaining>=0?details.remaining+(state.autoShop.wishCycle.equals("MONTHLY")?" left this month":" left this week")
+                :details.weeklyLimit>0?Math.max(0,details.remaining)+" / "+details.weeklyLimit+" left this week":"No limit"};
+        String gives=details.id.equals("builtin_wl_exp_xxl")?"2 x XL EXP Candy":details.kind.equals("POKEMON")?"1":String.valueOf(details.quantity);
+        com.cobbleserverutils.client.RewardStatsPage.offer(g,details,previews.stack(details),tone.color,chips,new String[][]{stock,{"You receive",gives}},
+            (w-com.cobbleserverutils.client.RewardStatsPage.OFFER_WIDTH*k)/2,92,k,mx,my);
+    }
+    private void celestialConversion(net.minecraft.client.gui.GuiGraphics g,double time){
+        int s=shift(),cx=450+s;CelestialKit.Tone tone=switch(conversionKind){case SOLAR->CelestialKit.Tone.GOLD;case LUNAR->CelestialKit.Tone.VIOLET;case VERDANT->CelestialKit.Tone.MINT;default->CelestialKit.Tone.ICE;};
+        CelestialKit.offer(g,95+s,ShopLayout37.OFFER_Y,710,412,CelestialKit.Tone.GOLD,false);
+        CelestialKit.labelCentred(g,"Turn your journey into wishes",cx,140,1.35f,CelestialKit.TITLE);
+        g.drawCenteredString(font,"Earn Wishstone through quests. Keep it safely in your bank.",cx,163,CelestialKit.MUTED);
+        CelestialKit.orbit(g,274+s,268,104,CelestialKit.Tone.VIOLET);CelestialKit.orbit(g,626+s,268,104,tone);
+        CurrencyTextures18.draw(g,0,242+s,236+Math.round(CelestialKit.bob(3)),64);
+        var pose=g.pose();pose.pushPose();
+        try{pose.translate(594+s,236+CelestialKit.bob(3),0);pose.scale(4,4,1);g.renderItem(new net.minecraft.world.item.ItemStack(WishTypes27.item(conversionKind)),0,0);g.flush();}
+        finally{pose.popPose();}
+        for(int i=0;i<5;i++){int a=NeonSkin.still()?150:80+(int)(120*(.5+.5*Math.sin(time*2-i*.65)));g.fill(cx-52+i*24,267,cx-44+i*24,270,a<<24|0x8ee9ff);}
+        CelestialKit.labelCentred(g,"160 Wishstone",274+s,328,1,CelestialKit.Tone.VIOLET.color);
+        CelestialKit.labelCentred(g,"1 "+conversionKind.label,626+s,328,1,tone.color);
+        g.drawCenteredString(font,"Fixed rate, no fees",cx,329,CelestialKit.MUTED);
+        long cost=(long)conversionAmount*160,limit=conversionLimit();
+        CelestialKit.rule(g,130+s,350,640);
+        CelestialKit.labelCentred(g,"Wishes to receive: "+number(conversionAmount),cx,363,1.25f,CelestialKit.BODY);
+        CelestialKit.progress(g,256+s,390,388,9,limit<=0?0:conversionAmount/(double)limit,tone);
+        g.drawCenteredString(font,"Spend "+number(cost)+" Wishstone",cx,451,CelestialKit.Tone.VIOLET.color);
+        g.drawCenteredString(font,"Banked wishes: "+number(conversionBank())+"  >  "+number(conversionBank()+conversionAmount),cx,468,CelestialKit.Tone.MINT.color);
+        g.drawCenteredString(font,state.wishstone>=cost?"Wishstone remaining: "+number(state.wishstone-cost):"Complete quests to earn more Wishstone.",cx,545,CelestialKit.MUTED);
+    }
+    private void panel(net.minecraft.client.gui.GuiGraphics g,int x,int y,int width,int height,int edge){if(celestial()){CelestialKit.offer(g,x,y,width,height,CelestialKit.Tone.VIOLET,false);return;}com.cobbleserverutils.client.EditorSkin43.panel(g,x,y,width,height,0,edge);}
+    public boolean mouseClicked(double x,double y,int b){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&!wishManagement&&b==0&&lx>=150&&lx<=750&&ly>=370&&ly<=420){setSliderDay(lx);draggingDaySlider=true;return true;}if(b==0&&showingOffer()&&com.cobbleserverutils.client.RewardStatsPage.onOffer(lx,ly)){turning=true;return true;}return super.mouseClicked(lx,ly,b);}
+    public boolean mouseReleased(double x,double y,int b){if(draggingDaySlider&&b==0){draggingDaySlider=false;return true;}if(turning&&b==0){turning=false;return true;}return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
+    public boolean mouseDragged(double x,double y,int b,double dx,double dy){double lx=(x-ox)/scale,ly=(y-oy)/scale;if(autoManagement&&!wishManagement&&draggingDaySlider&&b==0){setSliderDay(lx);return true;}if(turning&&b==0){com.cobbleserverutils.client.RewardStatsPage.turnOffer(dx/scale,dy/scale);return true;}return super.mouseDragged(lx,ly,b,dx/scale,dy/scale);}
 }
 
 

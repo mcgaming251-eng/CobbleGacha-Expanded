@@ -161,6 +161,7 @@ public final class GachaProfiles {
         if (ServerUtils.hasCobblemon()) view.options.add(Mode.COBBLEMON.name());
         if (!companionRewards().isEmpty()) view.options.add(Mode.WAIFU.name());
         if (view.options.contains(Mode.COBBLEMON.name()) && view.options.contains(Mode.WAIFU.name())) view.options.add(Mode.MIXED.name());
+        view.mods = CompatibleMods.detected();
         if ("GACHA_PROFILE_SAVE".equals(request.action)) {
             try {
                 select(parse(request.value));

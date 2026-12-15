@@ -23,6 +23,11 @@ import org.lwjgl.opengl.GL30;
  */
 final class CosmicCrater {
     /** Camera distance, the height it orbits, and the reward's size (orbit.js). */
+    /**
+     * The reward's own render keeps depth only between 1.5 and 12 units from the camera: clip z = RANGE * depth - OFFSET.
+     * Sharing the valley's range left too little precision for layers a hair apart, such as a pupil over an eye.
+     */
+    static final double RANGE = 13.5 / 10.5, OFFSET = 36 / 10.5;
     static final double DISTANCE = 5.45, FOCUS = .94, SIZE = .80, SCALE = .395;
     private static final double RING = 1.29;
 
@@ -241,10 +246,13 @@ final class CosmicCrater {
                 uniform vec3 deckTint; uniform float effectTime; uniform float formation; uniform float transfer;
                 out vec4 frag;
 
+                // How far from the camera a depth in the model's own render lies.
+                float away(float stored) { return (36./10.5)/(13.5/10.5-(stored*2.-1.)); }
+
                 // The world position behind a point of the model's own render, from its depth.
                 vec3 locate(vec2 p, float stored) {
                   vec2 ndc = p*2.-1.;
-                  float depth = .16/(1.002-(stored*2.-1.));
+                  float depth = away(stored);
                   float s = sin(elevation), c = cos(elevation);
                   float r = ndc.x*depth/(viewportScale.x*5.45*zoom), u = (ndc.y*depth+.052*depth)/(viewportScale.y*5.45*zoom);
                   return r*vec3(.981, .194, 0.)+u*vec3(-.194*s, .981*s, c)+(5.45-depth)*vec3(.194*c, -.981*c, s)+vec3(0., 0., .94);
@@ -290,7 +298,8 @@ final class CosmicCrater {
                   }
                   if (cover <= 0.) discard;
                   frag = vec4(sum/cover, cover*.25);
-                  gl_FragDepth = nearest;
+                  // Back to the valley's depth range.
+                  gl_FragDepth = (1.002-.16/away(nearest))*.5+.5;
                 }
                 """, "pos", "corner");
         basinProgram = CosmicGl.program(CAMERA + """
@@ -299,7 +308,7 @@ final class CosmicCrater {
                 void main() { localPosition = pos; surface = rotate(pos); gl_Position = place(surface); uv = material; }
                 """, """
                 in vec2 uv; in vec3 surface; in vec3 localPosition;
-                uniform vec4 stage; uniform vec4 crystalLights[5]; uniform vec3 deckTint; uniform float effectTime;
+                uniform vec4 stage; uniform vec4 crystalLights[5]; uniform vec3 deckTint; uniform float effectTime; uniform vec2 foot;
                 out vec4 frag;
                 void main() {
                   vec3 normal = normalize(cross(dFdx(surface), dFdy(surface)));
@@ -331,7 +340,7 @@ final class CosmicCrater {
                   }
                   if (r < 2.4) {
                     stone += deckTint*.18*exp(-r*r*.56);
-                    stone *= .37+.63*smoothstep(.08, .79, r);
+                    stone *= .37+.63*smoothstep(.08, .79, length(p.xy-foot));
                   }
                   // Soft local colour on the ridge, occluded naturally by the terrain.
                   if (r > 8.8 && r < 13.5 && uv.x < 1.5) {
@@ -373,9 +382,13 @@ final class CosmicCrater {
         /** GPT's 16:9 stage inside the picture, in pixels from the bottom left. */
         double stageX, stageY, stageWidth, stageHeight;
         double yaw, pitch, zoom = 1, time, formation = 1, transfer;
+        /** How far the reward itself is tipped, in degrees, once the camera can go no further. */
+        double tip;
         float[] tint = {1, 1, 1};
         /** The reward's own render (colour and depth), or 0 for the empty crater. */
         int model, modelDepth;
+        /** Where the reward's feet meet the stone, from its middle, before the valley turns. */
+        double footX, footY;
 
         double elevation() { return Math.toRadians(11 + pitch); }
         double scaleX() { return SCALE * stageHeight / width; }
@@ -405,6 +418,7 @@ final class CosmicCrater {
         org.lwjgl.opengl.GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         uniforms(basinProgram, v);
         GL20.glUniform4f(CosmicGl.at(basinProgram, "stage"), (float) v.stageX, (float) v.stageY, (float) v.stageWidth, (float) v.stageHeight);
+        GL20.glUniform2f(CosmicGl.at(basinProgram, "foot"), (float) v.footX, (float) v.footY);
         GL30.glBindVertexArray(basinMesh);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, basinCount);
         if (v.model != 0 && v.formation > 0) {
@@ -472,21 +486,27 @@ final class CosmicCrater {
         double arrival = progress + (1 - progress) * finish, burst = (s.time - 3.21) / 1.03;
         double pulse = smooth(burst / .17) * (1 - smooth((burst - .17) / .83)) * (1 - finish), drift = Math.sin(ambient * .24);
         double centerX = width * .50, centerY = height * (.48 + .075 * arrival), zoom = 1.10 + .11 * charge * (1 - arrival);
+        // Once the valley can be turned the whole sky turns with it, four screens to a full turn like the falling meteors.
+        // GPT's only moved the stars and meteors. With the camera at rest this is exactly his picture.
+        double panX = s.wrap ? -2 * width * s.yaw / PI : 0, panY = s.wrap ? -height * s.pitch * 6 / 720 : 0;
         g.alpha = .79 + .21 * arrival;
-        g.image(s.nebula, centerX - width * zoom / 2 + width * .017 * drift, height * (1 - zoom) / 2 + height * .018 * Math.sin(ambient * .19),
-                width * zoom, height * zoom, false, true, false);
+        g.panorama(s.nebula, centerX - width * zoom / 2 + width * .017 * drift, height * (1 - zoom) / 2 + height * .018 * Math.sin(ambient * .19),
+                width * zoom, height * zoom, -panX / (width * zoom), -panY / (height * zoom), false);
         g.alpha = 1;
 
         g.op(CosmicCanvas.Op.SCREEN);
-        g.cloud(width * (.23 + .025 * drift), height * (.25 + .08 * arrival), width * .66, height * .51, 0x2065be, .25 + .20 * charge * (1 - arrival));
-        g.cloud(width * (.73 - .03 * drift), height * (.73 - .10 * arrival), width * .58, height * .49, 0x6c33ac, .19 + .21 * charge * (1 - arrival) + .16 * arrival);
-        g.cloud(width * .65, height * .22, width * .54, height * .35, 0x218ea0, .25 * arrival);
+        haze(g, width, panX, width * (.23 + .025 * drift), panY + height * (.25 + .08 * arrival), width * .66, height * .51, 0x2065be, .25 + .20 * charge * (1 - arrival));
+        haze(g, width, panX, width * (.73 - .03 * drift), panY + height * (.73 - .10 * arrival), width * .58, height * .49, 0x6c33ac, .19 + .21 * charge * (1 - arrival) + .16 * arrival);
+        haze(g, width, panX, width * .65, panY + height * .22, width * .54, height * .35, 0x218ea0, .25 * arrival);
         g.cloud(centerX, centerY, width * .46, height * .64, 0x9d54ab, .49 * pulse);
         for (double[] star : STARS) {
             double angle = star[0] + drift * .11 * (.24 + star[2]) + (1 - arrival) * charge * .10;
             double distance = star[1] * (1 - .19 * charge * (1 - arrival) + .15 * pulse * star[2]);
             double x = centerX + Math.cos(angle) * distance * width * .88, y = centerY + Math.sin(angle) * distance * height * .87;
-            if (s.wrap) x = ((x - width * s.yaw / PI) % width + width) % width;
+            if (s.wrap) {
+                x = ((x + panX) % width + width) % width;
+                y += panY;
+            }
             double opacity = (.18 + .61 * star[2]) * (.74 + .26 * Math.sin(ambient * (.8 + star[2]) + star[3])), radius = .43 + star[2] * 1.05;
             g.alpha = opacity;
             g.disc(x, y, radius, 0xffbcdaff);
@@ -500,14 +520,25 @@ final class CosmicCrater {
         if (s.rain) {
             g.save();
             g.scale(width / 1280, height / 720);
-            g.gradient(0, 0, 1280, 425, false, 0, 0, 0, 425, new int[] {0x11070821, 0x33454299, 0xaadb7897, 0xffffaa6b, 0xffffb881},
+            double horizon = s.wrap ? -s.pitch * 6 : 0;
+            g.gradient(0, 0, 1280, 425 + horizon, false, 0, horizon, 0, 425 + horizon, new int[] {0x11070821, 0x33454299, 0xaadb7897, 0xffffaa6b, 0xffffb881},
                     new double[] {0, .43, .68, .85, 1});
+            if (horizon < 0) g.rect(0, 425 + horizon, 1280, -horizon, 0xffffb881);
             g.op(CosmicCanvas.Op.LIGHTER);
             for (double[] m : RAIN) streak(g, m, ambient, s.yaw, s.pitch);
             g.restore();
         }
         g.flush();
         return SKY.resolved();
+    }
+
+    /** A cloud that turns with the sky, repeating every two screens. */
+    private static void haze(CosmicCanvas g, double width, double panX, double x, double y, double w, double h, int rgb, double strength) {
+        double period = 2 * width, at = ((x + panX + period / 2) % period + period) % period - period / 2;
+        for (int i = -1; i <= 1; i++) {
+            double cx = at + i * period;
+            if (cx + w > 0 && cx - w < width) g.cloud(cx, y, w, h, rgb, strength);
+        }
     }
 
     private static void streak(CosmicCanvas g, double[] m, double t, double yaw, double pitch) {

@@ -85,6 +85,9 @@ def build(args):
                                 f'Snapshot s=new Snapshot();s.mode={PROFILE}.current().name();s.needsSetup=p.method_5687(2)&&!{PROFILE}.configured();Properties cfg=properties();')
         source = source.replace('var background=Backgrounds39.read(cfg,b.id);s.backgrounds',
                                 f'var background=Backgrounds39.read(cfg,b.id);background.animation={PROFILE}.animation(background.animation);s.backgrounds')
+        view = "Pity28.view(PlayerDataStore.INSTANCE.get(p))"
+        if source.count(view) != 1: raise ValueError("Missing Fabric pity view call")
+        source = source.replace(view, "Pity28.view(PlayerDataStore.INSTANCE.get(p),p.method_5667())")
         wishes.write_text(source, encoding="utf-8")
 
         client = Path("src/main/java/com/cobbleserverutils/client")
@@ -102,7 +105,7 @@ def build(args):
         for name in ("SchedulePolicy.java", "SchedulePlan.java"):
             shutil.copyfile(ROOT / policy / name, overlay / policy / name)
         for folder, names in (
-            (ECONOMY, ("ShopScreen67.java", "Pity28.java")),
+            (ECONOMY, ("ShopScreen67.java",)),
             (Path("src/main/java/com/cobbleserverutils/loot"), ("ChestLootServer55.java",)),
             (client, ("AnimatedWishClient.java", "UiStyle36.java", "WishClient27.java")),
         ):
@@ -160,14 +163,6 @@ def build(args):
         source = source.replace('private boolean captureAutoPrice(){try{',
                                 'private boolean captureAutoPrice(){if(!state.pokemonAvailable)return true;try{')
         shop_screen.write_text(source,encoding="utf-8")
-        pity = overlay / ECONOMY / "Pity28.java"
-        source = pity.read_text(encoding="utf-8")
-        old = "int[] result=PityLogic73.roll(c[0],c[1],c[2],m[0],m[1],m[2],random,0.9,1.8,epic,rare);"
-        if source.count(old)!=1: raise ValueError("Missing Fabric pity roll hook")
-        source=source.replace(old,"double[] rates=bannerRates();\n  int[] result=rollBanner(c,m,random,rates==null?new double[]{Math.max(0,100-2.7-epic-rare),rare,epic,1.8,.9}:rates);")
-        source=source.replace("public static GachaTier roll(", 'public static double[] bannerRates(){try{return (double[])Class.forName("com.cobbleserverutils.machine.BannerTuning").getMethod("currentWeights").invoke(null);}catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot resolve banner rates",e);}}\n public static GachaTier roll(')
-        source=source.replace("public static GachaTier roll(", ' public static int[] rollBanner(int[] counters,int[] limits,double random,double[] rates){try{return (int[])Class.forName("com.cobbleserverutils.machine.BannerTierRules").getMethod("rollCurrent",int[].class,int[].class,double.class,double[].class).invoke(null,counters,limits,random,rates);}catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot resolve enabled banner tiers",e);}}\n'+"public static GachaTier roll(")
-        pity.write_text(source,encoding="utf-8")
         api = overlay / "fabric-api"
         api.mkdir()
         with zipfile.ZipFile(cache / "fabric-api.jar") as api_jar:
@@ -188,10 +183,11 @@ def build(args):
         for name in list(machine_files):
             if name.startswith(("com/cobbleserverutils/banner/BannerPack46", "com/cobbleserverutils/banner/BannerPoolServerNet",
                                 "com/cobbleserverutils/banner/ConfigPathHooks", "com/cobbleserverutils/banner/BannerCustomRewardHooks",
-                                "com/cobbleserverutils/GachaLogic", "com/cobbleserverutils/mode/",
+                                "com/cobbleserverutils/GachaLogic", "com/cobbleserverutils/PlayerData.class", "com/cobbleserverutils/economy/Pity28", "com/cobbleserverutils/mode/",
                                 "com/cobbleserverutils/machine/", "com/cobbleserverutils/quest/", "com/cobbleserverutils/client/Gallery32",
                                 "com/cobbleserverutils/client/BannerBuilderSkin41", "com/cobbleserverutils/client/BannerItemEditor",
-                                "com/cobbleserverutils/banner/BannerItemStacks")):
+                                "com/cobbleserverutils/banner/BannerItemStacks",
+                                "com/cobbleserverutils/client/NeonEditor", "com/cobbleserverutils/client/NeonSkin")):
                 path = classes / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(machine_files.pop(name))
@@ -241,8 +237,8 @@ def build(args):
             mixin = "cobbleserverutils.mixins.json"
             mixin_config = json.loads(before.read(mixin))
             mixin_config["plugin"] = "com.cobbleserverutils.mixin.OptionalCobblemonMixins"
-            mixin_config["mixins"].extend(["CompanionUseMixin", "CompanionSpawnMixin"])
-            mixin_config.setdefault("client", []).extend(["CompanionArmorRenderMixin", "CompanionArmorSlotMixin", "AstralScrollMixin"])
+            mixin_config["mixins"].extend(["CompanionUseMixin", "CompanionSpawnMixin", "CompanionTickMixin", "CompanionStarsMixin", "CompanionInteractMixin", "ServerPacketInMixin", "ServerPacketOutMixin"])
+            mixin_config.setdefault("client", []).extend(["CompanionArmorRenderMixin", "CompanionArmorSlotMixin", "AstralScrollMixin", "MenuClickMixin"])
             updated[mixin] = json.dumps(mixin_config, indent=2).encode()
             plugin = "com/cobbleserverutils/mixin/OptionalCobblemonMixins.class"
             updated[plugin] = (ROOT / "build/classes/java/main" / plugin).read_bytes()
@@ -257,7 +253,7 @@ def build(args):
             metadata["entrypoints"].setdefault("client", []).append("com.cobbleserverutils.machine.fabric.FabricMachineClient")
             # Preserve Fabric's original translation set while adding the machine names and help.
             language = json.loads(before.read("assets/cobbleserverutils/lang/en_us.json"))
-            language.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/lang/en_us.json").read_text(encoding="utf-8")).items() if "wish_machine" in k or "raspberry_pi_pico_board" in k or k.startswith("subtitles.cobbleserverutils.machine.")})
+            language.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/lang/en_us.json").read_text(encoding="utf-8")).items() if "wish_machine" in k or "raspberry_pi_pico_board" in k or "star_fragment" in k or "star_goggles" in k or "universal_star" in k or k.startswith("subtitles.cobbleserverutils.machine.")})
             updated["assets/cobbleserverutils/lang/en_us.json"] = json.dumps(language).encode()
             sounds=json.loads(before.read("assets/cobbleserverutils/sounds.json"))
             sounds.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/sounds.json").read_text(encoding="utf-8")).items() if k.startswith("machine.")})

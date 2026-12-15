@@ -25,15 +25,13 @@ public final class UiStyle36 {
    default -> WishFx.FULL;
   };
  }
- public static String wishFxLabel(){
-  return switch(wishFx()){case FULL->"FX: FULL";case STATIC->"FX: STATIC";case FLAT->"FX: 2D";};
- }
  public static void toggle(){save("style",modern()?"classic":"modern");}
- public static void toggleWishAnimation(){
-  save("wishItemAnimation",switch(wishFx()){case FULL->"off";case STATIC->"flat";case FLAT->"on";});
- }
- private static void save(String key,String value){
-  preferences.setProperty(key,value);
+ static void wishFx(WishFx fx){save("wishItemAnimation",switch(fx){case FULL->"on";case STATIC->"off";case FLAT->"flat";});}
+ static String value(String key,String normal){return preferences.getProperty(key,normal);}
+ /** Remembers a choice; write() puts it on disk. */
+ static void put(String key,String value){preferences.setProperty(key,value);}
+ private static void save(String key,String value){put(key,value);write();}
+ static void write(){
   try{
    Files.createDirectories(FILE.getParent());
    try(var out=Files.newOutputStream(FILE)){preferences.store(out,"CobbleGacha client UI preferences");}
@@ -43,13 +41,13 @@ public final class UiStyle36 {
   if(modern()||!WishHud30.active(owner))return;
   net.minecraft.client.gui.screens.Screen s=(net.minecraft.client.gui.screens.Screen)owner;int x=12,y=s.height-30,w=92,h=22;
   CelestialSkin31.button(g,x,y,w,h,"NEW UI",0xff8ddadf,true,mx>=x&&mx<x+w&&my>=y&&my<y+h);
-  CelestialSkin31.button(g,x,y-26,118,h,wishFxLabel(),
+  CelestialSkin31.button(g,x,y-26,118,h,"SETTINGS",
       0xff8ddadf,true,mx>=x&&mx<x+118&&my>=y-26&&my<y-4);
  }
  public static boolean classicClick(Object owner,double mx,double my,int button){
   if(modern()||!WishHud30.active(owner))return false;
   net.minecraft.client.gui.screens.Screen s=(net.minecraft.client.gui.screens.Screen)owner;
-  if(mx>=12&&mx<130&&my>=s.height-56&&my<s.height-34){if(button==0)toggleWishAnimation();return true;}
+  if(mx>=12&&mx<130&&my>=s.height-56&&my<s.height-34){if(button==0)GachaOptionsScreen.open();return true;}
   if(mx>=12&&mx<104&&my>=s.height-30&&my<s.height-8){if(button==0)toggle();return true;}
   return false;
  }

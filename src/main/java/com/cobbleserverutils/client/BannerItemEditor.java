@@ -7,7 +7,7 @@ import net.minecraft.*;
 import java.lang.reflect.Constructor;
 import java.util.List;
 
-public final class BannerItemEditor extends net.minecraft.client.gui.screens.Screen {
+public final class BannerItemEditor extends net.minecraft.client.gui.screens.Screen implements NeonEditor {
     private final net.minecraft.client.gui.screens.Screen parent;
     private final Object entry;
     private final String original;
@@ -95,7 +95,8 @@ public final class BannerItemEditor extends net.minecraft.client.gui.screens.Scr
     }
 
     private net.minecraft.client.gui.components.EditBox input(String label, String value, int x, int y, int width, int limit) {
-        var field = new net.minecraft.client.gui.components.EditBox(font, left+x, top+y, width, 21, net.minecraft.network.chat.Component.literal(label));
+        var field = label.startsWith("Item") ? NeonSkin.field(font, left+x, top+y, width, 22, net.minecraft.network.chat.Component.literal(label))
+                : NeonSkin.number(font, left+x, top+y, width, 22, net.minecraft.network.chat.Component.literal(label), 1, 64);
         field.setMaxLength(limit);
         field.setValue(value);
         return addRenderableWidget(field);
@@ -182,9 +183,9 @@ public final class BannerItemEditor extends net.minecraft.client.gui.screens.Scr
 
     @Override
     public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt) {
-        g.fill(0,0,width,height,0xf0091321);
-        EditorSkin43.panel(g,left,top,panelWidth,234,0,0);
-        label(g,"BANNER ITEM SETTINGS",14,13,0xfff1d888);
+        NeonSkin.backdrop(g,width,height);
+        NeonSkin.panel(g,left,top,panelWidth,238);
+        NeonSkin.title(g,"Banner item settings",left+14,top+12,1.25f);
         label(g,"Item ID and components",14,38,0xffa8bfd8);
         if (preview != null) {
             g.renderItem(preview,left+14,top+111);
@@ -198,6 +199,6 @@ public final class BannerItemEditor extends net.minecraft.client.gui.screens.Scr
     }
 
     private void label(net.minecraft.client.gui.GuiGraphics g,String text,int x,int y,int color) {
-        g.drawString(font,font.plainSubstrByWidth(text,panelWidth-x-12),left+x,top+y,color);
+        NeonSkin.text(g,font.plainSubstrByWidth(text,panelWidth-x-12),left+x,top+y,color);
     }
 }

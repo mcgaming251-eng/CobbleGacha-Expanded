@@ -24,8 +24,8 @@ import org.lwjgl.opengl.GL31;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * GPT's Cosmic Capture opening (meteor.js and descent.js), drawn live: the voxel Earth, the arriving meteor, the
- * atmosphere, the rear chase down through the clouds and the fire at the edges of the lens. Every position is a
+ * GPT's Cosmic Capture opening (meteor.js and descent.js), drawn live: the voxel Earth, the arriving meteor with its
+ * heat and debris, the atmosphere, the rear chase down through the clouds and the fire at the edges of the lens. Every position is a
  * function of the opening's clock in seconds, in GPT's 1280 x 720 design units, from his seed 4041.
  */
 final class CosmicMeteor {
@@ -328,9 +328,12 @@ final class CosmicMeteor {
     private static int landProgram, uCamera, uOrientation, uFocal, uLight, landTexels, landCount;
     private static int fireProgram, uAge, uPower, uRush, fieldTexture, galaxyTexture;
     private static int blurProgram, uStep, uSigma, uSource, emptyMesh;
+    /** Whether the chase shakes and the landing flashes white. */
+    static boolean impact = true;
     private static final CosmicGl.Target MAIN = new CosmicGl.Target(false, false), LAND = new CosmicGl.Target(true, false);
     private static final CosmicGl.Target SHELL = new CosmicGl.Target(false, true), FIRE = new CosmicGl.Target(false, false);
     private static final CosmicGl.Target SHADOW = new CosmicGl.Target(false, false), SHADOW_A = new CosmicGl.Target(false, false), SHADOW_B = new CosmicGl.Target(false, false);
+    private static final CosmicGl.Target GAS = new CosmicGl.Target(false, false), HAZE = new CosmicGl.Target(false, false), HAZE_PASS = new CosmicGl.Target(false, false);
     private static final CosmicGl.Target[] BLUR = new CosmicGl.Target[6];
     private static final CosmicCanvas G = new CosmicCanvas(), SURFACE = new CosmicCanvas();
 
@@ -450,7 +453,7 @@ final class CosmicMeteor {
 
     /** Frees the large render targets between pulls; the small static resources stay. */
     static void release() {
-        for (CosmicGl.Target t : new CosmicGl.Target[] {MAIN, LAND, SHELL, FIRE, SHADOW, SHADOW_A, SHADOW_B}) t.delete();
+        for (CosmicGl.Target t : new CosmicGl.Target[] {MAIN, LAND, SHELL, FIRE, SHADOW, SHADOW_A, SHADOW_B, GAS, HAZE, HAZE_PASS}) t.delete();
         for (CosmicGl.Target t : BLUR) if (t != null) t.delete();
     }
 
@@ -561,6 +564,156 @@ final class CosmicMeteor {
         g.restore();
     }
 
+    // ------------------------------------------------------------------ debris and atmospheric heating
+
+    /** GPT samples the same fragments in both views, so the scene's random numbers stay as they were. */
+    private static final int DEBRIS = 126;
+
+    private static void chip(CosmicCanvas g, double x, double y, double dx, double dy, double w, double alpha, int rgb, boolean stone) {
+        if (alpha < .015) return;
+        g.save();
+        g.translate(x, y);
+        g.rotate(atan2(dy, dx));
+        g.alpha *= sat(alpha);
+        double length = max(w, hypot(dx, dy)), bend = -length * .22;
+        g.rect(-length, -w * .36, length * .78, w * .72, rgb, 0x75000000 | rgb);
+        g.rect(bend, -w * .36, -bend, w * .72, 0x75000000 | rgb, 0xff000000 | rgb);
+        g.softChip(w, min(12, w * 1.8) / 2, 0xff000000 | rgb);
+        g.rect(-w * .65, -w * .55, w * 1.3, w * 1.1, 0xff000000 | rgb);
+        g.rect(-w * .44, -w * .44, w * .88, w * .88, stone ? 0xff452b42 : 0xfffff4cf);
+        g.restore();
+    }
+
+    /** The tapered trail behind the rock in the orbital view. */
+    private static void wake(CosmicCanvas g, int tint, double t, double x, double y, double size, double focus, double heat) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(-.51 - .24 * focus);
+        double span = 155 + 355 * focus;
+        double[][] sparks = scenery().sparks;
+        for (int i = 0; i < DEBRIS; i++) {
+            double a = sparks[i][0], b = sparks[i][1], c = sparks[i][2], d = sparks[i][3];
+            double u = (b + (t + .14 * t * t) * (.67 + .68 * d)) % 1;
+            double along = size * .54 + span * (.64 + .46 * c) * u;
+            double cross = sin(a * TAU) * (size * .84 + u * (26 + 58 * focus)) + sin(7 * u + a * TAU) * u * 12;
+            double w = (1.3 + focus * 2.8) * (.6 + 1.1 * d) * (1 - .67 * u);
+            int color = c < heat * .62 ? tint : c < .72 ? 0xff9445 : 0xffdc88;
+            chip(g, along, cross, 2 + u * (6 + 24 * focus) * d, cross * .025, w, ease(t / .18) * (1 - u * u) * (.52 + .48 * c), color, d > .84 && focus > .25);
+        }
+        g.restore();
+    }
+
+    /** Fragments shed in the chase: they lag along the flight axis until the camera overtakes them. */
+    private static void shed(CosmicCanvas g, int tint, Chase view, double[] centre, double age, double dive) {
+        double distance = (21 - 3 * dive) * view.lens() / hypot(hypot(.62, .08), 1);
+        double[][] sparks = scenery().sparks;
+        for (int i = 0; i < DEBRIS; i++) {
+            double a = sparks[i][0], b = sparks[i][1], c = sparks[i][2], d = sparks[i][3];
+            double rate = 1.22 + .82 * d, u = (b + (age + .15 * age * age) * rate) % 1;
+            if (u > .96) continue;
+            double[] at = lag(view, centre, distance, a, b, c, d, u), from = lag(view, centre, distance, a, b, c, d, max(0, u - rate * (1 + .30 * age) * .016));
+            if (abs(from[0]) > 720 || abs(from[1]) > 440) continue;
+            double w = min(17, (1.2 + 3.6 * d) * 18 / at[2]);
+            chip(g, at[0], at[1], at[0] - from[0], at[1] - from[1], w, ease(u / .14) * (.68 + .32 * c), c < .32 ? tint : c < .74 ? 0xff9546 : 0xffdb83, d > .82);
+        }
+    }
+
+    private static double[] lag(Chase view, double[] centre, double distance, double a, double b, double c, double d, double q) {
+        return orbit(view, centre, distance * q, 1.05 + .18 * c + q * (.55 + 2.4 * c), TAU * a + .21 * sin(q * 3 + TAU * b) + q * (d - .5) * .46);
+    }
+
+    /**
+     * The glowing gas around the rock (meteor.js shockSurface): one open shell along the flight axis, wrapped over the
+     * nose and flared into the wake. Seen from the side on entry, and from behind through the chase camera.
+     */
+    private static final class Shock {
+        private static final int AROUND = 128, ALONG = 42;
+        /** Where the gas layer ends, in shell units, and how far its blur may spread past that. */
+        private static final double EDGE = 4, SPREAD = 4.8;
+        private final double t, strength, x, y, size, focus, unit, ct, st;
+        private final Chase view;
+        private final double[] centre;
+        /** The surface's points: across, down and toward the viewer. */
+        private final double[][] grid;
+
+        /** view is null for the side view. */
+        Shock(double t, double strength, Chase view, double[] centre, double x, double y, double size, double focus) {
+            this.t = t; this.strength = strength; this.view = view; this.centre = centre;
+            this.x = x; this.y = y; this.size = size; this.focus = focus;
+            unit = view == null ? size : 45;
+            double tilt = .23 + .14 * focus;
+            ct = cos(tilt); st = sin(tilt);
+            grid = strength <= .001 ? null : new double[AROUND * (ALONG + 1)][];
+            if (grid == null) return;
+            for (int i = 0; i < AROUND; i++) for (int j = 0; j <= ALONG; j++) grid[i * (ALONG + 1) + j] = sample(j == 0 ? .01 : j * .075, TAU * i / AROUND);
+        }
+
+        private double[] sample(double q, double a) {
+            double phi = min(q, Math.PI / 2), tail = max(0, q - Math.PI / 2);
+            double h = -1.57 * cos(phi) + tail * 1.65;
+            double theta = a + .10 * q + .045 * sin(4 * q - 7 * t + 3 * a);
+            double ripple = .035 * sin(theta * 5 + q * 4 - t * 6) + .022 * sin(theta * 9 - 11 * t + q * 7) + .016 * sin(theta * 16 + 8 * t - q * 9);
+            double radius = sin(phi) * (1.54 + ripple * (1 + tail * 2)) + .24 * tail + .18 * tail * tail;
+            if (view != null) {
+                double[] at = orbit(view, centre, h, radius, theta);
+                return new double[] {at[0] / unit, at[1] / unit, h};
+            }
+            double z = radius * sin(theta);
+            return new double[] {h * ct - z * st, radius * cos(theta), h * st + z * ct};
+        }
+
+        /** Draws the half behind the rock, or the half in front of it. */
+        void draw(CosmicCanvas g, int width, boolean front) {
+            if (grid == null) return;
+            g.flush();
+            GAS.bind(640, 640, 0);
+            GAS.clear(0, 0, 0, 0);
+            SURFACE.begin(-EDGE, -EDGE, EDGE * 2, EDGE * 2);
+            SURFACE.op(CosmicCanvas.Op.LIGHTER);
+            // Thin layers add up where the curved surface turns edge-on.
+            for (int i = 0; i < AROUND; i++) {
+                double a = TAU * i / AROUND;
+                for (int j = 1; j <= ALONG; j++) {
+                    double[] p = grid[i * (ALONG + 1) + j - 1], b = grid[i * (ALONG + 1) + j];
+                    if (p[2] + b[2] > 0 != front) continue;
+                    double q = j * .075;
+                    SURFACE.alpha = max(0, (view == null ? .088 : .119) * (1 - ease((q - 1.22) / 1.84)) * (.76 + .24 * sin(8 * a - 3 * q + 5 * t)) * sin(min(q, Math.PI / 2)));
+                    SURFACE.capsule(p[0], p[1], b[0], b[1], .125, q < 1.18 ? 0xffffac47 : q < 1.75 ? 0xffff7526 : 0xffff4219);
+                }
+            }
+            SURFACE.flush();
+            int gas = GAS.resolved();
+
+            g.save();
+            g.translate(x, y);
+            if (view == null) g.rotate(-.51 - .24 * focus);
+            double alpha = g.alpha * strength, pixels = g.pixels(width) * unit;
+            double[][] layers = {{.22, .57}, {.054, .94}};
+            for (double[] layer : layers) {
+                GL11.glDisable(GL11.GL_BLEND);
+                blur(gas, HAZE_PASS, HAZE, 384, SPREAD * 2, max(.5 / pixels, layer[0]), EDGE * 2);
+                resume(g, width);
+                g.alpha = alpha * layer[1];
+                g.image(HAZE.texture, -SPREAD * unit, -SPREAD * unit, SPREAD * 2 * unit, SPREAD * 2 * unit, true, false, false);
+            }
+            // Short heated filaments run along the surface.
+            g.scale(unit, unit);
+            double[][] sparks = scenery().sparks;
+            for (int i = 0; i < DEBRIS; i++) {
+                double c = sparks[i][2], d = sparks[i][3], u = (sparks[i][1] + t * (1.13 + .54 * d)) % 1, theta = TAU * sparks[i][0], q = .18 + 2.33 * u;
+                double[] from = sample(q, theta);
+                if (from[2] > 0 != front) continue;
+                g.alpha = alpha * (.18 + .48 * c) * sin(Math.PI * u);
+                for (int j = 1; j <= 8; j++) {
+                    double[] to = sample(q + j * (.021 + .031 * d), theta);
+                    g.line(from[0], from[1], to[0], to[1], .012 + .029 * d, c > .45 ? 0xffffdf88 : 0xffff8434);
+                    from = to;
+                }
+            }
+            g.restore();
+        }
+    }
+
     // ------------------------------------------------------------------ the chase camera
 
     /** The descent's camera, shared by the land and everything projected over it. */
@@ -609,18 +762,18 @@ final class CosmicMeteor {
 
     // ------------------------------------------------------------------ the shower: a true rear chase
 
-    private static void shower(CosmicCanvas g, Cast cast, double age, boolean still) {
+    private static void shower(CosmicCanvas g, Cast cast, double age, boolean still, int width) {
         double chase = ease((age - .06) / .55);
         if (age <= 0) return;
         Scenery s = scenery();
-        // The whole chase shakes together over the last 1.05 seconds; the flames and flash stay in screen space.
+        // The whole chase shakes together over the last 1.55 seconds; the flames and flash stay in screen space.
         g.save();
-        double approach = age - DIVE + 1.05;
-        if (approach > 0 && !still) {
-            double strength = pow(ease(approach / 1.05), 1.5), phase = TAU * approach;
-            double dx = strength * (4.1 * sin(phase * 6.4) + 1.9 * sin(phase * 11.2 + .6));
-            double dy = strength * (3.4 * sin(phase * 7.8 + 1.1) + 1.6 * sin(phase * 12.7));
-            double overscan = 1 + .018 * strength;
+        double approach = age - DIVE + 1.55;
+        if (approach > 0 && !still && impact) {
+            double strength = pow(ease(approach / 1.55), 1.25), phase = TAU * approach;
+            double dx = strength * (6.8 * sin(phase * 6.4) + 3.2 * sin(phase * 11.2 + .6));
+            double dy = strength * (5.5 * sin(phase * 7.8 + 1.1) + 2.5 * sin(phase * 12.7));
+            double overscan = 1 + .027 * strength;
             g.translate(640 + dx, 360 + dy);
             g.scale(overscan, overscan);
             g.translate(-640, -360);
@@ -637,14 +790,14 @@ final class CosmicMeteor {
         double x = centre[0], y = mix(341, centre[1], chase), visible = ease(age / .075);
         g.save();
         g.translate(x, y);
-        // Tiny embers recede from the vanishing point and rush past the camera.
+        // Distant wind streaks, quieter than the material coming off the rock.
         for (double[] spark : s.sparks) {
             double a = spark[0], b = spark[1], c = spark[2], d = spark[3];
             double u = (b + (age * 1.85 + age * age * .47) * (.73 + d * .58)) % 1, r = 110 + u * u * 680;
             double velocity = .64 + dive * .69 + .76 * pow(dive, 7);
             g.save();
             g.rotate(a * TAU);
-            g.alpha = visible * open * sin(Math.PI * u) * (.36 + .48 * dive) * (.42 + .58 * c);
+            g.alpha = visible * open * sin(Math.PI * u) * (.14 + .23 * dive) * (.42 + .58 * c);
             double length = velocity * (22 + u * u * 440 * c), thick = 1 + 2.8 * c * u;
             int mid = dive > .81 ? 0xffffb046 : 0xffe7faff;
             g.rect(r, 0, length * .73, thick, 0x00ffffff, mid);
@@ -655,12 +808,20 @@ final class CosmicMeteor {
         double energy = .14 + .86 * pow(ease((dive - .05) / .82), 1.45);
         g.alpha = visible;
         emit(g, visible * energy);
+        Shock shock = new Shock(SPLIT + age, visible * (.74 + .26 * dive) * (1 - gather), view, centre, 0, 0, 1, 0);
+        shock.draw(g, width, false);
         g.alpha = visible;
         g.image(SHELL.texture, -128, -128, 256, 256, true, false, false);
         g.save();
         g.op(CosmicCanvas.Op.LIGHTER);
         g.alpha = visible * energy * .48;
         g.image(SHELL.texture, -128, -128, 256, 256, true, false, false);
+        g.restore();
+
+        shock.draw(g, width, true);
+        g.save();
+        g.alpha = visible * open * (1 - gather);
+        shed(g, cast.tint, view, centre, age, dive);
         g.restore();
 
         // Every other pull on its own spiral around the flight axis.
@@ -701,8 +862,12 @@ final class CosmicMeteor {
 
     /** A point on a pull's spiral, relative to the core, with its depth. */
     private static double[] stream(Chase view, double[] centre, double scale, double offset, double phase, double u) {
+        return orbit(view, centre, view.lens() * scale * (3.5 + offset + 7 * u), scale * (2.9 + .2 * cos(phase * 3) + u * .35), phase - u * 1.62);
+    }
+
+    /** A point h along the flight axis toward the eye and r out from it, relative to the core, with its depth. */
+    private static double[] orbit(Chase view, double[] centre, double h, double r, double theta) {
         double len = hypot(.62, .08), norm = hypot(len, 1), a = .08 / len, b = .62 / len;
-        double h = view.lens() * scale * (3.5 + offset + 7 * u), r = scale * (2.9 + .2 * cos(phase * 3) + u * .35), theta = phase - u * 1.62;
         double p = r * cos(theta), q = r * sin(theta);
         double[] at = view.project(.62 * h - a * p - b * q / norm, h + len * q / norm, .08 * h + b * p - a * q / norm);
         return new double[] {at[0] - centre[0], at[1] - centre[1], at[2]};
@@ -874,11 +1039,11 @@ final class CosmicMeteor {
         MAIN.clear(0, 0, 0, 0);
         g.begin(0, 0, 1280, 720);
         if (flash) {
-            g.rect(0, 0, 1280, 720, 0xffffffff);
+            g.rect(0, 0, 1280, 720, impact ? 0xffffffff : 0xff0b1630);
         } else if (age > .76) {
             chaseShell(cast, age);
             resume(g, width);
-            shower(g, cast, age, still);
+            shower(g, cast, age, still, width);
         } else {
             double zoom = 1 + focus * focus * 5.4, approach = ease((t - 1.15) / 1.95);
             double planet = 218 * zoom, arc = .87 - .71 * approach;
@@ -903,6 +1068,9 @@ final class CosmicMeteor {
 
             g.save();
             g.alpha = 1 - shock;
+            wake(g, cast.tint, t, x, y, size, focus, heat);
+            Shock gas = new Shock(t, ease((entry - .09) / .83) * (1 - shock), null, null, x, y, size, focus);
+            gas.draw(g, width, false);
             boxes(g, s.rock, x, y, size * .31, t * 1.2, t * .65, age, 0);
             if (heat > 0 && shock < 1) {
                 g.flush();
@@ -916,6 +1084,7 @@ final class CosmicMeteor {
                 if (age == 0) g.image(SHELL.texture, -128, -128, 256, 256, true, false, false);
             }
             g.restore();
+            gas.draw(g, width, true);
             g.wash(x, y, 62, 62, 0xfffaff, 1 - focus);
             g.wash(x, y, 3, 36, 0xfffefe, 1 - focus);
             if (age > 0) {
@@ -932,7 +1101,7 @@ final class CosmicMeteor {
                 g.flush();
                 chaseShell(cast, age);
                 resume(g, width);
-                shower(g, cast, age, still);
+                shower(g, cast, age, still, width);
             }
         }
         g.flush();

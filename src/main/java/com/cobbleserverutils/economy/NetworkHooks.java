@@ -12,7 +12,7 @@ public final class NetworkHooks {
     private static final Set<String> PULL_FIELDS = Set.of(
         "gachaLastUseMillis", "pitySinceEpic", "pitySinceUltra", "pitySinceLegendary",
         "totalPulls", "totalCommon", "totalRare", "totalEpic", "totalUltra", "totalLegendary",
-        "history", "wishPity28", "wishHistory28", "wishPulls28");
+        "history", "wishPity28", "wishHistory28", "wishPulls28", "wishTally28");
     private record Loaded(String category, String id, NetworkData.Document document) {}
     private static final Map<Object, Loaded> LOADED = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<Map<String, Object>> WORKING = new ThreadLocal<>();

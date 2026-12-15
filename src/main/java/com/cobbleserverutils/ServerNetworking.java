@@ -43,7 +43,7 @@ public final class ServerNetworking {
       Intrinsics.checkNotNullParameter(var1, "player");
       UtilsConfig var2 = ServerUtils.INSTANCE.getConfig();
       PlayerData var3 = PlayerDataStore.INSTANCE.get(var1);
-      List var4 = CollectionsKt.takeLast(var3.getHistory(), var2.getGachaHistorySize());
+      List var4 = CollectionsKt.takeLast(var3.getHistory(), Math.min(100, var2.getGachaHistorySize()));
       boolean var5 = false;
       ArrayList var6 = new ArrayList(CollectionsKt.collectionSizeOrDefault(var4, 10));
       boolean var7 = false;

@@ -1,19 +1,76 @@
 package com.cobbleserverutils.client;
-import java.lang.reflect.*;import java.util.*;
-/** Original, bundled synthesized cues. Uses the game's mixer and volume controls. */
-public final class WishAudio63 {
- private static final Map<Object,String> PHASES=new WeakHashMap<>();
- private static Object manager,pull,reward;private static Class<?> eventType,instanceType;private static final Map<String,Object> EVENTS=new HashMap<>();
- private static boolean warned;private static int priority;private static long lastReveal,lastFlip,nextMusicCheck;
- public static void phase(Object screen,String phase){try{boolean active=phase.equals("SHAKING")||phase.equals("FLASH")||phase.equals("REVEAL");if(!active){stop(pull);stop(reward);pull=reward=null;priority=0;nextMusicCheck=0;return;}long now=System.nanoTime();if(pull==null){pull=play("journey",true,.32f);nextMusicCheck=now+2_000_000_000L;}else if(now>=nextMusicCheck){nextMusicCheck=now+1_000_000_000L;if(!Boolean.TRUE.equals(CardUnboxing63.call(manager,new String[]{"isActive","isPlaying","isActive"},pull)))pull=play("journey",true,.32f);}}catch(Throwable e){warn(e);}}
- public static void flip(){long now=System.nanoTime();if(now-lastFlip<90_000_000L)return;lastFlip=now;try{play("flip",false,.5f);}catch(Throwable e){warn(e);}}
- public static void reveal(int power){long now=System.nanoTime();if(now-lastReveal<1_200_000_000L&&(power<priority||power==priority&&now-lastReveal<350_000_000L))return;try{stop(reward);reward=play(switch(power){case 0->"item";case 1->"rare";case 2->"epic";case 3->"ultra";default->"legendary";},false,power==0?.38f:.58f);priority=power;lastReveal=now;}catch(Throwable e){warn(e);}}
- private static void init()throws Exception{if(manager!=null)return;Class<?> mc=type("net.minecraft.client.Minecraft","net.minecraft.client.Minecraft");Object client=staticCall(mc,new String[]{"getInstance","getInstance"});Object sm=CardUnboxing63.call(client,new String[]{"getSoundManager","getSoundManager"});eventType=type("net.minecraft.sounds.SoundEvent","net.minecraft.sounds.SoundEvent");instanceType=type("net.minecraft.client.resources.sounds.SimpleSoundInstance","net.minecraft.client.resources.sounds.SimpleSoundInstance");manager=sm;}
- private static Object event(String name)throws Exception{Object event=EVENTS.get(name);if(event!=null)return event;Class<?> id=type("net.minecraft.resources.ResourceLocation","net.minecraft.resources.ResourceLocation");Object loc=staticCall(id,new String[]{"fromNamespaceAndPath","of","fromNamespaceAndPath"},"cobbleserverutils","wish."+name);for(Method m:eventType.getMethods())if(Modifier.isStatic(m.getModifiers())&&m.getReturnType()==eventType&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{id})){event=m.invoke(null,loc);EVENTS.put(name,event);return event;}throw new NoSuchMethodException("SoundEvent factory");}
- private static Object play(String name,boolean music,float volume)throws Exception{init();Object e=event(name),instance=null;if(music)instance=staticCall(instanceType,new String[]{"forMusic","music","forMusic"},e);else for(Method m:instanceType.getMethods())if(Modifier.isStatic(m.getModifiers())&&Arrays.asList("forUI","master","forUI").contains(m.getName())&&m.getReturnType()==instanceType&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{eventType,float.class,float.class})){instance=m.invoke(null,e,1f,volume);break;}if(instance==null)throw new NoSuchMethodException("UI sound factory");CardUnboxing63.call(manager,new String[]{"play","play"},instance);return instance;}
- private static void stop(Object instance)throws Exception{if(instance!=null&&manager!=null)CardUnboxing63.call(manager,new String[]{"stop","stop"},instance);}
- private static Object staticCall(Class<?> type,String[] names,Object... args)throws Exception{for(Method m:type.getMethods())if(Modifier.isStatic(m.getModifiers())&&Arrays.asList(names).contains(m.getName())&&m.getParameterCount()==args.length){boolean ok=true;Class<?>[] ps=m.getParameterTypes();for(int i=0;i<args.length;i++)if(!ps[i].isInstance(args[i]))ok=false;if(ok)return m.invoke(null,args);}throw new NoSuchMethodException(type+Arrays.toString(names));}
- private static Class<?> type(String... names)throws ClassNotFoundException{for(String n:names)try{return Class.forName(n);}catch(ClassNotFoundException ignored){}throw new ClassNotFoundException(Arrays.toString(names));}
- private static void warn(Throwable e){if(!warned){warned=true;System.err.println("[CobbleGacha] Wish audio unavailable: "+e);}}
-}
 
+import java.util.Arrays;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+
+/** The card and pack animations' bundled cues and music, at the player's volumes. */
+public final class WishAudio63 {
+    private static Object pull, reward;
+    private static boolean warned;
+    private static int priority;
+    private static long lastReveal, lastFlip, nextMusicCheck;
+
+    private WishAudio63() {}
+
+    public static void phase(Object screen, String phase) {
+        try {
+            if (!Arrays.asList("SHAKING", "FLASH", "REVEAL").contains(phase)) {
+                stop(pull);
+                stop(reward);
+                pull = reward = null;
+                priority = 0;
+                nextMusicCheck = 0;
+                return;
+            }
+            long now = System.nanoTime();
+            if (pull != null && now < nextMusicCheck) return;
+            if (pull == null || !Minecraft.getInstance().getSoundManager().isActive((SoundInstance) pull)) pull = play("journey", true, 1);
+            nextMusicCheck = now + 1_000_000_000L;
+        } catch (RuntimeException error) {
+            warn(error);
+        }
+    }
+
+    public static void flip() {
+        long now = System.nanoTime();
+        if (now - lastFlip < 90_000_000L) return;
+        lastFlip = now;
+        try { play("flip", false, .5f); } catch (RuntimeException error) { warn(error); }
+    }
+
+    public static void reveal(int power) {
+        long now = System.nanoTime();
+        if (now - lastReveal < 1_200_000_000L && (power < priority || power == priority && now - lastReveal < 350_000_000L)) return;
+        try {
+            stop(reward);
+            reward = play(switch (power) { case 0 -> "item"; case 1 -> "rare"; case 2 -> "epic"; case 3 -> "ultra"; default -> "legendary"; }, false, power == 0 ? .38f : .58f);
+            priority = power;
+            lastReveal = now;
+        } catch (RuntimeException error) {
+            warn(error);
+        }
+    }
+
+    /** Also called by name from PackOpening45 and DeckAudio48. Music keeps the level set in sounds.json. */
+    private static Object play(String name, boolean music, float volume) {
+        float level = music ? GachaOptions.volume(GachaOptions.Volume.WISH_MUSIC) : volume * GachaOptions.volume(GachaOptions.Volume.EFFECTS);
+        var sound = new SimpleSoundInstance(ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "wish." + name), music ? SoundSource.MUSIC : SoundSource.MASTER,
+                level, 1, RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        if (level > 0) Minecraft.getInstance().getSoundManager().play(sound);
+        return sound;
+    }
+
+    private static void stop(Object sound) {
+        if (sound instanceof SoundInstance instance) Minecraft.getInstance().getSoundManager().stop(instance);
+    }
+
+    private static void warn(Throwable error) {
+        if (!warned) System.err.println("[CobbleGacha] Wish audio unavailable: " + error);
+        warned = true;
+    }
+}

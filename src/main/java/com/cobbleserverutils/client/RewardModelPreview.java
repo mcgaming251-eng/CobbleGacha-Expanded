@@ -26,22 +26,28 @@ public final class RewardModelPreview {
     private RewardModelPreview() {}
 
     public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation) {
-        draw(graphics, stack, x, y, width, height, rotation, 1, 0);
+        draw(graphics, stack, x, y, width, height, rotation, 0, 1, 0, 0);
     }
 
-    /** Same as draw, with a zoom factor and a vertical pan in screen pixels for editor previews. */
-    public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation, float zoom, float pan) {
-        if (WishClient27.companionMode() && companion(graphics, stack, x, y, width, height, rotation, zoom, pan)) return;
+    /**
+     * Same as draw, also tipped up or down, zoomed and moved sideways and down in screen pixels. The front follows the
+     * mouse: rotation turns it to the right and pitch downward, in degrees and without limit.
+     */
+    public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation, float pitch,
+            float zoom, float panX, float panY) {
+        if (WishClient27.companionMode() && companion(graphics, stack, x, y, width, height, rotation, pitch, zoom, panX, panY)) return;
 
         float size = Math.min(width, height) * .64f;
         var pose = graphics.pose();
         pose.pushPose();
         try {
-            pose.translate(x + (width - size) / 2, y + (height - size) / 2, 0);
-            pose.scale(size / 16, size / 16, 1);
+            pose.translate(x + (width - size) / 2, y + (height - size) / 2, rotation == null ? 0 : 150);
+            // A turned item keeps its true depth, or its sides would be squashed, unshaded and drawn in the wrong order.
+            pose.scale(size / 16, size / 16, rotation == null ? 1 : size / 16);
             if (rotation != null) {
                 // The GUI item renderer centers its model at (8, 8) on depth 150.
-                pose.translate(8, 8, 150);
+                pose.translate(8, 8, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(-pitch));
                 pose.mulPose(Axis.YP.rotationDegrees(rotation));
                 pose.translate(-8, -8, -150);
             }
@@ -75,11 +81,7 @@ public final class RewardModelPreview {
                     }
                     float modelHeight = Math.max(.5f, entity.getBbHeight());
                     float scale = Math.min(height / modelHeight, width / Math.max(modelHeight * .72f, entity.getBbWidth()));
-                    entity.yBodyRot = entity.yBodyRotO = 180;
-                    entity.yHeadRot = entity.yHeadRotO = 180;
-                    entity.setYRot(180);
-                    entity.yRotO = 180;
-                    entity.tickCount = (int) (net.minecraft.Util.getMillis() / 50 % 100_000);
+                    stand(entity);
                     graphics.flush();
                     var pose = graphics.pose();
                     pose.pushPose();
@@ -148,8 +150,32 @@ public final class RewardModelPreview {
         return entity;
     }
 
+    /** Faces the entity at the viewer, with its idle animation running. */
+    static void stand(LivingEntity entity) {
+        entity.yBodyRot = entity.yBodyRotO = 180;
+        entity.yHeadRot = entity.yHeadRotO = 180;
+        entity.setYRot(180);
+        entity.yRotO = 180;
+        entity.tickCount = (int) (net.minecraft.Util.getMillis() / 50 % 100_000);
+    }
+
+    private static double fit(int width, int height, double[] view) {
+        return .93 * Math.min(width / Math.max(.1, view[2] - view[0]), height / Math.max(.1, view[3] - view[1]));
+    }
+
+    /** A large model reaches in front of and behind the menu's own depth, so inside its clip it starts and leaves with none. */
+    private static void freshDepth() {
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
+
+    /** A companion item as its entity whatever gacha mode runs, for the shop. False when it is not one. */
+    public static boolean drawCompanion(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation, float pitch) {
+        return companion(graphics, stack, x, y, width, height, rotation, pitch, 1, 0, 0);
+    }
+
     private static boolean companion(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation,
-            float zoom, float pan) {
+            float pitch, float zoom, float panX, float panY) {
         var entity = entity(stack);
         if (entity == null) return false;
 
@@ -167,13 +193,13 @@ public final class RewardModelPreview {
             }
         }
         float modelHeight = Math.max(.5f, entity.getBbHeight());
-        float scale = Math.min(height * .77f / modelHeight, width * .68f / Math.max(modelHeight * .72f, entity.getBbWidth())) * zoom;
-        float yaw = 180f + (rotation != null ? rotation : (float) Math.sin(CelestialSkin31.clock() * .85) * 14f);
-        entity.yBodyRot = entity.yBodyRotO = yaw;
-        entity.yHeadRot = entity.yHeadRotO = yaw;
-        entity.setYRot(yaw);
-        entity.yRotO = yaw;
-        entity.tickCount = (int) (net.minecraft.Util.getMillis() / 50 % 100_000);
+        float still = Math.min(height * .77f / modelHeight, width * .68f / Math.max(modelHeight * .72f, entity.getBbWidth()));
+        // The pose faces away from the viewer, so turning the front to the right is a turn to the left in it.
+        float yaw = rotation != null ? -rotation : (float) Math.sin(CelestialSkin31.clock() * .85) * 14f;
+        stand(entity);
+        // Armour, skins and weapons can reach far past the entity's own box, so fit what is really drawn.
+        double[] rest = ModelBounds.view(graphics, entity, 0, 0), now = ModelBounds.view(graphics, entity, yaw, pitch);
+        float scale = zoom * (float) Math.min(still, Math.min(fit(width, height, rest), fit(width, height, now)));
 
         graphics.flush();
         BackgroundClip43.begin(graphics, x, y, width, height);
@@ -181,12 +207,16 @@ public final class RewardModelPreview {
         pose.pushPose();
         dispatcher.setRenderShadow(false);
         try {
-            pose.translate(x + width / 2f, y + height / 2f + modelHeight * scale / 2 + pan, 80);
+            freshDepth();
+            pose.translate(x + width / 2f - (now[0] + now[2]) / 2 * scale + panX, y + height / 2f - (now[1] + now[3]) / 2 * scale + panY, 80);
             pose.scale(scale, scale, -scale);
+            pose.mulPose(Axis.XP.rotationDegrees(pitch));
+            pose.mulPose(Axis.YP.rotationDegrees(yaw));
             pose.mulPose(Axis.ZP.rotationDegrees(180));
             Lighting.setupForEntityInInventory();
             dispatcher.render(entity, 0, 0, 0, 0, 1, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT);
             graphics.flush();
+            freshDepth();
             return true;
         } catch (RuntimeException | LinkageError failure) {
             MODELS.put(new Model(CompanionRewards.entityId(stack), CompanionRewards.settings(stack)), Optional.empty());

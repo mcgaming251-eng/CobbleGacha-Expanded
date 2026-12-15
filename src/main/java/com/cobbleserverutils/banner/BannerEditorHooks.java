@@ -1,5 +1,6 @@
 package com.cobbleserverutils.banner;
 
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.client.BannerBuilderSkin41;
 import com.cobbleserverutils.client.BannerToolbar26;
 import com.cobbleserverutils.client.BannerToolbarBridge26;
@@ -29,6 +30,9 @@ public final class BannerEditorHooks {
    private static volatile String notice = "";
    private static volatile String mode = "MAIN";
    private static volatile String filter = "ALL";
+   /** How the banner list is ordered; kept while the game runs. */
+   private enum Order { DEFAULT("Default"), STATUS("Status"), NAME("A to Z"); final String label; Order(String label) { this.label = label; } }
+   private static Order order = Order.DEFAULT;
    private static volatile boolean noticeOk = true;
    private static volatile long noticeUntil;
    private static double draftRate;
@@ -430,6 +434,7 @@ public final class BannerEditorHooks {
    }
 
    public static boolean handleGlobalClick(double var0, double var2, int var4, int var5, int var6) {
+      if (var4 == 0) com.cobbleserverutils.client.NeonSkin.press(var0, var2);
       if (PokemonSettingsUi375.isOpen()) {
          return PokemonSettingsUi375.click(var0, var2, var5, var6);
       } else if (!open) {
@@ -452,8 +457,6 @@ public final class BannerEditorHooks {
                } else {
                   byte var9 = 16;
                   int var10 = BannerToolbar26.bodyBase(var5);
-                  int var11 = var6 - 18;
-                  int var12 = Math.min(220, Math.max(180, var5 / 4));
                   if (BannerToolbarBridge26.inside(var0, var2, var9, var10, 112, 18, var5)) {
                      filter = "ALL";
                      page = 0;
@@ -461,6 +464,11 @@ public final class BannerEditorHooks {
                      return true;
                   } else if (BannerToolbarBridge26.inside(var0, var2, var9 + 118, var10, 112, 18, var5)) {
                      filter = "ACTIVE";
+                     page = 0;
+                     ensureSelected(filtered(var7));
+                     return true;
+                  } else if (BannerToolbar26.layout(var5).get("SCHEDULED").contains(var0, var2)) {
+                     filter = "SCHEDULED";
                      page = 0;
                      ensureSelected(filtered(var7));
                      return true;
@@ -486,78 +494,57 @@ public final class BannerEditorHooks {
                      List var13 = filtered(var7);
                      ensureSelected(var13);
                      var8 = selected(var7);
-                     byte var14 = var9;
-                     int var15 = var10 + 64;
-                     byte var16 = 22;
-                     int var17 = Math.max(5, Math.min(11, (var11 - var15 - 50) / var16));
-                     int var18 = Math.max(1, (var13.size() + var17 - 1) / var17);
-                     page = Math.max(0, Math.min(page, var18 - 1));
-                     if (BannerToolbarBridge26.inside(var0, var2, var9, var15 + var17 * var16 + 8, 46, 18, var5) && page > 0) {
-                        page--;
+                     MainPage layout = MainPage.of(var5, var6, var13.size());
+                     page = Math.max(0, Math.min(page, layout.pages() - 1));
+                     if (layout.sort().contains(var0, var2)) {
+                        order = Order.values()[(order.ordinal() + 1) % Order.values().length];
+                        page = 0;
                         return true;
-                     } else if (BannerToolbarBridge26.inside(var0, var2, var9 + var12 - 46, var15 + var17 * var16 + 8, 46, 18, var5) && page + 1 < var18) {
-                        page++;
+                     }
+                     if (layout.previous().contains(var0, var2)) {
+                        page = Math.max(0, page - 1);
                         return true;
-                     } else {
-                        int var19 = page * var17;
-
-                        for (int var20 = 0; var20 < var17 && var19 + var20 < var13.size(); var20++) {
-                           if (BannerToolbarBridge26.inside(var0, var2, var14, var15 + var20 * var16, var12, var16 - 2, var5)) {
-                              selectedIndex = ((BannerEditorHooks.ViewBanner)var13.get(var19 + var20)).index;
-                              return true;
-                           }
-                        }
-
-                        if (BannerToolbarBridge26.inside(var0, var2, var14 + 7, var11 - 31, var12 - 14, 20, var5)) {
-                           openCreate(var7);
-                           return true;
-                        } else {
-                           int var29 = var9 + var12 + 12;
-                           int var21 = var5 - var29 - var9;
-                           int var22 = var11 - 50;
-                           byte var23 = 5;
-                           int var24 = Math.max(50, (var21 - var23 * 6) / 7);
-
-                           for (int var25 = 0; var25 < 7; var25++) {
-                              if (BannerToolbarBridge26.inside(var0, var2, var29 + var25 * (var24 + var23), var22, var24, 20, var5)) {
-                                 String var26 = var8.id;
-                                 switch (var25) {
-                                    case 0:
-                                       mode = "BUILDER_LOADING";
-                                       sendActionRaw("DETAIL|" + var26, false);
-                                       break;
-                                    case 1:
-                                       sendAction("START|" + var26);
-                                       break;
-                                    case 2:
-                                       if (var8.permanent) {
-                                          localNotice(false, "Permanent banners cannot be scheduled");
-                                       } else {
-                                          mode = "SCHEDULE";
-                                          scheduleDelayChoice = 0;
-                                          scheduleDurationChoice = nearestDuration(var8.defaultDurationMs);
-                                       }
-                                       break;
-                                    case 3:
-                                       mode = "DUPLICATE";
-                                       break;
-                                    case 4:
-                                       sendAction("STOP|" + var26);
-                                       break;
-                                    case 5:
-                                       previewSelected(var8);
-                                       break;
-                                    case 6:
-                                       mode = "DELETE";
-                                 }
-
-                                 return true;
-                              }
-                           }
-
+                     }
+                     if (layout.next().contains(var0, var2)) {
+                        page = Math.min(layout.pages() - 1, page + 1);
+                        return true;
+                     }
+                     for (int row = 0; row < layout.perPage() && page * layout.perPage() + row < var13.size(); row++) {
+                        if (layout.row(row).contains(var0, var2)) {
+                           selectedIndex = ((BannerEditorHooks.ViewBanner)var13.get(page * layout.perPage() + row)).index;
                            return true;
                         }
                      }
+                     if (layout.create().contains(var0, var2)) {
+                        openCreate(var7);
+                        return true;
+                     }
+                     for (int button = 0; button < 7; button++) {
+                        if (!layout.action(button).contains(var0, var2)) continue;
+                        String id = var8.id;
+                        switch (button) {
+                           case 0 -> {
+                              mode = "BUILDER_LOADING";
+                              sendActionRaw("DETAIL|" + id, false);
+                           }
+                           case 1 -> sendAction("START|" + id);
+                           case 2 -> {
+                              if (var8.permanent) {
+                                 localNotice(false, "Permanent banners cannot be scheduled");
+                              } else {
+                                 mode = "SCHEDULE";
+                                 scheduleDelayChoice = 0;
+                                 scheduleDurationChoice = nearestDuration(var8.defaultDurationMs);
+                              }
+                           }
+                           case 3 -> mode = "DUPLICATE";
+                           case 4 -> sendAction("STOP|" + id);
+                           case 5 -> previewSelected(var8);
+                           default -> mode = "DELETE";
+                        }
+                        return true;
+                     }
+                     return true;
                   }
                }
             }
@@ -698,19 +685,19 @@ public final class BannerEditorHooks {
                imagePage = 0;
                inputTarget = "";
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 64, 34, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + 64, 26, 22)) {
                draftRate = Math.max(1.0, Math.round((draftRate - 0.05) * 100.0) / 100.0);
                return true;
-            } else if (inside(var0, var2, var12 + 150, var13 + 64, 34, 22)) {
+            } else if (inside(var0, var2, var12 + 318, var13 + 64, 26, 22)) {
                draftRate = Math.min(10.0, Math.round((draftRate + 0.05) * 100.0) / 100.0);
                return true;
             } else if (inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
                draftFifty = !draftFifty;
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + durationOffset(), 34, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + durationOffset(), 26, 22)) {
                durationChoice = (durationChoice + DURATIONS.length - 1) % DURATIONS.length;
                return true;
-            } else if (inside(var0, var2, var12 + 150, var13 + durationOffset(), 34, 22)) {
+            } else if (inside(var0, var2, var12 + 318, var13 + durationOffset(), 26, 22)) {
                durationChoice = (durationChoice + 1) % DURATIONS.length;
                return true;
             } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 158, 160, 24)) {
@@ -880,12 +867,12 @@ public final class BannerEditorHooks {
 
          for (int var12 = 0; var12 < RARITIES.length; var12++) {
             int var13 = var11 + var12 * 46;
-            if (inside(var0, var2, var10 + 180, var13, 34, 22)) {
+            if (inside(var0, var2, var10 + 110, var13 + 1, 22, 22)) {
                draftIvMin[var12] = Math.max(0, draftIvMin[var12] - 1);
                return true;
             }
 
-            if (inside(var0, var2, var10 + 220, var13, 34, 22)) {
+            if (inside(var0, var2, var10 + 254, var13 + 1, 22, 22)) {
                draftIvMin[var12] = Math.min(6, draftIvMin[var12] + 1);
                if (draftIvMax[var12] < draftIvMin[var12]) {
                   draftIvMax[var12] = draftIvMin[var12];
@@ -894,7 +881,7 @@ public final class BannerEditorHooks {
                return true;
             }
 
-            if (inside(var0, var2, var10 + 350, var13, 34, 22)) {
+            if (inside(var0, var2, var10 + 320, var13 + 1, 22, 22)) {
                draftIvMax[var12] = Math.max(0, draftIvMax[var12] - 1);
                if (draftIvMin[var12] > draftIvMax[var12]) {
                   draftIvMin[var12] = draftIvMax[var12];
@@ -903,7 +890,7 @@ public final class BannerEditorHooks {
                return true;
             }
 
-            if (inside(var0, var2, var10 + 390, var13, 34, 22)) {
+            if (inside(var0, var2, var10 + 464, var13 + 1, 22, 22)) {
                draftIvMax[var12] = Math.min(6, draftIvMax[var12] + 1);
                return true;
             }
@@ -927,16 +914,16 @@ public final class BannerEditorHooks {
          if (!inside(var0, var2, var8 + var6 - 34, var9 + 7, 24, 20) && !inside(var0, var2, var8 + 18, var9 + var7 - 40, 100, 22)) {
             int var10 = var8 + 46;
             int var11 = var9 + 104;
-            if (inside(var0, var2, var10 + 300, var11, 38, 22)) {
+            if (inside(var0, var2, var10 + 200, var11, 30, 22)) {
                autoSlots = Math.max(1, autoSlots - 1);
                return true;
-            } else if (inside(var0, var2, var10 + 344, var11, 38, 22)) {
+            } else if (inside(var0, var2, var10 + 396, var11, 30, 22)) {
                autoSlots = Math.min(3, autoSlots + 1);
                return true;
-            } else if (inside(var0, var2, var10 + 300, var11 + 58, 38, 22)) {
+            } else if (inside(var0, var2, var10 + 200, var11 + 58, 30, 22)) {
                autoUpcoming = Math.max(0, autoUpcoming - 1);
                return true;
-            } else if (inside(var0, var2, var10 + 344, var11 + 58, 38, 22)) {
+            } else if (inside(var0, var2, var10 + 396, var11 + 58, 30, 22)) {
                autoUpcoming = Math.min(30, autoUpcoming + 1);
                return true;
             } else if (inside(var0, var2, var10 + 300, var11 + 116, 38, 22)) {
@@ -1049,38 +1036,38 @@ public final class BannerEditorHooks {
       if (!inside(var0, var2, var8 + var6 - 34, var9 + 7, 24, 20) && !inside(var0, var2, var8 + 18, var9 + var7 - 42, 110, 24)) {
          int var10 = var8 + 42;
          int var11 = var9 + 112;
-         if (inside(var0, var2, var10 + 250, var11, 42, 24)) {
+         if (inside(var0, var2, var10 + 130, var11, 30, 24)) {
             dailyEditMin = Math.max(1, dailyEditMin - 1);
             if (dailyEditMax < dailyEditMin) {
                dailyEditMax = dailyEditMin;
             }
 
             return true;
-         } else if (inside(var0, var2, var10 + 340, var11, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 426, var11, 30, 24)) {
             dailyEditMin = Math.min(64, dailyEditMin + 1);
             if (dailyEditMax < dailyEditMin) {
                dailyEditMax = dailyEditMin;
             }
 
             return true;
-         } else if (inside(var0, var2, var10 + 250, var11 + 52, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 130, var11 + 52, 30, 24)) {
             dailyEditMax = Math.max(dailyEditMin, dailyEditMax - 1);
             return true;
-         } else if (inside(var0, var2, var10 + 340, var11 + 52, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 426, var11 + 52, 30, 24)) {
             dailyEditMax = Math.min(64, dailyEditMax + 1);
             return true;
          } else {
             int var12 = var11 + 118;
-            if (inside(var0, var2, var10 + 202, var12, 48, 24)) {
+            if (inside(var0, var2, var10 + 92, var12, 34, 24)) {
                dailyEditWeight = Math.max(1, dailyEditWeight - 10);
                return true;
-            } else if (inside(var0, var2, var10 + 256, var12, 38, 24)) {
+            } else if (inside(var0, var2, var10 + 130, var12, 30, 24)) {
                dailyEditWeight = Math.max(1, dailyEditWeight - 1);
                return true;
-            } else if (inside(var0, var2, var10 + 338, var12, 38, 24)) {
+            } else if (inside(var0, var2, var10 + 426, var12, 30, 24)) {
                dailyEditWeight = Math.min(1000, dailyEditWeight + 1);
                return true;
-            } else if (inside(var0, var2, var10 + 382, var12, 48, 24)) {
+            } else if (inside(var0, var2, var10 + 460, var12, 34, 24)) {
                dailyEditWeight = Math.min(1000, dailyEditWeight + 10);
                return true;
             } else if (inside(var0, var2, var8 + var6 - 168, var9 + var7 - 42, 150, 24)) {
@@ -1446,10 +1433,12 @@ public final class BannerEditorHooks {
       label95: {
          label108: {
             if (PokemonSettingsUi375.isOpen()) {
+               NeonSkin.beginSliders();
                PokemonSettingsUi375.render(var0, var1, var2);
             } else if (open && var0 != null) {
                try {
                   init(var0);
+                  NeonSkin.beginSliders();
                   List var3 = banners();
                   if (!var3.isEmpty()) {
                      applyPendingSelection(var3);
@@ -1465,15 +1454,10 @@ public final class BannerEditorHooks {
                      var17 = selected(var3);
                      byte var6 = 16;
                      int var7 = BannerToolbar26.bodyBase(var1);
-                     int var8 = var2 - 18;
-                     int var9 = Math.min(220, Math.max(180, var1 / 4));
-                     int var10 = var6 + var9 + 12;
-                     int var11 = var1 - var10 - var6;
+                     var graphics = (net.minecraft.client.gui.GuiGraphics)var0;
                      rect(var0, 0, 0, var1, var2, -418771433);
-                     rect(var0, 8, 8, var1 - 8, 34, -15262421);
-                     rect(var0, 9, 9, var1 - 9, 33, -14472127);
-                     text(var0, "COBBLEGACHA BANNER EDITOR", 18, 17, -10133);
-                     text(var0, "ADMIN", var1 - 138, 17, -9116506);
+                     NeonSkin.title(graphics, "Banner editor", 18, 12, 1.65f);
+                     NeonSkin.heading(graphics, "ADMIN", var1 - 136 - NeonSkin.headingWidth("ADMIN"), 17, 0xff62ffd7);
                      BannerToolbarBridge26.button(var0, var1 - 88, 12, 72, 22, "CLOSE", -11918288, -1333838, var1);
                      int var12 = 0;
 
@@ -1496,12 +1480,14 @@ public final class BannerEditorHooks {
                         filter.equals("ACTIVE") ? -1 : -7343934,
                         var1
                      );
+                     long waiting = ((List<BannerEditorHooks.ViewBanner>)var3).stream().filter(BannerEditorHooks.ViewBanner::waiting).count();
+                     BannerToolbarBridge26.chip(var0, var6, var7, 112, "SCHEDULED " + waiting, filter.equals("SCHEDULED") ? -14131127 : -14598088, -1, var1);
                      BannerToolbarBridge26.chip(var0, var6 + 236, var7, 190, "AUTO SCHEDULER SETTINGS", -13877154, -4204033, var1);
                      BannerToolbarBridge26.chip(var0, var6 + 432, var7, 132, "PITY SETTINGS", -12832418, -2504705, var1);
                      BannerToolbarBridge26.chip(
                         var0, var6 + 570, var7, 110, "DAILY REWARDS", dailyRewardEnabled ? -14396867 : -10868429, dailyRewardEnabled ? -10902 : -28773, var1
                      );
-                     renderMain(var0, var5, var17, var1, var2, var6, var7, var8, var9, var10, var11);
+                     renderMain(var0, var5, var17, var1, var2);
                      renderNotice(var0, var1);
                      break label95;
                   }
@@ -1539,100 +1525,128 @@ public final class BannerEditorHooks {
 
    private static void renderNotice(Object var0, int var1) throws Exception {
       if (System.currentTimeMillis() < noticeUntil) {
-         int var2 = Math.min(440, var1 - 40);
-         chip(var0, (var1 - var2) / 2, 46, var2, truncate(notice, 56), noticeOk ? -14596040 : -10802893, noticeOk ? -6623040 : -22607);
+         var graphics = (net.minecraft.client.gui.GuiGraphics)var0;
+         var font = net.minecraft.client.Minecraft.getInstance().font;
+         String shown = NeonSkin.fit(font, notice, 420);
+         int width = Math.max(180, font.width(shown) + 40), left = (var1 - width) / 2;
+         graphics.flush();
+         graphics.pose().pushPose();
+         graphics.pose().translate(0, 0, 300);
+         NeonSkin.popup(graphics, left, 8, width, 24, noticeOk ? NeonSkin.Tone.MINT : NeonSkin.Tone.RED);
+         graphics.drawString(font, shown, left + (width - font.width(shown)) / 2, 16, noticeOk ? NeonSkin.Tone.MINT.color : NeonSkin.Tone.RED.color, false);
+         graphics.flush();
+         graphics.pose().popPose();
       }
    }
 
-   private static void renderMain(
-      Object var0,
-      List<BannerEditorHooks.ViewBanner> var1,
-      BannerEditorHooks.ViewBanner var2,
-      int var3,
-      int var4,
-      int var5,
-      int var6,
-      int var7,
-      int var8,
-      int var9,
-      int var10
-   ) throws Exception {
-      panel(var0, var5, var6 + 28, var8, var7 - (var6 + 28), -15656922, -13944751);
-      text(var0, filter.equals("ACTIVE") ? "ACTIVE BANNERS" : "ALL LOADED BANNERS", var5 + 10, var6 + 38, -7096075);
-      int var11 = var5;
-      int var12 = var6 + 64;
-      byte var13 = 22;
-      int var14 = Math.max(5, Math.min(11, (var7 - var12 - 50) / var13));
-      int var15 = Math.max(1, (var1.size() + var14 - 1) / var14);
-      page = Math.max(0, Math.min(page, var15 - 1));
-      int var16 = page * var14;
+   /** Where everything on the main page sits; drawing and clicking both read it. */
+   private record MainPage(int top, int bottom, int listWidth, int perPage, int pages, int right, int rightWidth) {
+      static final int LEFT = 16, ROW = 24;
 
-      for (int var17 = 0; var17 < var14 && var16 + var17 < var1.size(); var17++) {
-         BannerEditorHooks.ViewBanner var18 = (BannerEditorHooks.ViewBanner)var1.get(var16 + var17);
-         boolean var19 = var18.index == selectedIndex;
-         boolean var20 = var18.active();
-         int var21 = var12 + var17 * var13;
-         rect(var0, var11 + 5, var21, var11 + var8 - 5, var21 + var13 - 2, var19 ? -14273199 : -15261906);
-         rect(var0, var11 + 7, var21 + 4, var11 + 10, var21 + var13 - 6, var20 ? -10557797 : (var18.scheduled ? -13988 : 0xFF000000 | var18.accent & 16777215));
-         String var22 = var20 ? "LIVE" : (var18.scheduled ? "SCHED " + shortDelay(var18.startsInNow()) : "");
-         int var23 = var22.isEmpty() ? 0 : Math.min(92, var22.length() * 6 + 8);
-         text(var0, truncate(var18.name, var23 > 0 ? Math.max(10, 24 - var23 / 9) : 24), var11 + 15, var21 + 7, var19 ? -1 : -2760980);
-         if (!var22.isEmpty()) {
-            text(var0, var22, var11 + var8 - var23 + 4, var21 + 7, var20 ? -9377881 : -10902);
-         }
+      static MainPage of(int width, int height, int banners) {
+         int top = BannerToolbar26.bodyBase(width) + 28, bottom = height - 14;
+         int list = Math.min(250, Math.max(200, width / 4));
+         int perPage = Math.max(5, (bottom - 66 - (top + 30)) / ROW);
+         int right = LEFT + list + 12;
+         return new MainPage(top, bottom, list, perPage, Math.max(1, (banners + perPage - 1) / perPage), right, width - right - LEFT);
       }
 
-      if (var1.isEmpty()) {
-         text(var0, "No banners in this view", var11 + 15, var12 + 12, -7497041);
+      BannerToolbar26.Rect row(int index) { return new BannerToolbar26.Rect(LEFT + 13, top + 30 + index * ROW, listWidth - 26, ROW - 3); }
+      BannerToolbar26.Rect sort() { return new BannerToolbar26.Rect(LEFT + listWidth - 97, top + 7, 84, 18); }
+      BannerToolbar26.Rect previous() { return new BannerToolbar26.Rect(LEFT + 13, bottom - 60, 40, 19); }
+      BannerToolbar26.Rect next() { return new BannerToolbar26.Rect(LEFT + listWidth - 53, bottom - 60, 40, 19); }
+      BannerToolbar26.Rect create() { return new BannerToolbar26.Rect(LEFT + 13, bottom - 34, listWidth - 26, 22); }
+
+      BannerToolbar26.Rect action(int index) {
+         int width = (rightWidth - 28 - 30) / 7;
+         return new BannerToolbar26.Rect(right + 14 + index * (width + 5), bottom - 34, width, 22);
       }
+   }
 
-      button(var0, var11, var12 + var14 * var13 + 8, 46, 18, "<", page > 0 ? -14338995 : -15065045, -1);
-      textCentered(var0, page + 1 + " / " + var15, var11 + var8 / 2, var12 + var14 * var13 + 13, -5589560);
-      button(var0, var11 + var8 - 46, var12 + var14 * var13 + 8, 46, 18, ">", page + 1 < var15 ? -14338995 : -15065045, -1);
-      button(var0, var11 + 7, var7 - 31, var8 - 14, 20, "+ CREATE BANNER", -14399692, -6951492);
-      panel(var0, var9, var6 + 28, var10, var7 - (var6 + 28), -15722718, -13944751);
-      int var32 = var9 + 12;
-      int var33 = var6 + 40;
-      text(var0, "SELECTED BANNER", var32, var33, -7227406);
-      text(var0, truncate(var2.name, 42), var32, var33 + 14, -1);
-      int var34 = var33 + 30;
-      int var35 = Math.min(82, Math.max(55, (var4 - 210) / 3));
-      rect(var0, var32, var34, var9 + var10 - 12, var34 + var35, -16250096);
-      invoke(drawBannerTexture, var0, var2.texture, var32, var34, var10 - 24, var35);
-      rect(var0, var32, var34, var9 + var10 - 12, var34 + 2, 0xFF000000 | var2.accent & 16777215);
-      int var36 = var34 + var35 + 10;
-      String var37 = var2.active() ? "ACTIVE" : (var2.scheduled ? "SCHEDULED" : "INACTIVE");
-      int var38 = var2.active() ? -10098015 : (var2.scheduled ? -10902 : -5326907);
-      text(var0, "STATUS", var32, var36, -8219733);
-      text(var0, var37, var32 + 64, var36, var38);
-      text(var0, "ID", var32, var36 + 14, -8219733);
-      text(var0, var2.id, var32 + 64, var36 + 14, -2629137);
-      text(var0, var2.scheduled && !var2.active() ? "STARTS" : "TIMER", var32, var36 + 28, -8219733);
-      text(var0, var2.scheduled && !var2.active() ? "IN " + longDelay(var2.startsInNow()) : timer(var2), var32 + 64, var36 + 28, -10902);
-      text(var0, "RATE UP", var32 + 210, var36, -8219733);
-      text(var0, String.format(Locale.ROOT, "%.2fx", var2.multiplier), var32 + 280, var36, -14741);
-      text(var0, "50/50", var32 + 210, var36 + 14, -8219733);
-      text(var0, var2.fifty ? "On" : "Off", var32 + 310, var36 + 14, var2.fifty ? -9312600 : -5326907);
-      int var24 = var36 + 50;
-      renderFeatured(var0, var2, var32, var24 + 14, var10);
-      int var25 = var7 - 58;
-      String[] var26 = new String[]{"EDIT", "START", "SCHEDULE", "DUPLICATE", "STOP", "PREVIEW", "DELETE"};
-      byte var27 = 5;
-      int var28 = Math.max(50, (var10 - var27 * 6) / 7);
+   private static void renderMain(Object var0, List<BannerEditorHooks.ViewBanner> banners, BannerEditorHooks.ViewBanner banner, int width, int height)
+      throws Exception {
+      var g = (net.minecraft.client.gui.GuiGraphics)var0;
+      var font = net.minecraft.client.Minecraft.getInstance().font;
+      MainPage layout = MainPage.of(width, height, banners.size());
+      int mx = com.cobbleserverutils.client.MenuEffects.editorMouseX(), my = com.cobbleserverutils.client.MenuEffects.editorMouseY();
+      page = Math.max(0, Math.min(page, layout.pages() - 1));
 
-      for (int var29 = 0; var29 < var26.length; var29++) {
-         int var30 = var9 + var29 * (var28 + var27);
-
-         int var31 = switch (var29) {
-            case 0 -> -14072470;
-            case 1 -> -14396867;
-            default -> -14077369;
-            case 4, 6 -> -10868429;
-         };
-         button(var0, var30, var25, var28, 20, var26[var29], var31, -1);
+      NeonSkin.panel(g, MainPage.LEFT, layout.top(), layout.listWidth(), layout.bottom() - layout.top());
+      NeonSkin.heading(g, filter.equals("ACTIVE") ? "Active banners" : filter.equals("SCHEDULED") ? "Scheduled" : "Loaded banners", MainPage.LEFT + 14, layout.top() + 13);
+      pageButton(g, layout.sort(), "Sort: " + order.label, true, mx, my);
+      for (int i = 0; i < layout.perPage() && page * layout.perPage() + i < banners.size(); i++) {
+         BannerEditorHooks.ViewBanner entry = banners.get(page * layout.perPage() + i);
+         var row = layout.row(i);
+         String state = entry.active() ? "LIVE" : entry.scheduled ? "IN " + shortDelay(entry.startsInNow()) : "INACTIVE";
+         NeonSkin.entry(g, row.x(), row.y(), row.w(), row.h(), entry.name, state, tone(entry), entry.index == selectedIndex, row.contains(mx, my));
       }
+      if (banners.isEmpty()) {
+         NeonSkin.text(g, "No banners in this view", MainPage.LEFT + 16, layout.top() + 38, -7497041);
+      }
+      pageButton(g, layout.previous(), "<", page > 0, mx, my);
+      pageButton(g, layout.next(), ">", page + 1 < layout.pages(), mx, my);
+      String pages = page + 1 + " / " + layout.pages();
+      NeonSkin.heading(g, pages, MainPage.LEFT + (layout.listWidth() - NeonSkin.headingWidth(pages)) / 2f, layout.bottom() - 55);
+      pageButton(g, layout.create(), "+ CREATE BANNER", true, mx, my);
 
-      text(var0, "", var9, var25 + 33, -8417885);
+      int left = layout.right() + 16, inner = layout.rightWidth() - 32, top = layout.top();
+      NeonSkin.panel(g, layout.right(), top, layout.rightWidth(), layout.bottom() - top);
+      NeonSkin.heading(g, "Selected banner", left, top + 13);
+      NeonSkin.Tone tone = tone(banner);
+      String status = banner.active() ? "LIVE" : banner.scheduled ? "STARTS IN " + longDelay(banner.startsInNow()) : "INACTIVE";
+      NeonSkin.heading(g, status, left + inner - NeonSkin.headingWidth(status), top + 13, tone.color);
+
+      // The free height goes to the artwork first, then to the reward cards.
+      int heroTop = top + 29, free = layout.bottom() - 44 - heroTop - 108;
+      int hero = Math.max(58, Math.min(150, free - 84)), cards = Math.max(62, Math.min(112, free - hero));
+      invoke(drawBannerTexture, var0, banner.texture, left + 2, heroTop + 2, inner - 4, hero - 4);
+      NeonSkin.heroShade(g, left + 2, heroTop + 2, inner - 4, hero - 4);
+      NeonSkin.banner(g, left, heroTop, inner, hero);
+      int middle = heroTop + hero / 2;
+      NeonSkin.heading(g, "FEATURED COLLECTION", left + 18, middle - 30);
+      float size = Math.min(2.1f, (inner - 40) / (float)Math.max(1, NeonSkin.headingWidth(banner.name)));
+      NeonSkin.bigHeading(g, banner.name, left + 18, middle - 12, size);
+      int featured = featuredSummary != null && banner.id.equals(featuredBanner) && !rewardPreview ? featuredSummary.size() : 0;
+      String timing = banner.active() ? (banner.permanent ? "Always available" : banner.remainingNow() > 0L ? longDelay(banner.remainingNow()) + " remaining" : "Live now") : banner.scheduled ? "Starts in " + longDelay(banner.startsInNow()) : "Not running";
+      g.drawString(font, (featured == 0 ? "" : featured + (featured == 1 ? " featured reward / " : " featured rewards / ")) + timing, left + 18, middle + 17, NeonSkin.BODY, true);
+
+      int featuredTop = heroTop + hero + 12;
+      renderFeatured(var0, banner, left, featuredTop, inner, cards);
+
+      int settings = featuredTop + 14 + cards + 11;
+      NeonSkin.rule(g, left, settings, inner);
+      NeonSkin.heading(g, "Banner settings", left, settings + 9);
+      int column = (inner - 40) / 3, label = settings + 25;
+      g.drawString(font, "Banner ID", left, label, NeonSkin.LABEL, false);
+      NeonSkin.well(g, left, label + 11, column, 20, "idle");
+      g.drawString(font, NeonSkin.fit(font, banner.id, column - 14), left + 7, label + 18, NeonSkin.BODY, false);
+      setting(g, left + column + 20, label, column, "Rate up", String.format(Locale.ROOT, "%.2fx", banner.multiplier), (banner.multiplier - 1) / 9, NeonSkin.Tone.ICE);
+      setting(g, left + (column + 20) * 2, label, column, "50/50 rule", banner.fifty ? "On" : "Off", banner.fifty ? 1 : 0, NeonSkin.Tone.VIOLET);
+
+      String[] actions = {"EDIT", "START", "SCHEDULE", "DUPLICATE", "STOP", "PREVIEW", "DELETE"};
+      for (int i = 0; i < actions.length; i++) pageButton(g, layout.action(i), actions[i], true, mx, my);
+   }
+
+   private static NeonSkin.Tone tone(BannerEditorHooks.ViewBanner banner) {
+      return banner.active() ? NeonSkin.Tone.MINT : banner.scheduled ? NeonSkin.Tone.GOLD : banner.permanent ? NeonSkin.Tone.VIOLET : NeonSkin.Tone.ICE;
+   }
+
+   private static void pageButton(net.minecraft.client.gui.GuiGraphics g, BannerToolbar26.Rect box, String label, boolean enabled, int mx, int my) {
+      NeonSkin.button(g, box.x(), box.y(), box.w(), box.h(), label, enabled, box.contains(mx, my));
+   }
+
+   /** A slider between a minus and a plus; the caller's setter keeps the old limits and steps. */
+   private static void slider(Object gui, String id, int x, int y, int width, double value, double min, double max, double step, NeonSkin.Tone tone, java.util.function.DoubleConsumer set) {
+      NeonSkin.slider((net.minecraft.client.gui.GuiGraphics)gui, id, x, y, width, (value - min) / (max - min), tone, true,
+         com.cobbleserverutils.client.MenuEffects.editorMouseX(), com.cobbleserverutils.client.MenuEffects.editorMouseY(),
+         t -> set.accept(Math.round((min + t * (max - min)) / step) * step));
+   }
+
+   /** A read-only value with its bar; Edit opens the sliders that change it. */
+   private static void setting(net.minecraft.client.gui.GuiGraphics g, int x, int y, int width, String name, String value, double amount, NeonSkin.Tone tone) {
+      g.drawString(net.minecraft.client.Minecraft.getInstance().font, name, x, y, NeonSkin.LABEL, false);
+      NeonSkin.heading(g, value, x + width - NeonSkin.headingWidth(value), y - 1, tone.color);
+      NeonSkin.meter(g, x, y + 21, width, amount, tone);
    }
 
    private static String featuredBanner = "";
@@ -1647,7 +1661,7 @@ public final class BannerEditorHooks {
       }
    }
 
-   private static void renderFeatured(Object var0, BannerEditorHooks.ViewBanner var1, int var2, int var3, int var4) throws Exception {
+   private static void renderFeatured(Object var0, BannerEditorHooks.ViewBanner var1, int x, int y, int width, int height) throws Exception {
       long now = System.currentTimeMillis();
       if (!var1.id.equals(featuredBanner) || now - featuredRequestedAt > 10_000) {
          if (!var1.id.equals(featuredBanner)) featuredSummary = null;
@@ -1658,83 +1672,88 @@ public final class BannerEditorHooks {
          request.id = var1.id;
          com.cobbleserverutils.machine.client.MachineScreen.sender.accept(request);
       }
+      var g = (net.minecraft.client.gui.GuiGraphics)var0;
+      boolean preview = featuredSummary != null && !featuredSummary.isEmpty() && rewardPreview;
+      NeonSkin.heading(g, preview ? "Reward preview" : "Featured rewards", x, y);
+      int top = y + 14;
       if (featuredSummary != null && !featuredSummary.isEmpty()) {
-         text(var0, rewardPreview ? "Reward preview" : "Featured rewards", var2, var3 - 14, -7227406);
-         if (rewardPreview) text(var0, "No rate-ups set", var2 + 100, var3 - 14, -7497041);
-         var graphics = (net.minecraft.client.gui.GuiGraphics)var0;
-         var font = net.minecraft.client.Minecraft.getInstance().font;
-         int columns = Math.min(6, Math.max(1, (var4 - 24) / 115));
-         int width = (var4 - 24 - 8 * (columns - 1)) / columns;
-         for (int i = 0; i < featuredSummary.size(); i++) {
+         int columns = Math.min(featuredSummary.size(), Math.min(6, Math.max(1, width / 104)));
+         int card = Math.min(170, (width - 8 * (columns - 1)) / columns);
+         String note = featuredSummary.size() > columns ? "+" + (featuredSummary.size() - columns) + " more" : preview ? "No rate-ups set" : "";
+         if (!note.isEmpty()) NeonSkin.heading(g, note, x + width - NeonSkin.headingWidth(note), y, NeonSkin.LABEL);
+         for (int i = 0; i < columns; i++) {
             var row = featuredSummary.get(i);
-            int left = var2 + i % columns * (width + 8), top = var3 + i / columns * 95;
-            BannerBuilderSkin41.panel(graphics, left, top, width, 86, 0xdc112333, 0xff445f71);
-            String name = pretty(row.id);
-            if (row.pokemon) {
-               if (createPokemonStackFromId != null) {
-                  var stack = createPokemonStackFromId.invoke(null, row.id);
-                  if (stack != null) invoke(drawItem, graphics, stack, left + width / 2 - 8, top + 18);
-               }
-            } else if (com.cobbleserverutils.client.BannerItemEditor.resolveCustom(row.id)
-                  instanceof net.minecraft.world.item.ItemStack stack) {
-               com.cobbleserverutils.client.RewardModelPreview.draw(graphics, stack, left + 6, top + 4, width - 12, 48, 0f);
-               name = com.cobbleserverutils.mode.CompanionRewards.name(stack).getString();
-            }
-            graphics.drawCenteredString(font, font.plainSubstrByWidth(name, width - 12), left + width / 2, top + 57, 0xffedf1f2);
-            graphics.drawCenteredString(font, rewardPreview ? row.detail : "Rate up", left + width / 2, top + 72, 0xffe9c680);
+            Object stack = row.pokemon ? (createPokemonStackFromId == null ? null : createPokemonStackFromId.invoke(null, row.id))
+               : com.cobbleserverutils.client.BannerItemEditor.resolveCustom(row.id);
+            String name = !row.pokemon && stack instanceof net.minecraft.world.item.ItemStack item
+               ? com.cobbleserverutils.mode.CompanionRewards.name(item).getString() : pretty(row.id);
+            rewardCard(g, x + i * (card + 8), top, card, height, i, stack, row.pokemon, name, rewardPreview ? row.detail : "Rate up");
          }
          return;
       }
-      text(var0, "Featured rewards", var2, var3 - 14, -7227406);
-      List var5 = var1.active() ? featuredPool(var1) : List.of();
-      int var6 = Math.min(116, Math.max(88, (var4 - 40) / 3));
-      if (!var5.isEmpty()) {
-         for (int var7 = 0; var7 < Math.min(3, var5.size()); var7++) {
-            Object var8 = var5.get(var7);
-            int var9 = var2 + var7 * (var6 + 8);
-            card(var0, var9, var3, var6, var1.accent);
-
+      // Until the server's summary arrives, show what this client already knows.
+      List pool = var1.active() ? featuredPool(var1) : List.of();
+      int card = Math.min(170, (width - 24) / 4), shown = 0;
+      for (Object entry : pool) {
+         if (shown == 4) break;
+         Object stack = null;
+         try {
+            stack = peGetStack.invoke(entry);
+         } catch (Throwable ignored) {
+         }
+         rewardCard(g, x + shown * (card + 8), top, card, height, shown, stack, boolField(entry, pePokemon), com.cobbleserverutils.client.WishHud30.rewardName(entry), "Rate up");
+         shown++;
+      }
+      if (shown == 0 && com.cobbleserverutils.client.WishClient27.pokemonMode()) {
+         for (String id : canonicalRateUpIds(var1.rateUps)) {
+            if (shown == 4) break;
+            Object stack = null;
             try {
-               Object var10 = peGetStack.invoke(var8);
-               if (var10 != null) {
-                  if (!boolField(var8, pePokemon) && var10 instanceof net.minecraft.world.item.ItemStack stack) {
-                     com.cobbleserverutils.client.RewardModelPreview.draw((net.minecraft.client.gui.GuiGraphics) var0, stack, var9 + 3, var3 + 4, 32, 45, 0f);
-                  } else invoke(drawItem, var0, var10, var9 + 7, var3 + 8);
-               }
-            } catch (Throwable var13) {
+               stack = createPokemonStackFromId == null ? null : createPokemonStackFromId.invoke(null, id);
+            } catch (Throwable ignored) {
             }
-
-            text(var0, truncate(com.cobbleserverutils.client.WishHud30.rewardName(var8), 13), var9 + 37, var3 + 20, -1);
-            text(var0, "RATE-UP", var9 + 28, var3 + 34, -10902);
+            rewardCard(g, x + shown * (card + 8), top, card, height, shown, stack, true, pretty(id), "Rate up");
+            shown++;
          }
-      } else {
-         List var14 = com.cobbleserverutils.client.WishClient27.pokemonMode() ? canonicalRateUpIds(var1.rateUps) : List.of();
-
-         for (int var15 = 0; var15 < Math.min(3, var14.size()); var15++) {
-            String var16 = (String)var14.get(var15);
-            int var17 = var2 + var15 * (var6 + 8);
-            card(var0, var17, var3, var6, var1.accent);
-
-            try {
-               Object var11 = createPokemonStackFromId == null ? null : createPokemonStackFromId.invoke(null, var16);
-               if (var11 != null) {
-                  invoke(drawItem, var0, var11, var17 + 7, var3 + 8);
-               }
-            } catch (Throwable var12) {
-            }
-
-            text(var0, truncate(pretty(var16), 14), var17 + 28, var3 + 20, -1);
-            text(var0, "RATE-UP", var17 + 28, var3 + 34, -10902);
-         }
-
-         if (var14.isEmpty()) {
-            text(var0, featuredSummary == null ? "Loading banner rewards…" : "No rate-ups set. Edit the banner to feature a reward.", var2, var3 + 18, -7497041);
-         }
+      }
+      if (shown == 0) {
+         NeonSkin.card(g, x, top, width, height, NeonSkin.Tone.ICE);
+         g.drawCenteredString(net.minecraft.client.Minecraft.getInstance().font,
+            featuredSummary == null ? "Loading banner rewards..." : "No rate-ups set. Edit the banner to feature a reward.", x + width / 2, top + height / 2 - 4, NeonSkin.LABEL);
       }
    }
 
+   private static final NeonSkin.Tone[] CARD_TONES = {NeonSkin.Tone.VIOLET, NeonSkin.Tone.ICE, NeonSkin.Tone.GOLD, NeonSkin.Tone.MINT};
+
+   private static void rewardCard(net.minecraft.client.gui.GuiGraphics g, int x, int y, int width, int height, int index, Object stack, boolean pokemon, String name, String note) {
+      NeonSkin.Tone tone = CARD_TONES[index % CARD_TONES.length];
+      NeonSkin.card(g, x, y, width, height, tone);
+      int art = height - 34;
+      try {
+         if (stack != null && !pokemon && stack instanceof net.minecraft.world.item.ItemStack item) {
+            com.cobbleserverutils.client.RewardModelPreview.draw(g, item, x + 8, y + 5, width - 16, art, 0f);
+         } else if (stack != null) {
+            float scale = Math.max(1, (art - 6) / 16f);
+            g.pose().pushPose();
+            g.pose().translate(x + width / 2f - 8 * scale, y + 5 + art / 2f - 8 * scale, 0);
+            g.pose().scale(scale, scale, 1);
+            try {
+               invoke(drawItem, g, stack, 0, 0);
+               g.flush();
+            } finally {
+               g.pose().popPose();
+            }
+         }
+      } catch (Throwable ignored) {
+      }
+      var font = net.minecraft.client.Minecraft.getInstance().font;
+      g.drawCenteredString(font, NeonSkin.fit(font, name, width - 14), x + width / 2, y + height - 27, NeonSkin.BODY);
+      String shown = NeonSkin.fit(font, note, width - 14);
+      g.drawString(font, shown, x + (width - font.width(shown)) / 2, y + height - 15, tone.color, false);
+   }
+
    private static void renderSubscreen(Object var0, BannerEditorHooks.ViewBanner var1, int var2, int var3) throws Exception {
-      rect(var0, 0, 0, var2, var3, -16249579);
+      NeonSkin.backdrop((net.minecraft.client.gui.GuiGraphics)var0, var2, var3);
       if (mode.equals("BUILDER") || mode.equals("BUILDER_LOADING")) {
          renderBuilder(var0, var1, var2, var3);
       } else if (mode.equals("ITEM_AMOUNT")) {
@@ -1811,15 +1830,17 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.button(var0, var9 + 110, var10 + 30, 160, 24, "CHOOSE IMAGE", -14072470, -1);
          {
             BannerBuilderSkin41.text(var0, "RATE-UP", var9, var10 + 71, -7100476);
-            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 64, 34, 22, "-", -14077369, -1);
-            BannerBuilderSkin41.button(var0, var9 + 150, var10 + 64, 34, 22, "+", -14077369, -1);
-            BannerBuilderSkin41.text(var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 202, var10 + 71, -10902);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 64, 26, 22, "-", -14077369, -1);
+            slider(var0, "rate", var9 + 142, var10 + 75, 170, draftRate, 1, 10, 0.05, NeonSkin.Tone.ICE, value -> draftRate = Math.round(value * 100.0) / 100.0);
+            BannerBuilderSkin41.button(var0, var9 + 318, var10 + 64, 26, 22, "+", -14077369, -1);
+            NeonSkin.heading((net.minecraft.client.gui.GuiGraphics)var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 352, var10 + 70, NeonSkin.Tone.ICE.color);
          }
          int duration = var10 + durationOffset();
          BannerBuilderSkin41.text(var0, "DURATION", var9, duration + 7, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, duration, 34, 22, "<", -14077369, -1);
-         BannerBuilderSkin41.button(var0, var9 + 150, duration, 34, 22, ">", -14077369, -1);
-         BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 202, duration + 7, -10902);
+         BannerBuilderSkin41.button(var0, var9 + 110, duration, 26, 22, "<", -14077369, -1);
+         slider(var0, "duration", var9 + 142, duration + 11, 170, durationChoice, 0, DURATIONS.length - 1, 1, NeonSkin.Tone.GOLD, value -> durationChoice = (int)value);
+         BannerBuilderSkin41.button(var0, var9 + 318, duration, 26, 22, ">", -14077369, -1);
+         BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 352, duration + 7, -10902);
          // The 50/50 applies to every featured reward, so it is offered in all gacha modes.
          BannerBuilderSkin41.text(var0, "50/50", var9, var10 + 103, -7100476);
          BannerBuilderSkin41.fiftySwitch(var0, var9 + 110, var10 + 96, draftFifty);
@@ -1947,24 +1968,24 @@ public final class BannerEditorHooks {
       if (!inside(var0, var2, var8 + var6 - 34, var9 + 7, 24, 20) && !inside(var0, var2, var8 + 18, var9 + var7 - 42, 110, 24)) {
          int var10 = var8 + 42;
          int var11 = var9 + 116;
-         if (inside(var0, var2, var10 + 220, var11, 42, 24)) {
+         if (inside(var0, var2, var10 + 130, var11, 30, 24)) {
             itemAmountMin = Math.max(1, itemAmountMin - 1);
             if (itemAmountMax < itemAmountMin) {
                itemAmountMax = itemAmountMin;
             }
 
             return true;
-         } else if (inside(var0, var2, var10 + 310, var11, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 376, var11, 30, 24)) {
             itemAmountMin = Math.min(64, itemAmountMin + 1);
             if (itemAmountMax < itemAmountMin) {
                itemAmountMax = itemAmountMin;
             }
 
             return true;
-         } else if (inside(var0, var2, var10 + 220, var11 + 52, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 130, var11 + 52, 30, 24)) {
             itemAmountMax = Math.max(itemAmountMin, itemAmountMax - 1);
             return true;
-         } else if (inside(var0, var2, var10 + 310, var11 + 52, 42, 24)) {
+         } else if (inside(var0, var2, var10 + 376, var11 + 52, 30, 24)) {
             itemAmountMax = Math.min(64, itemAmountMax + 1);
             return true;
          } else if (inside(var0, var2, var8 + var6 - 158, var9 + var7 - 42, 140, 24)) {
@@ -2073,20 +2094,26 @@ public final class BannerEditorHooks {
       int var8 = var5 + 42;
       int var9 = var6 + 112;
       text(var0, "MINIMUM AMOUNT", var8, var9 + 8, -4799272);
-      button(var0, var8 + 250, var9, 42, 24, "-", -14077369, -1);
-      textCentered(var0, String.valueOf(dailyEditMin), var8 + 316, var9 + 8, -10902);
-      button(var0, var8 + 340, var9, 42, 24, "+", -14077369, -1);
+      button(var0, var8 + 130, var9, 30, 24, "-", -14077369, -1);
+      slider(var0, "dailyEditMin", var8 + 168, var9 + 12, 250, dailyEditMin, 1, 64, 1, NeonSkin.Tone.ICE, value -> {
+         dailyEditMin = (int)value;
+         dailyEditMax = Math.max(dailyEditMin, dailyEditMax);
+      });
+      button(var0, var8 + 426, var9, 30, 24, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(dailyEditMin), var8 + 492, var9 + 8, -10902);
       text(var0, "MAXIMUM AMOUNT", var8, var9 + 60, -4799272);
-      button(var0, var8 + 250, var9 + 52, 42, 24, "-", -14077369, -1);
-      textCentered(var0, String.valueOf(dailyEditMax), var8 + 316, var9 + 60, -10902);
-      button(var0, var8 + 340, var9 + 52, 42, 24, "+", -14077369, -1);
+      button(var0, var8 + 130, var9 + 52, 30, 24, "-", -14077369, -1);
+      slider(var0, "dailyEditMax", var8 + 168, var9 + 64, 250, dailyEditMax, 1, 64, 1, NeonSkin.Tone.ICE, value -> dailyEditMax = Math.max(dailyEditMin, (int)value));
+      button(var0, var8 + 426, var9 + 52, 30, 24, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(dailyEditMax), var8 + 492, var9 + 60, -10902);
       int var10 = var9 + 118;
       text(var0, "RARITY WEIGHT", var8, var10 + 8, -4799272);
-      button(var0, var8 + 202, var10, 48, 24, "-10", -14077369, -1);
-      button(var0, var8 + 256, var10, 38, 24, "-", -14077369, -1);
-      textCentered(var0, String.valueOf(dailyEditWeight), var8 + 316, var10 + 8, -10902);
-      button(var0, var8 + 338, var10, 38, 24, "+", -14077369, -1);
-      button(var0, var8 + 382, var10, 48, 24, "+10", -14077369, -1);
+      button(var0, var8 + 92, var10, 34, 24, "-10", -14077369, -1);
+      button(var0, var8 + 130, var10, 30, 24, "-", -14077369, -1);
+      slider(var0, "dailyEditWeight", var8 + 168, var10 + 12, 250, dailyEditWeight, 1, 1000, 1, NeonSkin.Tone.VIOLET, value -> dailyEditWeight = (int)value);
+      button(var0, var8 + 426, var10, 30, 24, "+", -14077369, -1);
+      button(var0, var8 + 460, var10, 34, 24, "+10", -14077369, -1);
+      textCentered(var0, String.valueOf(dailyEditWeight), var8 + 516, var10 + 8, -10902);
       double var11 = dailyChancePercent(dailyEditIndex, dailyEditWeight);
       text(var0, "Estimated daily selection chance: " + String.format(Locale.ROOT, "%.2f%%", var11), var8, var10 + 44, -3622913);
       text(var0, "Weight range: 1-1000. Lower weight means the reward is rarer.", var8, var10 + 66, -7364424);
@@ -2111,13 +2138,18 @@ public final class BannerEditorHooks {
       int var8 = var5 + 42;
       int var9 = var6 + 116;
       text(var0, "MINIMUM AMOUNT", var8, var9 + 8, -4799272);
-      button(var0, var8 + 220, var9, 42, 24, "-", -14077369, -1);
-      textCentered(var0, String.valueOf(itemAmountMin), var8 + 286, var9 + 8, -10902);
-      button(var0, var8 + 310, var9, 42, 24, "+", -14077369, -1);
+      button(var0, var8 + 130, var9, 30, 24, "-", -14077369, -1);
+      slider(var0, "itemAmountMin", var8 + 168, var9 + 12, 200, itemAmountMin, 1, 64, 1, NeonSkin.Tone.ICE, value -> {
+         itemAmountMin = (int)value;
+         itemAmountMax = Math.max(itemAmountMin, itemAmountMax);
+      });
+      button(var0, var8 + 376, var9, 30, 24, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(itemAmountMin), var8 + 436, var9 + 8, -10902);
       text(var0, "MAXIMUM AMOUNT", var8, var9 + 60, -4799272);
-      button(var0, var8 + 220, var9 + 52, 42, 24, "-", -14077369, -1);
-      textCentered(var0, String.valueOf(itemAmountMax), var8 + 286, var9 + 60, -10902);
-      button(var0, var8 + 310, var9 + 52, 42, 24, "+", -14077369, -1);
+      button(var0, var8 + 130, var9 + 52, 30, 24, "-", -14077369, -1);
+      slider(var0, "itemAmountMax", var8 + 168, var9 + 64, 200, itemAmountMax, 1, 64, 1, NeonSkin.Tone.ICE, value -> itemAmountMax = Math.max(itemAmountMin, (int)value));
+      button(var0, var8 + 376, var9 + 52, 30, 24, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(itemAmountMax), var8 + 436, var9 + 60, -10902);
       String var10 = itemAmountMin == itemAmountMax ? "Fixed reward: x" + itemAmountMin : "Random reward amount: x" + itemAmountMin + " to x" + itemAmountMax;
       text(var0, var10, var8, var9 + 108, -3622913);
       text(var0, "Allowed range: 1-64. Set MIN and MAX equal for a fixed amount.", var8, var9 + 130, -7364424);
@@ -2138,19 +2170,28 @@ public final class BannerEditorHooks {
       int var7 = var5 + 42;
       int var8 = var6 + 88;
       text(var0, "RARITY", var7, var8 - 22, -8219733);
-      text(var0, "MIN PERFECT", var7 + 180, var8 - 22, -8219733);
-      text(var0, "MAX PERFECT", var7 + 350, var8 - 22, -8219733);
+      text(var0, "MIN PERFECT", var7 + 138, var8 - 22, -8219733);
+      text(var0, "MAX PERFECT", var7 + 348, var8 - 22, -8219733);
 
       for (int var9 = 0; var9 < RARITIES.length; var9++) {
          int var10 = var8 + var9 * 46;
          panel(var0, var7, var10 - 5, var3 - 84, 34, -15261391, -13944751);
          text(var0, RARITIES[var9].toUpperCase(Locale.ROOT), var7 + 12, var10 + 7, -1);
-         button(var0, var7 + 180, var10, 34, 22, "-", -14077369, -1);
-         button(var0, var7 + 220, var10, 34, 22, "+", -14077369, -1);
-         textCentered(var0, String.valueOf(draftIvMin[var9]), var7 + 287, var10 + 7, -10902);
-         button(var0, var7 + 350, var10, 34, 22, "-", -14077369, -1);
-         button(var0, var7 + 390, var10, 34, 22, "+", -14077369, -1);
-         textCentered(var0, String.valueOf(draftIvMax[var9]), var7 + 457, var10 + 7, -10902);
+         int rarity = var9;
+         button(var0, var7 + 110, var10 + 1, 22, 22, "-", -14077369, -1);
+         slider(var0, "ivMin" + rarity, var7 + 138, var10 + 12, 110, draftIvMin[rarity], 0, 6, 1, NeonSkin.Tone.ICE, value -> {
+            draftIvMin[rarity] = (int)value;
+            draftIvMax[rarity] = Math.max(draftIvMin[rarity], draftIvMax[rarity]);
+         });
+         button(var0, var7 + 254, var10 + 1, 22, 22, "+", -14077369, -1);
+         textCentered(var0, String.valueOf(draftIvMin[rarity]), var7 + 292, var10 + 8, -10902);
+         button(var0, var7 + 320, var10 + 1, 22, 22, "-", -14077369, -1);
+         slider(var0, "ivMax" + rarity, var7 + 348, var10 + 12, 110, draftIvMax[rarity], 0, 6, 1, NeonSkin.Tone.VIOLET, value -> {
+            draftIvMax[rarity] = (int)value;
+            draftIvMin[rarity] = Math.min(draftIvMin[rarity], draftIvMax[rarity]);
+         });
+         button(var0, var7 + 464, var10 + 1, 22, 22, "+", -14077369, -1);
+         textCentered(var0, String.valueOf(draftIvMax[rarity]), var7 + 502, var10 + 8, -10902);
       }
 
       text(var0, "0-0 = no guaranteed perfect IVs. 6-6 = guaranteed 6 perfect IVs.", var5 + 24, var6 + var4 - 66, -7364424);
@@ -2172,15 +2213,17 @@ public final class BannerEditorHooks {
       int var8 = var6 + 104;
       panel(var0, var7 - 14, var8 - 14, var3 - 64, 44, -15261391, -13944751);
       text(var0, "ACTIVE AUTO BANNERS", var7, var8 + 7, -1);
-      button(var0, var7 + 300, var8, 38, 22, "-", -14077369, -1);
-      button(var0, var7 + 344, var8, 38, 22, "+", -14077369, -1);
-      textCentered(var0, String.valueOf(autoSlots), var7 + 432, var8 + 7, -7343934);
+      button(var0, var7 + 200, var8, 30, 22, "-", -14077369, -1);
+      slider(var0, "autoSlots", var7 + 238, var8 + 11, 150, autoSlots, 1, 3, 1, NeonSkin.Tone.MINT, value -> autoSlots = (int)value);
+      button(var0, var7 + 396, var8, 30, 22, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(autoSlots), var7 + 446, var8 + 7, -7343934);
       text(var0, "Up to 3 at once", var7 + 470, var8 + 7, -8219733);
       panel(var0, var7 - 14, var8 + 44, var3 - 64, 44, -15261391, -13944751);
       text(var0, "AUTO SCHEDULED / UPCOMING", var7, var8 + 65, -1);
-      button(var0, var7 + 300, var8 + 58, 38, 22, "-", -14077369, -1);
-      button(var0, var7 + 344, var8 + 58, 38, 22, "+", -14077369, -1);
-      textCentered(var0, String.valueOf(autoUpcoming), var7 + 432, var8 + 65, -10902);
+      button(var0, var7 + 200, var8 + 58, 30, 22, "-", -14077369, -1);
+      slider(var0, "autoUpcoming", var7 + 238, var8 + 69, 150, autoUpcoming, 0, 30, 1, NeonSkin.Tone.GOLD, value -> autoUpcoming = (int)value);
+      button(var0, var7 + 396, var8 + 58, 30, 22, "+", -14077369, -1);
+      textCentered(var0, String.valueOf(autoUpcoming), var7 + 446, var8 + 65, -10902);
       text(var0, "Queued banners", var7 + 470, var8 + 65, -8219733);
       panel(var0, var7 - 14, var8 + 102, var3 - 64, 44, -15261391, -13944751);
       text(var0, "AUTO BANNER DURATION", var7, var8 + 123, -1);
@@ -2380,19 +2423,21 @@ public final class BannerEditorHooks {
    }
 
    private static List<BannerEditorHooks.ViewBanner> filtered(List<BannerEditorHooks.ViewBanner> var0) {
-      if (!filter.equals("ACTIVE")) {
-         return var0;
-      } else {
-         ArrayList var1 = new ArrayList();
-
-         for (BannerEditorHooks.ViewBanner var3 : var0) {
-            if (var3.active()) {
-               var1.add(var3);
-            }
-         }
-
-         return var1;
+      record Place(BannerEditorHooks.ViewBanner banner, int group, long start) {}
+      // Read each banner's state once: it changes with the clock, which must not move while the list is being sorted.
+      var places = new ArrayList<Place>();
+      for (BannerEditorHooks.ViewBanner banner : var0) {
+         boolean active = banner.active(), waiting = !active && banner.scheduled;
+         if (filter.equals("ACTIVE") && !active || filter.equals("SCHEDULED") && !waiting) continue;
+         places.add(new Place(banner, active ? 0 : waiting ? 1 : 2, waiting ? banner.startsInMs + banner.syncAt : 0));
       }
+      var name = java.util.Comparator.comparing((Place place) -> place.banner.name, String.CASE_INSENSITIVE_ORDER);
+      if (order == Order.NAME) places.sort(name);
+      // Live first, then the next to start, then the inactive ones.
+      if (order == Order.STATUS) places.sort(java.util.Comparator.comparingInt(Place::group).thenComparingLong(place -> place.start / 1000).thenComparing(name));
+      var shown = new ArrayList<BannerEditorHooks.ViewBanner>();
+      for (Place place : places) shown.add(place.banner);
+      return shown;
    }
 
    private static void applyPendingSelection(List<BannerEditorHooks.ViewBanner> var0) {
@@ -3032,6 +3077,8 @@ public final class BannerEditorHooks {
 
          return false;
       }
+
+      boolean waiting() { return this.scheduled && !this.active(); }
 
       long remainingNow() {
          if (this.permanent) {

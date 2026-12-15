@@ -8,12 +8,18 @@
     "PokeSnackBlockEntityMixin",
     "RctNpcGimmickMixin",
     "CompanionUseMixin",
-    "CompanionSpawnMixin"
+    "CompanionSpawnMixin",
+    "CompanionTickMixin",
+    "CompanionStarsMixin",
+    "CompanionInteractMixin",
+    "ServerPacketInMixin",
+    "ServerPacketOutMixin"
   ],
   "client": [
     "CompanionArmorRenderMixin",
     "CompanionArmorSlotMixin",
-    "AstralScrollMixin"
+    "AstralScrollMixin",
+    "MenuClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -164,6 +164,10 @@ public final class BannerItemStacks {
         int upper = Math.max(lower, Math.min(64, max));
         int amount = ThreadLocalRandom.current().nextInt(lower, upper + 1);
         int remaining = amount;
+        if (com.cobbleserverutils.mode.CompanionRewards.entityId(stack) != null) {
+            com.cobbleserverutils.machine.Constellations.give(recipient, stack, amount);
+            remaining = 0;
+        }
         while (remaining > 0) {
             int count = Math.min(remaining, stack.getMaxStackSize());
             Util.INSTANCE.giveStack(recipient, stack.copyWithCount(count));

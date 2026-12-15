@@ -21,8 +21,9 @@ public final class EventManager {
     }
     private static EventStore store;private static MinecraftServer server;private static long nextTick;private static String failure="";
     private EventManager(){}
-    public static void attach(MinecraftServer running){server=running;store=null;failure="";nextTick=0;try{library();if(store.runtime()!=null&&store.runtime().phase.equals("APPLYING")){store.restore(false);refresh();}}catch(Exception ex){failure=ex.getMessage();log(ex);}}
-    public static void detach(){server=null;store=null;}
+    public static void attach(MinecraftServer running){server=running;store=null;failure="";nextTick=0;try{library();if(store.runtime()!=null&&store.runtime().phase.equals("APPLYING")){store.restore(false);refresh();}}catch(Exception ex){failure=ex.getMessage();log(ex);}
+        ServerSettings.reload();ActivityLog.tidy(running);ServerBackups.start(running);}
+    public static void detach(){server=null;store=null;PacketWatch.clear();Constellations.forget();ActivityLog.finish();}
     static MinecraftServer running(){if(server==null)throw new IllegalStateException("Event/simulator service is not attached to a running server");return server;}
     private static EventStore library()throws Exception{if(store==null)store=new EventStore(Path.of("config/cobblegacha"),Clock.systemUTC());return store;}
     public static boolean pausesBanners(){try{return library().pauses("banners");}catch(Exception ex){return true;}}
@@ -67,7 +68,7 @@ public final class EventManager {
     }
     public static void tick(MinecraftServer running){
         BannerReminders.tick(running);
-        if(server!=running)attach(running);long now=System.currentTimeMillis();if(now<nextTick||!failure.isEmpty())return;nextTick=now+1000;
+        if(server!=running)attach(running);ServerBackups.tick(running);long now=System.currentTimeMillis();if(now<nextTick||!failure.isEmpty())return;nextTick=now+1000;
         try{
             var s=library();var j=s.runtime();if(j!=null){if(j.phase.equals("ACTIVE")&&now>=j.endsAt){s.restore(false);refresh();}return;}
             for(String dueId:s.dueIds(now)){var e=s.get(dueId);long end=Math.addExact(e.startsAt,e.durationMs);if(end<=now){s.mark(e.id,"SKIPPED","Server was offline for the entire event window");continue;}try{scope(e);validateFiles(e);start(e,e.revision,end);}catch(Exception ex){s.mark(e.id,"FAILED",ex.getMessage());log(ex);}break;}

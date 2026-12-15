@@ -12,7 +12,9 @@ import java.io.*;
 /** One editor for the real runtime schedule. Presets store relative offsets, not stale calendar dates. */
 public final class BannerSchedule {
     public static final class Banner {public String id="",name="",mode="AUTO",texture="";}
-    public static final class View {public SchedulePlan.Draft draft=new SchedulePlan.Draft(),presetPreview;public String previewName="";public List<Banner> banners=new ArrayList<>();public List<SchedulePlan.Entry> running=new ArrayList<>(),automatic=new ArrayList<>();public List<String> presets=new ArrayList<>();public long now;public String message="";}
+    public static final class View {public SchedulePlan.Draft draft=new SchedulePlan.Draft(),presetPreview;public String previewName="";public List<Banner> banners=new ArrayList<>();public List<SchedulePlan.Entry> running=new ArrayList<>(),automatic=new ArrayList<>(),
+        /** Banners automatic rotation is running now: shown so they can be stopped, never part of the plan. */
+        live=new ArrayList<>();public List<String> presets=new ArrayList<>();public long now;public String message="";}
     private static final class Library {Map<String,SchedulePlan.Draft> presets=new LinkedHashMap<>();}
     private static Path autoPath(){return (Path)SchedulePolicy.get(AutoSchedulerSettings.class,"STATE_FILE");}
     private static Properties props(Path path)throws Exception{var p=new Properties();if(Files.exists(path))try(var r=Files.newBufferedReader(path)){p.load(r);}return p;}
@@ -26,6 +28,10 @@ public final class BannerSchedule {
                 Long end=SchedulePolicy.map("activeEnds").get(b.id);if(end!=null&&end>v.now&&!SchedulePolicy.auto().contains(b.id)){var e=new SchedulePlan.Entry();e.banner=b.id;e.start=v.now;e.duration=end-v.now;v.running.add(e);}
             }
             var bannerProperties=props(SchedulePolicy.config());long[] ends=new long[d.slots];for(var e:v.running){int lane=storedLane(bannerProperties,e.banner,d.slots);if(lane<0||ends[lane]>0){lane=0;while(lane<ends.length&&ends[lane]>0)lane++;lane=Math.min(lane,ends.length-1);}e.lane=lane;ends[lane]=e.end();}
+            for(String id:SchedulePolicy.auto()){
+                Long end=SchedulePolicy.map("activeEnds").get(id);if(end==null||end<=v.now)continue;
+                var e=new SchedulePlan.Entry();e.banner=id;e.start=v.now;e.duration=end-v.now;var shown=new ArrayList<>(v.running);shown.addAll(v.live);e.lane=Math.max(0,freeLane(e,d.slots,shown));v.live.add(e);
+            }
             d.entries.sort(Comparator.comparingLong(e->e.start));for(var e:d.entries){int lane=storedLane(bannerProperties,e.banner,d.slots);if(lane<0||ends[lane]>e.start){lane=0;while(lane<ends.length&&ends[lane]>e.start)lane++;lane=Math.min(lane,ends.length-1);}e.lane=lane;ends[e.lane]=e.end();}
             var occupied=new ArrayList<>(v.running);occupied.addAll(d.entries);for(var next:BannerTestRuntime.upcomingBanners())if(next.startsInMs>0&&SchedulePolicy.automatic(next.banner.id)&&d.entries.stream().noneMatch(e->e.banner.equals(next.banner.id))){var e=new SchedulePlan.Entry();e.banner=next.banner.id;long boundary=(long)SchedulePolicy.get(AutoRotationHooks.class,"batchEndEpochMs");long rough=v.now+next.startsInMs;e.start=boundary>v.now?boundary+Math.round((rough-boundary)/(double)d.duration)*d.duration:rough;e.duration=next.durationMs;int lane=freeLane(e,d.slots,occupied);if(lane>=0){e.lane=lane;v.automatic.add(e);occupied.add(e);}}
             var p=props(autoPath());v.presets=new ArrayList<>(library(p).presets.keySet());Collections.sort(v.presets);
@@ -68,9 +74,19 @@ public final class BannerSchedule {
         else if(action.equals("SCHEDULE_PRESET_DELETE")){if(lib.presets.remove(name)==null)throw new IllegalArgumentException("Choose an existing preset.");}else throw new IllegalArgumentException("Unknown preset action.");
         p.setProperty("schedulePresets","b64:"+Base64.getEncoder().encodeToString(MachineWire.JSON.toJson(lib).getBytes(StandardCharsets.UTF_8)));var text=new StringWriter();p.store(text,"CobbleGacha banner schedule and rotation settings");saveBundle(Files.readString(SchedulePolicy.config()),text.toString());var result=view();d.revision=result.draft.revision;result.draft=d;result.message=action.endsWith("SAVE")?"Preset saved. This did not change the live schedule.":"Preset deleted. The live schedule is unchanged.";return result;
     }
+    /** Ends a running banner now, the same way the banner editor's Stop does. The plan is left alone. */
+    public static synchronized View stop(String id)throws Exception{
+        SettingsSync.refresh("banners");var before=view();
+        if(id==null||java.util.stream.Stream.concat(before.running.stream(),before.live.stream()).noneMatch(e->e.banner.equals(id)))throw new IllegalArgumentException("That banner is not running any more. Reload the schedule.");
+        BannerEditorAutoCompat.beforeStop(id);
+        if(!BannerAdminMutationHooks.stop(id))throw new IllegalArgumentException("The banner could not be stopped.");
+        var result=view();String name=result.banners.stream().filter(b->b.id.equals(id)).map(b->b.name).findFirst().orElse(id);
+        result.message=name+" stopped."+(result.draft.enabled?" Automatic rotation can fill its place.":"");return result;
+    }
     public static boolean handle(ServerPlayer player,MachineWire.Request request){
         if(!request.action.startsWith("SCHEDULE_"))return false;var response=new MachineWire.View();response.section="SCHEDULE_BOARD";response.session="schedule-board";
-        try{ModPermissions.require(player,"banners.rotation");response.schedule=switch(request.action){case "SCHEDULE_OPEN"->view();case "SCHEDULE_CAPTURE"->capture();case "SCHEDULE_APPLY"->apply(request.schedule);case "SCHEDULE_PRESET_SAVE","SCHEDULE_PRESET_LOAD","SCHEDULE_PRESET_DELETE","SCHEDULE_PRESET_PREVIEW"->preset(request.action,request.query,request.schedule);default->throw new IllegalArgumentException("Unknown schedule action");};response.message=response.schedule.message;
+        try{ModPermissions.require(player,"banners.rotation");response.schedule=switch(request.action){case "SCHEDULE_OPEN"->view();case "SCHEDULE_STOP"->stop(request.query);case "SCHEDULE_CAPTURE"->capture();case "SCHEDULE_APPLY"->apply(request.schedule);case "SCHEDULE_PRESET_SAVE","SCHEDULE_PRESET_LOAD","SCHEDULE_PRESET_DELETE","SCHEDULE_PRESET_PREVIEW"->preset(request.action,request.query,request.schedule);default->throw new IllegalArgumentException("Unknown schedule action");};response.message=response.schedule.message;
+            if(request.action.equals("SCHEDULE_STOP"))for(var member:player.server.getPlayerList().getPlayers()){try{com.cobbleserverutils.economy.WishTypes27.sync(member);BannerPoolServerNet.send(member);}catch(Exception ignored){}}
             if(request.action.equals("SCHEDULE_APPLY")){try{com.cobbleserverutils.economy.WishTypes27.sync(player);BannerPoolServerNet.send(player);}catch(Exception ignored){}}
         }catch(Exception error){response.message=error.getMessage();}MachineWire.reply.accept(player,response);return true;
     }

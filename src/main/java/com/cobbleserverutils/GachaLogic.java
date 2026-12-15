@@ -54,7 +54,7 @@ public final class GachaLogic {
 
    public final long cooldownRemainingMillis(@NotNull PlayerData data) {
       Intrinsics.checkNotNullParameter(data, "data");
-      long cd = ServerUtils.INSTANCE.getConfig().getGachaCooldownSeconds() * 1000L;
+      long cd = com.cobbleserverutils.machine.ServerSettings.get().cooldownMs;
       return RangesKt.coerceAtLeast(data.getGachaLastUseMillis() + cd - System.currentTimeMillis(), 0L);
    }
 
@@ -156,11 +156,12 @@ public final class GachaLogic {
             results.add(new ResultEntry(tier, description));
          }
 
-         while (data.getHistory().size() > config.getGachaHistorySize()) {
+         while (data.getHistory().size() > Pity28.kept()) {
             data.getHistory().remove(0);
          }
 
          PlayerDataStore.INSTANCE.save(player);
+         com.cobbleserverutils.machine.ActivityLog.pull(player, results);
          var34 = results.iterator();
          Intrinsics.checkNotNullExpressionValue(var34, "iterator(...)");
          var23 = (Iterator)var34;
@@ -169,7 +170,7 @@ public final class GachaLogic {
             var34 = var23.next();
             Intrinsics.checkNotNullExpressionValue(var34, "next(...)");
             ResultEntry r = (ResultEntry)var34;
-            if (r.getTier().ordinal() >= GachaTier.EPICO.ordinal()) {
+            if (com.cobbleserverutils.machine.ServerSettings.announces(r.getTier(), r.getDescription())) {
                String star = r.getTier() == GachaTier.LENDARIO ? "\ud83c\udf08" : (r.getTier() == GachaTier.ULTRA ? "\ud83c\udf1f" : "âœ¨");
                PlayerList var39 = player.server.getPlayerList();
                MutableComponent var40 = Component.literal(star + " ").withStyle(r.getTier().getColor());

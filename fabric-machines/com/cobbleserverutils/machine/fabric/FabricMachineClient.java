@@ -6,7 +6,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 
 public final class FabricMachineClient implements ClientModInitializer {
-    @Override public void onInitializeClient() { com.cobbleserverutils.machine.client.MachineScreen.sender=r->net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.cobbleserverutils.machine.MachineWire.Action(com.cobbleserverutils.machine.MachineWire.JSON.toJson(r)));
+    @Override public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> com.cobbleserverutils.client.GachaOptions.shows(message));
+        com.cobbleserverutils.machine.client.MachineScreen.sender=r->net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.cobbleserverutils.machine.MachineWire.Action(com.cobbleserverutils.machine.MachineWire.JSON.toJson(r)));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(com.cobbleserverutils.machine.MachineWire.Reply.TYPE,(packet,context)->context.client().execute(()->com.cobbleserverutils.machine.client.MachineScreen.receive(packet.json())));
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((graphics, delta) -> com.cobbleserverutils.client.GogglesHud.render(graphics));
         BlockEntityRendererRegistry.register(MachineEntity.TYPE, MachineRenderer::new); }
 }

@@ -8,7 +8,7 @@ import java.util.*;
 /** Server-authoritative, loader-neutral access policy. Never trusts a client admin flag. */
 public final class ModPermissions {
     public static final String PREFIX="cobblegacha.";
-    public static final List<String> NODES=List.of("banners.view","banners.create","banners.edit","banners.delete","banners.rotation","banners.backgrounds","banners.balance","banners.simulate","events.manage","shop.edit","quests.edit","loot.edit","rankings.manage","economy.manage","machines.manage","pity.edit","rewards.edit","network.view","permissions.manage");
+    public static final List<String> NODES=List.of("banners.view","banners.create","banners.edit","banners.delete","banners.rotation","banners.backgrounds","banners.balance","banners.simulate","events.manage","shop.edit","quests.edit","loot.edit","rankings.manage","economy.manage","machines.manage","pity.edit","rewards.edit","network.view","settings.manage","logs.view","permissions.manage");
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     public static final class Assignment {public List<String> roles=new ArrayList<>();public Map<String,Boolean> permissions=new TreeMap<>();}
     public static final class Config {

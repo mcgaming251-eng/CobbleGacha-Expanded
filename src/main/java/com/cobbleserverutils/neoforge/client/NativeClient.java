@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.extensions.common.*;
 public final class NativeClient {
     @SubscribeEvent public static void machineNetworking(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(()->{
+            com.cobbleserverutils.platform.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register((message,overlay)->com.cobbleserverutils.client.GachaOptions.shows(message));
             com.cobbleserverutils.machine.MachineWire.clientReply=com.cobbleserverutils.machine.client.MachineScreen::receive;
             com.cobbleserverutils.machine.client.MachineScreen.sender=r->net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.cobbleserverutils.machine.MachineWire.Action(com.cobbleserverutils.machine.MachineWire.JSON.toJson(r)));
         });

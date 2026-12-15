@@ -46,7 +46,16 @@ final class CosmicStage {
     }
 
     /** Whether the player turned distortion effects off, which GPT's reduced motion setting maps to. */
-    static boolean still() { return Minecraft.getInstance().options.screenEffectScale().get() <= 0; }
+    static boolean calm() { return Minecraft.getInstance().options.screenEffectScale().get() <= 0; }
+    /** The same for pages and menus, which the gacha settings can also hold still. */
+    static boolean still() { return NeonSkin.still(); }
+
+    /** Applies the player's graphics settings and returns how much of the given width to render. */
+    private static float detail(int width) {
+        CosmicGl.mostSamples = GachaOptions.quality().samples;
+        CosmicMeteor.impact = GachaOptions.Switch.SHAKE.on();
+        return Math.min(1, GachaOptions.quality().width / (float) width);
+    }
 
     // ------------------------------------------------------------------ placing layers on the screen
 
@@ -74,9 +83,10 @@ final class CosmicStage {
         Area area = Area.of(g, x0, y0, x1, y1);
         sky.width = (x1 - x0) * 1120 / 960;
         sky.height = (y1 - y0) * 1120 / 960;
+        float detail = detail(area.width());
         sky.nebula = Minecraft.getInstance().getTextureManager().getTexture(AstralLoom.tex("sky")).getId();
         try (CosmicGl.State state = new CosmicGl.State()) {
-            int texture = CosmicCrater.sky(sky, area.width(), area.height());
+            int texture = CosmicCrater.sky(sky, Math.round(area.width() * detail), Math.round(area.height() * detail));
             state.output();
             area.present(texture, 1, false);
         }
@@ -89,7 +99,7 @@ final class CosmicStage {
         float scale = Math.max((x1 - x0) / 1280, (y1 - y0) / 720), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         Area area = Area.of(g, cx - 640 * scale, cy - 360 * scale, cx + 640 * scale, cy + 360 * scale);
         try (CosmicGl.State state = new CosmicGl.State()) {
-            int texture = CosmicMeteor.render(cast, seconds, Math.min(3840, area.width()), still());
+            int texture = CosmicMeteor.render(cast, seconds, Math.round(area.width() * detail(area.width())), calm());
             state.output();
             area.present(texture, alpha, false);
         }
@@ -99,15 +109,22 @@ final class CosmicStage {
     static void crater(GuiGraphics g, AstralLoom.Reward reward, CosmicCrater.View view, float x0, float y0, float x1, float y1) {
         g.flush();
         Area area = Area.of(g, x0, y0, x1, y1), stage = Area.of(g, 0, 0, 960, 540);
-        view.width = area.width();
-        view.height = area.height();
-        view.stageX = stage.x0 - area.x0;
-        view.stageY = area.y1 - stage.y1;
-        view.stageWidth = stage.x1 - stage.x0;
-        view.stageHeight = stage.y1 - stage.y0;
+        float detail = detail(area.width());
+        view.width = Math.max(1, Math.round(area.width() * detail));
+        view.height = Math.max(1, Math.round(area.height() * detail));
+        view.stageX = (stage.x0 - area.x0) * detail;
+        view.stageY = (area.y1 - stage.y1) * detail;
+        view.stageWidth = (stage.x1 - stage.x0) * detail;
+        view.stageHeight = (stage.y1 - stage.y0) * detail;
         if (reward != null && view.formation > 0 && model(g, reward, view)) {
             view.model = model.getColorTextureId();
             view.modelDepth = model.getDepthTextureId();
+            if (reward.pokemon) {
+                // Across is the camera's right at rest, and toward the viewer its near side.
+                double x = FittedPokemonPreview.footX() * CosmicCrater.SIZE / UNIT, z = FittedPokemonPreview.footZ() * CosmicCrater.SIZE / UNIT;
+                view.footX = .981 * x + .194 * z;
+                view.footY = .194 * x - .981 * z;
+            }
         }
         try (CosmicGl.State state = new CosmicGl.State()) {
             int texture = CosmicCrater.render(view);
@@ -121,7 +138,7 @@ final class CosmicStage {
     /** Draws the reward alone, with depth, through the crater's camera. */
     private static boolean model(GuiGraphics g, AstralLoom.Reward reward, CosmicCrater.View view) {
         // Twice the picture's resolution for smooth edges, less on very large windows.
-        double sharp = Math.max(1, Math.min(2, Math.sqrt(8_300_000.0 / ((double) view.width * view.height))));
+        double sharp = Math.max(1, Math.min(GachaOptions.quality().sharp, Math.sqrt(8_300_000.0 / ((double) view.width * view.height))));
         int w = (int) Math.round(view.width * sharp), h = (int) Math.round(view.height * sharp);
         boolean clipped = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         if (clipped) GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -136,15 +153,24 @@ final class CosmicStage {
             model.bindWrite(true);
             RenderSystem.backupProjectionMatrix();
             projected = true;
+            // The GUI's view sits 11000 units back; that alone rounds away the gap between close layers.
+            RenderSystem.getModelViewStack().pushMatrix().identity();
+            RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(projection(view), VertexSorting.ORTHOGRAPHIC_Z);
             pose.setIdentity();
             pose.scale((float) CosmicCrater.SIZE, (float) CosmicCrater.SIZE, (float) CosmicCrater.SIZE);
             pose.mulPose(Axis.XP.rotationDegrees((float) -(11 + view.pitch)));
+            boolean item = !reward.pokemon && !(WishClient27.companionMode() && RewardModelPreview.entity(reward.stack) != null);
+            AstralLoom.tip(pose, view.tip, item ? 85 : 116);
             stand(g, reward, view.yaw);
             g.flush();
             return true;
         } finally {
-            if (projected) RenderSystem.restoreProjectionMatrix();
+            if (projected) {
+                RenderSystem.getModelViewStack().popMatrix();
+                RenderSystem.applyModelViewMatrix();
+                RenderSystem.restoreProjectionMatrix();
+            }
             pose.popPose();
             Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
             if (clipped) GL11.glEnable(GL11.GL_SCISSOR_TEST);
@@ -155,21 +181,24 @@ final class CosmicStage {
     private static Matrix4f projection(CosmicCrater.View v) {
         float sin = (float) Math.sin(v.elevation()), cos = (float) Math.cos(v.elevation()), focus = (float) CosmicCrater.FOCUS;
         float a = (float) (v.scaleX() * CosmicCrater.DISTANCE * v.zoom), b = (float) (v.scaleY() * CosmicCrater.DISTANCE * v.zoom);
-        float near = (float) CosmicCrater.DISTANCE + focus * sin, per = -1 / UNIT;
+        float near = (float) CosmicCrater.DISTANCE + focus * sin, per = -1 / UNIT, range = (float) CosmicCrater.RANGE;
         Matrix4f m = new Matrix4f(
                 a / UNIT, 0, 0, 0,
                 0, -b / UNIT, 0, 0,
-                0, -.052f * per, 1.002f * per, per,
-                0, -focus * cos * b - .052f * near, 1.002f * near - .16f, near);
-        return m.mul(new Matrix4f(RenderSystem.getModelViewMatrix()).invert());
+                0, -.052f * per, range * per, per,
+                0, -focus * cos * b - .052f * near, range * near - (float) CosmicCrater.OFFSET, near);
+        return m;
     }
+
+    /** How high floating Pokemon hang, with a slow drift that stops when the player has turned motion effects off. */
+    static double hover(double height) { return calm() ? height : height + height * .12 * Math.sin(System.nanoTime() / 1e9 % 10_000 * 1.6); }
 
     private static void stand(GuiGraphics g, AstralLoom.Reward r, double yaw) {
         var pose = g.pose();
         float maxW = 279, maxH = 232, itemSize = 170;
         if (r.pokemon) {
             pose.mulPose(Axis.YP.rotationDegrees((float) yaw));
-            if (FittedPokemonPreview.drawGrounded(g, r.parsed, (int) (maxW / .84f + 8), (int) (maxH / .84f + 8), r.description.hashCode(), 0, 0)) return;
+            if (FittedPokemonPreview.drawGrounded(g, r.parsed, (int) (maxW / .84f + 8), (int) (maxH / .84f + 8), r.description.hashCode(), 0, 0, 1, hover(38))) return;
         }
         if (r.stack == null || r.stack.isEmpty()) return;
         pose.mulPose(Axis.YP.rotationDegrees((float) (yaw - 11.2)));
@@ -191,7 +220,7 @@ final class CosmicStage {
     private static final Map<Integer, Float> LOWEST = new HashMap<>();
 
     /** Blocks lean toward the viewer in an inventory slot; that lean is undone here so they sit flat on the stone. */
-    private static float tilt(ItemStack stack) {
+    static float tilt(ItemStack stack) {
         var client = Minecraft.getInstance();
         var baked = client.getItemRenderer().getModel(stack, client.level, client.player, 0);
         if (!baked.isGui3d()) return 0;
@@ -200,7 +229,7 @@ final class CosmicStage {
     }
 
     /** How far above its 16 x 16 slot's floor an item's model begins, in slot heights. */
-    private static float lowest(ItemStack stack) {
+    static float lowest(ItemStack stack) {
         return LOWEST.computeIfAbsent(ItemStack.hashItemAndComponents(stack), key -> {
             if (LOWEST.size() > 400) return 0f;
             try {

@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class ShopPicker68 extends Screen {
+public final class ShopPicker68 extends Screen implements com.cobbleserverutils.client.NeonEditor {
    private static ShopPicker68 active;
    final ShopScreen67 parent;
    final Map<String, Object> saved = new LinkedHashMap<>();
@@ -132,7 +132,7 @@ public final class ShopPicker68 extends Screen {
    }
 
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
-      var1.fill(0, 0, this.width, this.height, -15721939);
+      com.cobbleserverutils.client.NeonSkin.backdrop(var1, this.width, this.height);
       PoseStack var5 = var1.pose();
       var5.pushPose();
       var5.scale((float)this.scale, (float)this.scale, 1.0F);

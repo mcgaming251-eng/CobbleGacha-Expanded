@@ -493,7 +493,7 @@ public final class GachaScreen extends Screen {
                      && !BannerDirectHooks.isPoolOpen()
                      && this.tab == GachaScreen.Tab.MACHINE) {
                      Font var10 = this.font;
-                     MutableComponent var12 = Component.literal("âœ¦ ").withStyle(ChatFormatting.GOLD);
+                     MutableComponent var12 = Component.literal("✦ ").withStyle(ChatFormatting.GOLD);
                      Object[] var14 = new Object[]{String.valueOf(WishClient27.count(this.state, this))};
                      MenuEffects.centered(
                         var1,
@@ -685,7 +685,7 @@ public final class GachaScreen extends Screen {
             this.drawButtonBox(var1, var18, false, var18.has(var2, var3), this.canSpinWish());
             var1.drawCenteredString(
                this.font,
-               Component.literal(this.lang("spin_wish") + " âœ¦" + this.state.getCostWishes() * var32 + var36),
+               Component.literal(this.lang("spin_wish") + " ✦" + this.state.getCostWishes() * var32 + var36),
                var18.getX() + var18.getW() / 2,
                var18.getY() + 10,
                this.canSpinWish() ? GachaScreenKt.access$getCOL_GOLD$p() : -9406328

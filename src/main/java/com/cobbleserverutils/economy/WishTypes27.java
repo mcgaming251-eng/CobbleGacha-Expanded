@@ -36,7 +36,7 @@ public final class WishTypes27 {
         for(var b:BannerTestRuntime.allBanners()){String kind=Pity28.effective(Pity28.settings(),WishKind27.parse(cfg.getProperty("banner."+b.id+".wishType","GACHA"))).name();s.banners.put(b.id,kind);s.indices.put(b.index,kind);var background=Backgrounds39.read(cfg,b.id);background.animation=GachaProfiles.animation(background.animation);s.backgrounds.put(b.id,background);s.backgroundIndices.put(b.index,background);}
         for(var k:WishKind27.values())s.balances.put(k.name(),Economy67.wishBalance(p,k));
         for(String c:List.of("WISHSTONE","WISHLIGHT","WISHPRISM"))s.currencies.put(c,Economy67.balance(p,c));s.admin=p.hasPermissions(2);s.rankingsEnabled=Rankings58.enabled();s.rankingsRevision=Rankings58.revision();
-        s.progress=Pity28.view(PlayerDataStore.INSTANCE.get(p));
+        s.progress=Pity28.view(PlayerDataStore.INSTANCE.get(p),p.getUUID());
         ServerPlayNetworking.send(p,new WishSync27(Economy67.JSON.toJson(s)));
         } catch(Exception e) {
             // A display update must not turn an already committed deposit into a reported failure.

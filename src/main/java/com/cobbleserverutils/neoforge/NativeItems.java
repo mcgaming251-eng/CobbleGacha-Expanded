@@ -20,6 +20,9 @@ public final class NativeItems {
     public static final DeferredItem<Item> WISHPRISM = ITEMS.registerSimpleItem("wishprism");
     public static final DeferredItem<Item> POTENTIAL_PRISM = ITEMS.registerSimpleItem("iv_prism");
     public static final DeferredItem<Item> PICO_BOARD = ITEMS.registerSimpleItem("raspberry_pi_pico_board",new Item.Properties().rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> STAR_FRAGMENT = ITEMS.register("star_fragment", com.cobbleserverutils.machine.StarItem::makeFragment);
+    public static final DeferredItem<Item> STAR_GOGGLES = ITEMS.register("star_goggles", com.cobbleserverutils.machine.Goggles::make);
+    public static final DeferredItem<Item> UNIVERSAL_STAR = ITEMS.register("universal_star", com.cobbleserverutils.machine.StarItem::makeUniversal);
     public static final DeferredHolder<RecipeSerializer<?>,SimpleCraftingRecipeSerializer<com.cobbleserverutils.machine.MachineCrafting>> MACHINE_CRAFTING=SERIALIZERS.register("machine_crafting",()->{
         var serializer=new SimpleCraftingRecipeSerializer<com.cobbleserverutils.machine.MachineCrafting>(com.cobbleserverutils.machine.MachineCrafting::new);com.cobbleserverutils.machine.MachineCrafting.SERIALIZER=serializer;return serializer;
     });
@@ -41,6 +44,8 @@ public final class NativeItems {
                 for (WishKind27 kind : WishKind27.values()) output.accept(WISHES.get(kind).get());
                 output.accept(WISHLIGHT.get()); output.accept(WISHPRISM.get());
                 output.accept(PICO_BOARD.get());
+                output.accept(UNIVERSAL_STAR.get());
+                output.accept(STAR_GOGGLES.get());
                 if (com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) {
                     output.accept(POTENTIAL_PRISM.get());
                     output.accept(POKE_VIAL.get());

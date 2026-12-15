@@ -38,6 +38,9 @@ public final class FabricMachines implements ModInitializer {
             items.add(Registry.register(BuiltInRegistries.ITEM,id(v.id()),new MachineItem(block,new Item.Properties())));
         }
         items.add(Registry.register(BuiltInRegistries.ITEM,id("raspberry_pi_pico_board"),new Item(new Item.Properties().rarity(Rarity.UNCOMMON))));
+        Registry.register(BuiltInRegistries.ITEM,id("star_fragment"),StarItem.makeFragment());
+        items.add(Registry.register(BuiltInRegistries.ITEM,id("universal_star"),StarItem.makeUniversal()));
+        items.add(Registry.register(BuiltInRegistries.ITEM,id("star_goggles"),Goggles.make()));
         MachineEntity.TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,id("wish_machine"),
             net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MachineEntity::new,blocks.toArray(MachineBlock[]::new)).build());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,id("machines"),FabricItemGroup.builder()

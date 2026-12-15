@@ -23,6 +23,9 @@ import org.lwjgl.system.MemoryUtil;
 final class CosmicGl {
     private CosmicGl() {}
 
+    /** The most edge smoothing any target uses, from the player's graphics settings. */
+    static int mostSamples = 4;
+
     // ------------------------------------------------------------------ programs
 
     static int program(String vertex, String fragment, String... attributes) {
@@ -88,6 +91,7 @@ final class CosmicGl {
 
         /** Sizes the target (when needed) and binds it for drawing. */
         void bind(int w, int h, int wantedSamples) {
+            wantedSamples = Math.min(wantedSamples, mostSamples);
             int s = wantedSamples < 2 ? 0 : Math.min(wantedSamples, GL11.glGetInteger(GL30.GL_MAX_SAMPLES));
             if (s < 2) s = 0;
             if (draw == 0 || w != width || h != height || s != samples) create(w, h, s);

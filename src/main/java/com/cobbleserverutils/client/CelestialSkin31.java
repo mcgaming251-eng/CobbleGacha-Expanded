@@ -22,11 +22,12 @@ public final class CelestialSkin31 {
   }finally{RenderSystem.setShaderColor(1,1,1,1);RenderSystem.disableBlend();p.popPose();}
  }
  static void background(net.minecraft.client.gui.GuiGraphics g,int selected){
+  if(motion!=GachaOptions.menuMotion())toggleMotion();
   BackgroundClient39.drawModern(g,selected);
   g.fillGradient(0,0,960,100,0xc508111b,0x0008111b);g.fillGradient(0,400,960,540,0x0008111b,0xf508111b);
   WishHud30.rect(g,0,43,82,497,0xc508111a);WishHud30.line(g,81,43,1,0xffbaac79);
   // Only the open model stage receives animated particle sprites, never text or controls.
-  double t=clock();if(BackgroundClient39.effects(selected))for(int i=0;i<14;i++){double phase=(t*.075+i*.618)%1;float x=578+(i*79)%332,y=(float)(377-phase*288),a=(float)(Math.sin(phase*Math.PI)*(.22+.12*Math.sin(t+i)));float size=i%4==0?12:5;texture(g,i%4==0?"star_04":"light_01",x,y,size,size,a,BackgroundClient39.glow(selected),0);}
+  double t=clock();if(motion&&BackgroundClient39.effects(selected))for(int i=0;i<14;i++){double phase=(t*.075+i*.618)%1;float x=578+(i*79)%332,y=(float)(377-phase*288),a=(float)(Math.sin(phase*Math.PI)*(.22+.12*Math.sin(t+i)));float size=i%4==0?12:5;texture(g,i%4==0?"star_04":"light_01",x,y,size,size,a,BackgroundClient39.glow(selected),0);}
  }
  static void stage(net.minecraft.client.gui.GuiGraphics g){
   double t=clock();texture(g,"astrolabe",584,76,320,320,.42f,0xe2dbbd,(float)(t*.013));

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 /** Crisp, hand-drawn celestial trim, rendered at the same scale as the UI. */
 final class ScheduleDecor {
     static void button(GuiGraphics g,int x,int y,int w,int h,boolean primary,boolean hover){
-        com.cobbleserverutils.client.ScheduleSkin.frame(g,x,y,w,h,primary?com.cobbleserverutils.client.ScheduleSkin.Tone.PRIMARY:com.cobbleserverutils.client.ScheduleSkin.Tone.NORMAL,true,hover);
+com.cobbleserverutils.client.NeonSkin.frame(g,x,y,w,h,primary?com.cobbleserverutils.client.NeonSkin.Tone.MINT:com.cobbleserverutils.client.NeonSkin.Tone.ICE,true,hover,false);
     }
     static void ambient(GuiGraphics g,long millis){
         // Sparse, slow glints stay in decorative areas, away from labels and calendar content.

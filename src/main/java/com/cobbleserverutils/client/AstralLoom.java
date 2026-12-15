@@ -81,7 +81,7 @@ public final class AstralLoom {
         // View.
         double angle, pitch, zoom = 1, entranceTurn;
         long turnStart; int turnDir; double turnRate = 1;
-        boolean dragging; double dragX, dragY, dragAngle, dragPitch;
+        boolean dragging, upright; double dragX, dragY, dragAngle, dragPitch;
         final AstralDeck.View view = new AstralDeck.View();
         // Formation on the deck.
         long formStart; int assembly; double rate = 1;
@@ -145,6 +145,7 @@ public final class AstralLoom {
             s.owner = owner;
             s.last = System.nanoTime();
             s.cosmic = COSMIC.equals(animation(owner));
+            if (GachaOptions.Switch.AUTO_PLAY.on()) s.speed = 2;
             SESSIONS.put(owner, s);
             prepare(s);
         }
@@ -156,6 +157,7 @@ public final class AstralLoom {
             // Older screens advance on their own.
         }
         load(s);
+        if (s.mode == Mode.PLAYING && ready(s) && GachaOptions.Switch.SKIP_OPENING.on()) showSummary(s, System.nanoTime());
         var screen = (net.minecraft.client.gui.screens.Screen) owner;
         try {
             input(s, screen);
@@ -211,9 +213,12 @@ public final class AstralLoom {
 
     /** Reads the granted rewards once the server has sent them. */
     private static void load(Session s) {
+        // The screen keeps the previous pull's rewards until this pull's arrive; those must not colour the opening.
+        if ("SHAKING".equals(phase(s.owner))) return;
         Object results = WishHud30.get(s.owner, "revealResults");
         if (results == s.results || !(results instanceof List<?> list) || list.isEmpty()) return;
         s.results = results;
+        s.castReady = false;
         s.rewards.clear();
         for (Object pair : list) {
             Reward r = new Reward();
@@ -434,6 +439,8 @@ public final class AstralLoom {
         switchAudio(s);
         s.celebrateLevel = 0;
         s.turnStart = 0;
+        // The next reward arrives upright.
+        s.upright = true;
         int direction = index < s.current ? -1 : 1;
         double duration = 230.0 / s.speed;
         s.departFrom = formationAt(s, now);
@@ -476,6 +483,10 @@ public final class AstralLoom {
             s.celebrateMs = duration;
         } else s.celebrateLevel = 0;
         s.entranceTurn = 0;
+        if (s.upright) {
+            s.pitch = camera(s);
+            s.dragging = s.upright = false;
+        }
         s.turnStart = now;
         s.turnDir = direction;
         s.turnRate = s.rate;
@@ -557,7 +568,7 @@ public final class AstralLoom {
                 double gy = mc.mouseHandler.ypos() * screen.height / mc.getWindow().getScreenHeight();
                 double[] p = toCanvas(screen.width, screen.height, gx, gy);
                 s.angle = (s.dragAngle + (p[0] - s.dragX) * CSS * .64) % 360;
-                s.pitch = tilt(s, s.dragPitch + (p[1] - s.dragY) * CSS * .5);
+                s.pitch = s.dragPitch + (p[1] - s.dragY) * CSS * .5;
             }
         }
         if (pressed(s, window, GLFW.GLFW_KEY_RIGHT)) {
@@ -567,8 +578,8 @@ public final class AstralLoom {
             if (s.mode == Mode.BROWSE || s.mode == Mode.SUMMARY) goPrevious(s, now);
         }
         boolean viewing = s.current >= 0 && s.mode != Mode.SUMMARY;
-        if (pressed(s, window, GLFW.GLFW_KEY_UP) && viewing) s.pitch = tilt(s, s.pitch + 10);
-        if (pressed(s, window, GLFW.GLFW_KEY_DOWN) && viewing) s.pitch = tilt(s, s.pitch - 10);
+        if (pressed(s, window, GLFW.GLFW_KEY_UP) && viewing) s.pitch += 10;
+        if (pressed(s, window, GLFW.GLFW_KEY_DOWN) && viewing) s.pitch -= 10;
         if ((pressed(s, window, GLFW.GLFW_KEY_EQUAL) | pressed(s, window, GLFW.GLFW_KEY_KP_ADD)) && viewing) setZoom(s, s.zoom * 1.13);
         if ((pressed(s, window, GLFW.GLFW_KEY_MINUS) | pressed(s, window, GLFW.GLFW_KEY_KP_SUBTRACT)) && viewing) setZoom(s, s.zoom / 1.13);
         if (pressed(s, window, GLFW.GLFW_KEY_0) && viewing) {
@@ -579,8 +590,19 @@ public final class AstralLoom {
     }
 
     /** Keeps the camera within what each scene was built to show: the deck from anywhere, the crater from above. */
-    private static double tilt(Session s, double pitch) {
-        return s.cosmic ? Math.max(-7, Math.min(22, pitch)) : Math.max(-80, Math.min(70, pitch));
+    private static double camera(Session s) {
+        return s.cosmic ? Math.max(-7, Math.min(22, s.pitch)) : Math.max(-80, Math.min(70, s.pitch));
+    }
+
+    /** Turning further than the camera goes tips the reward itself, all the way round. */
+    private static double tip(Session s) { return s.pitch - camera(s); }
+
+    /** Tips a standing reward about its middle, which is the given height above the pose origin. */
+    static void tip(com.mojang.blaze3d.vertex.PoseStack pose, double tip, float middle) {
+        if (tip == 0) return;
+        pose.translate(0, -middle, 0);
+        pose.mulPose(Axis.XP.rotationDegrees((float) (-tip % 360)));
+        pose.translate(0, middle, 0);
     }
 
     /** True once when a key goes down. */
@@ -594,7 +616,7 @@ public final class AstralLoom {
 
     /** Cosmic Capture: the sky, the crater with its reward, and the meteor's flight over both until it lands. */
     private static void crater(GuiGraphics g, Session s, long now, float vx0, float vy0, float vx1, float vy1) {
-        boolean playing = s.mode == Mode.PLAYING, still = CosmicStage.still();
+        boolean playing = s.mode == Mode.PLAYING, still = CosmicStage.calm();
         double flash = s.flashAt == 0 ? 0 : AstralFx.clamp((now - s.flashAt) / 1e6 / 230);
         // Nothing shows behind the valley, so the sky waits until the meteor is down or still far out.
         CosmicCrater.Sky sky = new CosmicCrater.Sky();
@@ -602,7 +624,7 @@ public final class AstralLoom {
         sky.time = playing ? Math.max(0, s.clock - LEAD) : s.handoffTime;
         sky.finish = playing ? 0 : still ? 1 : AstralFx.smooth((now - s.handoffStart) / 1e6 / 360);
         sky.yaw = Math.toRadians(s.angle);
-        sky.pitch = s.pitch;
+        sky.pitch = camera(s);
         sky.rain = !playing || s.clock >= CosmicMeteor.IMPACT - .04;
         sky.wrap = !playing;
         if (!playing || s.clock < CosmicMeteor.SPLIT + .8 || sky.rain) CosmicStage.sky(g, sky, vx0, vy0, vx1, vy1);
@@ -619,7 +641,8 @@ public final class AstralLoom {
 
             CosmicCrater.View view = new CosmicCrater.View();
             view.yaw = s.angle;
-            view.pitch = s.pitch;
+            view.pitch = camera(s);
+            view.tip = tip(s);
             view.zoom = s.zoom;
             view.time = still ? 0 : now / 1e9 % 10_000;
             view.tint = tintAt(s, now);
@@ -700,7 +723,7 @@ public final class AstralLoom {
             AstralFx.orb(g, s.orb, now);
             return;
         }
-        s.view.set(s.angle + s.entranceTurn, s.pitch, s.zoom);
+        s.view.set(s.angle + s.entranceTurn, camera(s), s.zoom);
         float[] ground = new float[3];
         s.view.project(0, 0, 0, ground);
         if (r != null) AstralFx.rarityLight(g, ground[0], ground[1], accent, 1);
@@ -744,7 +767,7 @@ public final class AstralLoom {
         float lift = (float) (AstralDeck.UNIT * zoom * Math.cos(s.view.elevation));
         if (AstralModelFx.begin(g)) {
             try {
-                stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + s.pitch, 279, 232, 170, 32);
+                stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + camera(s), tip(s), 279, 232, 170, 32);
             } finally {
                 AstralModelFx.end(g);
             }
@@ -765,7 +788,7 @@ public final class AstralLoom {
         boolean forming = formation < .999;
         if (forming) BackgroundClip43.begin(g, -2000, (int) Math.floor(edge), 5000, 4000);
         try {
-            stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + s.pitch, 279, 232, 170, 32);
+            stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + camera(s), tip(s), 279, 232, 170, 32);
         } finally {
             if (forming) g.disableScissor();
         }
@@ -777,15 +800,21 @@ public final class AstralLoom {
      */
     static void stand(GuiGraphics g, Reward r, float x, float y, float scale, double yaw, double pitch, float maxW, float maxH,
                       float itemSize, float itemLift) {
+        stand(g, r, x, y, scale, yaw, pitch, 0, maxW, maxH, itemSize, itemLift);
+    }
+
+    private static void stand(GuiGraphics g, Reward r, float x, float y, float scale, double yaw, double pitch, double tip, float maxW, float maxH,
+                      float itemSize, float itemLift) {
         var pose = g.pose();
         pose.pushPose();
         try {
             pose.translate(x, y, 300);
             pose.scale(scale, scale, scale);
             pose.mulPose(Axis.XP.rotationDegrees((float) -pitch));
+            tip(pose, tip, r.pokemon || WishClient27.companionMode() ? maxH / 2 : itemLift + itemSize / 2);
             if (r.pokemon) {
                 pose.mulPose(Axis.YP.rotationDegrees((float) yaw));
-                if (FittedPokemonPreview.drawGrounded(g, r.parsed, (int) (maxW / .84f + 8), (int) (maxH / .84f + 8), r.description.hashCode(), 0, 0)) return;
+                if (FittedPokemonPreview.drawGrounded(g, r.parsed, (int) (maxW / .84f + 8), (int) (maxH / .84f + 8), r.description.hashCode(), 0, 0, .5, CosmicStage.hover(26))) return;
             } else if (r.stack != null) {
                 pose.mulPose(Axis.YP.rotationDegrees((float) (yaw - 11.2)));
                 if (!WishClient27.companionMode()) pose.translate(0, -itemLift, 0);
@@ -1309,7 +1338,8 @@ public final class AstralLoom {
     // ------------------------------------------------------------------ sound (sound.js)
 
     private static void sync(Session s, double time) {
-        if (!s.sound) return;
+        // An opening that is about to be skipped stays quiet.
+        if (!s.sound || !s.preview && GachaOptions.Switch.SKIP_OPENING.on()) return;
         if (s.cosmic) {
             // The score is cut to the flight, so it only ever starts with it. It carries the charge and the split.
             if (s.music == null && time < .3) s.music = AstralAudio.music(s.preview ? Minecraft.getInstance().screen : s.owner, "redshift", .31f, true);

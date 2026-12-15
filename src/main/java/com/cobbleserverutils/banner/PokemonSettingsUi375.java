@@ -189,11 +189,13 @@ public final class PokemonSettingsUi375 {
       button(var0, var6, var3, var7, 26, shinyLabel(var1), -14009253, -1);
       var3 += var8;
       text(var0, "SHINY CHANCE", var2, var3 + 8, -6509377);
-      numericRow(var0, var6, var3, var7, String.format(Locale.ROOT, "%.1f%%", getDouble(var1, "shinyChance")));
+      numericRow(var0, var6, var3, var7, String.format(Locale.ROOT, "%.1f%%", getDouble(var1, "shinyChance")), "shinyChance",
+         getDouble(var1, "shinyChance") / 100, com.cobbleserverutils.client.NeonSkin.Tone.GOLD, value -> quietly(() -> setDouble(var1, "shinyChance", (double)Math.round(value * 100))));
       var3 += var8;
       text(var0, "LEVEL OVERRIDE", var2, var3 + 8, -6509377);
       int var9 = getInt(var1, "level");
-      numericRow(var0, var6, var3, var7, var9 <= 0 ? "RANDOM" : Integer.toString(var9));
+      numericRow(var0, var6, var3, var7, var9 <= 0 ? "RANDOM" : Integer.toString(var9), "level", var9 / 100.0,
+         com.cobbleserverutils.client.NeonSkin.Tone.ICE, value -> quietly(() -> setInt(var1, "level", (int)Math.round(value * 100))));
       var3 += var8;
       text(var0, "GENDER", var2, var3 + 8, -6509377);
       button(var0, var6, var3, var7, 26, genderLabel(var1), -14009253, -1);
@@ -210,7 +212,23 @@ public final class PokemonSettingsUi375 {
       selectorRow(var0, "ABILITY", var6, var3, var7, getString(var1, "ability").isBlank() ? "DEFAULT" : pretty(getString(var1, "ability")), "");
    }
 
-   private static void numericRow(Object var0, int var1, int var2, int var3, String var4) throws Exception {
+   private interface Change { void run() throws Exception; }
+
+   private static void quietly(Change change) {
+      try {
+         change.run();
+      } catch (Exception failed) {
+         System.err.println("[CobbleGacha] Pokemon setting could not be changed: " + failed);
+      }
+   }
+
+   private static void slide(Object gui, String id, int x, int centre, int width, double value, com.cobbleserverutils.client.NeonSkin.Tone tone, boolean enabled, java.util.function.DoubleConsumer set) {
+      com.cobbleserverutils.client.NeonSkin.slider((net.minecraft.client.gui.GuiGraphics)gui, "pokemon:" + id, x, centre, width, value, tone, enabled,
+         com.cobbleserverutils.client.MenuEffects.editorMouseX(), com.cobbleserverutils.client.MenuEffects.editorMouseY(), set);
+   }
+
+   private static void numericRow(Object var0, int var1, int var2, int var3, String var4, String id, double value, com.cobbleserverutils.client.NeonSkin.Tone tone,
+         java.util.function.DoubleConsumer set) throws Exception {
       byte var5 = 52;
       byte var6 = 38;
       byte var7 = 6;
@@ -219,7 +237,8 @@ public final class PokemonSettingsUi375 {
       int var9 = var1 + var5 + var7;
       button(var0, var9, var2, var6, 26, "-", -13944749, -1);
       var9 += var6 + var7;
-      button(var0, var9, var2, var8, 26, var4, -15261131, -10902);
+      slide(var0, id, var9, var2 + 13, var8 - 54, value, tone, true, set);
+      text(var0, var4, var9 + var8 - 46, var2 + 9, -10902);
       var9 += var8 + var7;
       button(var0, var9, var2, var6, 26, "+", -13944749, -1);
       var9 += var6 + var7;
@@ -246,46 +265,35 @@ public final class PokemonSettingsUi375 {
       button(var0, var2 + var10 + var9 + var7 + var9, var3, var8, 26, "CLEAR", -10868429, -1);
    }
 
+   /** One IV line: random toggle, minus, slider, plus and the value. Drawing and clicking both read it. */
+   private record IvRow(int random, int minus, int slider, int sliderWidth, int plus, int value) {
+      static final int RANDOM = 58, STEP = 28;
+
+      static IvRow of(int x, int width) {
+         int random = x + 48, minus = random + RANDOM + 6, slider = minus + STEP + 6, value = x + width - 20, plus = value - 8 - STEP;
+         return new IvRow(random, minus, slider, plus - 6 - slider, plus, value);
+      }
+   }
+
    private static void renderIvControls(Object var0, Object var1, int var2, int var3, int var4) throws Exception {
       text(var0, "CUSTOM IVS", var2, var3 + 4, -10133);
       boolean var5 = getBool(var1, "ivOverride");
       button(var0, var2, var3 + 28, var4, 28, var5 ? "OVERRIDE: ON" : "OVERRIDE: RANDOM", var5 ? -14396867 : -14009253, -1);
       int var6 = var3 + 78;
       int[] var7 = getIv(var1);
-      byte var8 = 48;
-      byte var9 = 5;
-      byte var10 = 48;
-      byte var11 = 36;
-      byte var12 = 66;
-      byte var13 = 46;
-      int var14 = var10 + var11 + var12 + var13 + var11 + var10 + var9 * 5;
-      if (var14 > var4 - var8) {
-         var10 = 42;
-         var11 = 32;
-         var12 = 58;
-         var13 = 42;
-         var14 = var10 + var11 + var12 + var13 + var11 + var10 + var9 * 5;
-      }
-
-      int var15 = var2 + var4 - var14;
-      var15 = Math.max(var2 + var8, var15);
+      IvRow row = IvRow.of(var2, var4);
 
       for (int var16 = 0; var16 < 6; var16++) {
-         int var17 = var6 + var16 * 50;
+         int var17 = var6 + var16 * 50, stat = var16;
+         int color = var5 ? -1 : -9010022, plain = var5 ? -13944749 : -15065045;
+         boolean random = var7[var16] < 0;
          text(var0, IV_NAMES[var16], var2, var17 + 10, -6509377);
-         int var18 = var5 ? -1 : -9010022;
-         button(var0, var15, var17, var10, 28, "-10", -13944749, var18);
-         int var19 = var15 + var10 + var9;
-         button(var0, var19, var17, var11, 28, "-", -13944749, var18);
-         var19 += var11 + var9;
-         boolean var20 = var7[var16] < 0;
-         button(var0, var19, var17, var12, 28, var20 ? "RND ON" : "RND", var20 ? -14199745 : -14077369, var20 ? -7343934 : var18);
-         var19 += var12 + var9;
-         button(var0, var19, var17, var13, 28, var20 ? "--" : Integer.toString(var7[var16]), -15261131, var5 ? -10902 : -9010022);
-         var19 += var13 + var9;
-         button(var0, var19, var17, var11, 28, "+", -13944749, var18);
-         var19 += var11 + var9;
-         button(var0, var19, var17, var10, 28, "+10", -13944749, var18);
+         button(var0, row.random(), var17, IvRow.RANDOM, 28, random ? "RND ON" : "RND", !var5 ? -15065045 : random ? -14199745 : -14077369, color);
+         button(var0, row.minus(), var17, IvRow.STEP, 28, "-", plain, color);
+         slide(var0, "iv" + stat, row.slider(), var17 + 14, row.sliderWidth(), random ? 0 : var7[var16] / 31.0,
+            com.cobbleserverutils.client.NeonSkin.Tone.VIOLET, var5, value -> var7[stat] = (int)Math.round(value * 31));
+         button(var0, row.plus(), var17, IvRow.STEP, 28, "+", plain, color);
+         text(var0, random ? "--" : Integer.toString(var7[var16]), row.value(), var17 + 10, var5 ? -10902 : -9010022);
       }
 
       text(var0, "RND = this IV is generated normally by Cobblemon.", var2, var6 + 300 + 10, -8219733);
@@ -382,73 +390,21 @@ public final class PokemonSettingsUi375 {
                                              int var55 = var54 + 78;
                                              int[] var28 = getIv(var6);
                                              boolean var29 = getBool(var6, "ivOverride");
-                                             byte var30 = 48;
-                                             byte var31 = 5;
-                                             byte var32 = 48;
-                                             byte var33 = 36;
-                                             byte var34 = 66;
-                                             byte var35 = 46;
-                                             int var36 = var32 + var33 + var34 + var35 + var33 + var32 + var31 * 5;
-                                             if (var36 > var15 - var30) {
-                                                var32 = 42;
-                                                var33 = 32;
-                                                var34 = 58;
-                                                var35 = 42;
-                                                var36 = var32 + var33 + var34 + var35 + var33 + var32 + var31 * 5;
-                                             }
-
-                                             int var37 = Math.max(var19 + var30, var19 + var15 - var36);
-
-                                             for (int var38 = 0; var38 < 6; var38++) {
-                                                int var39 = var55 + var38 * 50;
-                                                if (inside(var0, var2, var37, var39, var32, 28)) {
+                                             IvRow row = IvRow.of(var19, var15);
+                                             for (int stat = 0; stat < 6; stat++) {
+                                                int top = var55 + stat * 50;
+                                                int step = inside(var0, var2, row.minus(), top, IvRow.STEP, 28) ? -1 : inside(var0, var2, row.plus(), top, IvRow.STEP, 28) ? 1 : 0;
+                                                if (step != 0) {
                                                    if (var29) {
-                                                      adjustIv(var28, var38, -10);
+                                                      adjustIv(var28, stat, step);
                                                    }
 
                                                    return true;
                                                 }
 
-                                                int var40 = var37 + var32 + var31;
-                                                if (inside(var0, var2, var40, var39, var33, 28)) {
+                                                if (inside(var0, var2, row.random(), top, IvRow.RANDOM, 28)) {
                                                    if (var29) {
-                                                      adjustIv(var28, var38, -1);
-                                                   }
-
-                                                   return true;
-                                                }
-
-                                                var40 += var33 + var31;
-                                                if (inside(var0, var2, var40, var39, var34, 28)) {
-                                                   if (var29) {
-                                                      var28[var38] = var28[var38] < 0 ? 31 : -1;
-                                                   }
-
-                                                   return true;
-                                                }
-
-                                                var40 += var34 + var31;
-                                                if (inside(var0, var2, var40, var39, var35, 28)) {
-                                                   if (var29) {
-                                                      var28[var38] = var28[var38] < 0 ? 31 : -1;
-                                                   }
-
-                                                   return true;
-                                                }
-
-                                                var40 += var35 + var31;
-                                                if (inside(var0, var2, var40, var39, var33, 28)) {
-                                                   if (var29) {
-                                                      adjustIv(var28, var38, 1);
-                                                   }
-
-                                                   return true;
-                                                }
-
-                                                var40 += var33 + var31;
-                                                if (inside(var0, var2, var40, var39, var32, 28)) {
-                                                   if (var29) {
-                                                      adjustIv(var28, var38, 10);
+                                                      var28[stat] = var28[stat] < 0 ? 31 : -1;
                                                    }
 
                                                    return true;

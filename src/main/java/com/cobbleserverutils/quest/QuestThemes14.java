@@ -15,6 +15,16 @@ public final class QuestThemes14 {
       };
    }
 
+   /** The editor kit's colour for a quest group, matching the players' tabs. */
+   public static com.cobbleserverutils.client.NeonSkin.Tone neon(String kind) {
+      return switch (kind) {
+         case "WEEKLY" -> com.cobbleserverutils.client.NeonSkin.Tone.VIOLET;
+         case "MONTHLY" -> com.cobbleserverutils.client.NeonSkin.Tone.ICE;
+         case "EVENT" -> com.cobbleserverutils.client.NeonSkin.Tone.GOLD;
+         default -> com.cobbleserverutils.client.NeonSkin.Tone.MINT;
+      };
+   }
+
    public static int base(String var0) {
       return switch (var0) {
          case "WEEKLY" -> -13360312;

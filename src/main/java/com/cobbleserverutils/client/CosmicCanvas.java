@@ -106,7 +106,18 @@ final class CosmicCanvas {
                 out vec4 frag;
                 void main() {
                   float k = 1., r = length(form.xy);
-                  if (form.z > 2.5) k = r < .42 ? mix(1., .42, r/.42) : max(0., .42*(1.-(r-.42)/.58));
+                  if (form.z > 9.5) {
+                    // A stroke with round ends: x and y in half widths, then half the length between the ends plus 10.
+                    float off = length(vec2(max(abs(form.x)-(form.z-10.), 0.), form.y));
+                    float soft = max(fwidth(form.y), 1e-4);
+                    k = clamp((1.-off)/soft+.5, 0., 1.);
+                  } else if (form.z < -.005) {
+                    // A blurred box, measured in sigmas. Its half width is in the kind; chips are .55 tall to .65 wide.
+                    vec2 size = vec2(-form.z, -form.z*.84615);
+                    vec2 hi = (form.xy+size)*.85, lo = (form.xy-size)*.85;
+                    vec2 edge = .5*(tanh(hi)-tanh(lo));
+                    k = edge.x*edge.y;
+                  } else if (form.z > 2.5) k = r < .42 ? mix(1., .42, r/.42) : max(0., .42*(1.-(r-.42)/.58));
                   else if (form.z > 1.5) k = max(0., 1.-r);
                   else if (form.z > .5) k = r < .38 ? mix(1., .4, r/.38) : max(0., .4*(1.-(r-.38)/.62));
                   float alpha = tint.a*k;
@@ -212,6 +223,38 @@ final class CosmicCanvas {
         double nx = -dy / length * width / 2, ny = dx / length * width / 2;
         quad(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny, argb);
     }
+
+    /** A straight stroke with round ends. */
+    void capsule(double x0, double y0, double x1, double y1, double width, int argb) {
+        double dx = x1 - x0, dy = y1 - y0, length = Math.hypot(dx, dy), r = width / 2, ratio = length / width;
+        double ux = length < 1e-9 ? 1 : dx / length, uy = length < 1e-9 ? 0 : dy / length;
+        // One extra tenth of a half width leaves room for the smoothed edge.
+        double grow = 1.1, ex = ux * r * grow, ey = uy * r * grow, nx = -ey, ny = ex, end = ratio + grow;
+        float kind = (float) (10 + ratio), u = (float) end, v = (float) grow;
+        room(6);
+        vertex(x0 - ex + nx, y0 - ey + ny, argb, alpha, -u, v, kind);
+        vertex(x1 + ex + nx, y1 + ey + ny, argb, alpha, u, v, kind);
+        vertex(x1 + ex - nx, y1 + ey - ny, argb, alpha, u, -v, kind);
+        vertex(x0 - ex + nx, y0 - ey + ny, argb, alpha, -u, v, kind);
+        vertex(x1 + ex - nx, y1 + ey - ny, argb, alpha, u, -v, kind);
+        vertex(x0 - ex - nx, y0 - ey - ny, argb, alpha, -u, -v, kind);
+    }
+
+    /** The canvas shadow of a chip 1.3 by 1.1 units of 'w' at the origin, blurred by sigma. */
+    void softChip(double w, double sigma, int argb) {
+        double half = .65 * w / sigma, u = half + 3, v = half * .84615 + 3, x = u * sigma, y = v * sigma;
+        float kind = (float) -half, fu = (float) u, fv = (float) v;
+        room(6);
+        vertex(-x, -y, argb, alpha, -fu, -fv, kind);
+        vertex(x, -y, argb, alpha, fu, -fv, kind);
+        vertex(x, y, argb, alpha, fu, fv, kind);
+        vertex(-x, -y, argb, alpha, -fu, -fv, kind);
+        vertex(x, y, argb, alpha, fu, fv, kind);
+        vertex(-x, y, argb, alpha, -fu, fv, kind);
+    }
+
+    /** How many target pixels one design unit covers, for a target this wide. */
+    double pixels(int width) { return Math.hypot(a, b) * scaleX * width / 2; }
 
     void disc(double x, double y, double r, int argb) {
         int n = 14;
@@ -345,6 +388,22 @@ final class CosmicCanvas {
         GL20.glUniform1i(uImageStraight, straight ? 1 : 0);
         GL20.glUniform1i(uImageBoost, boost ? 1 : 0);
         textured(x, y, w, h, 0, target ? 1 : 0, 1, target ? 0 : 1);
+    }
+
+    /** As image, with the texture slid by whole-texture fractions and mirrored past its edges, so it never ends. */
+    void panorama(int texture, double x, double y, double w, double h, double slideU, double slideV, boolean boost) {
+        flush();
+        GL20.glUseProgram(imageProgram);
+        CosmicGl.bind(0, texture);
+        int wrapS = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S), wrapT = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL14.GL_MIRRORED_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL14.GL_MIRRORED_REPEAT);
+        GL20.glUniform1f(uImageAlpha, (float) alpha);
+        GL20.glUniform1i(uImageStraight, 1);
+        GL20.glUniform1i(uImageBoost, boost ? 1 : 0);
+        textured(x, y, w, h, slideU, slideV, slideU + 1, slideV + 1);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, wrapS);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, wrapT);
     }
 
     private void textured(double x, double y, double w, double h, double u0, double v0, double u1, double v1) {

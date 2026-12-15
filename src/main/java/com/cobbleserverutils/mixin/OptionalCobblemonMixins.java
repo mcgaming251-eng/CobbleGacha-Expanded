@@ -11,7 +11,7 @@ import org.spongepowered.asm.service.MixinService;
 public final class OptionalCobblemonMixins implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.startsWith("com.cobbleserverutils.mixin.Companion")) return true;
+        if (mixinClassName.startsWith("com.cobbleserverutils.mixin.Companion") || mixinClassName.startsWith("com.cobbleserverutils.mixin.ServerPacket") || mixinClassName.endsWith(".MenuClickMixin")) return true;
         return hasClass("com.cobblemon.mod.common.pokemon.Pokemon") && hasClass(targetClassName);
     }
 

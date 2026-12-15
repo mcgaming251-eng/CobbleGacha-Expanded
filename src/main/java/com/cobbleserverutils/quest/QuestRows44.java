@@ -1,5 +1,7 @@
 package com.cobbleserverutils.quest;
+import com.cobbleserverutils.client.CelestialKit;
 import com.cobbleserverutils.client.EditorSkin43;
+import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.economy.CurrencyTextures18;
 import net.minecraft.*;
 import java.lang.reflect.*;
@@ -35,13 +37,24 @@ public final class QuestRows44 {
         String label=q.claimed?"CLAIMED":q.complete?"CLAIM REWARD":String.valueOf(call("resetText",q.resetsAtEpochMs));
         EditorSkin43.widget(g,x+w-118,y+12,106,24,label,accent,q.complete&&!q.claimed,mx>=x+w-118&&mx<x+w-12&&my>=y+12&&my<y+36);
     }
+    /** A reward in the celestial frame: the icon above and the amount below it. */
+    public static void celestialSlot(net.minecraft.client.gui.GuiGraphics g,Object slot,int x,int y,int size){
+        int kind=(Integer)field(slot,"kind"),amount=(Integer)field(slot,"amount");
+        CelestialKit.Tone tone=switch(kind){case 0->CelestialKit.Tone.VIOLET;case 1,3->CelestialKit.Tone.GOLD;case 2->CelestialKit.Tone.ICE;default->CelestialKit.Tone.MINT;};
+        CelestialKit.slot(g,x,y,size,size,tone);
+        icon(g,slot,kind,x+(size-22)/2,y+4,22);
+        CelestialKit.labelCentred(g,"x"+call("compactAmount",amount),x+size/2f,y+size-12,.85f,CelestialKit.BODY);
+    }
+    private static void icon(net.minecraft.client.gui.GuiGraphics g,Object slot,int kind,int x,int y,int size){
+        if(kind>=0&&kind<=3&&!(kind==1&&field(slot,"stack") instanceof net.minecraft.world.item.ItemStack))CurrencyTextures18.draw(g,kind,x,y,size);
+        else if(field(slot,"stack") instanceof net.minecraft.world.item.ItemStack stack){var pose=g.pose();pose.pushPose();try{pose.translate(x,y,0);pose.scale(size/16f,size/16f,1);g.renderItem(stack,0,0);g.flush();}finally{pose.popPose();}}
+        else QuestIcons12.draw(g,kind==5?"COLLECTION":"ADVENTURE",x+(size-16)/2,y+(size-16)/2,1);
+    }
     public static void slot(net.minecraft.client.gui.GuiGraphics g,Object slot,int x,int y,int size){
         int kind=(Integer)field(slot,"kind"),amount=(Integer)field(slot,"amount");
         int accent=switch(kind){case 0->0xff88bbff;case 1->0xffffd877;case 2->0xff8ce7e1;case 3->0xffd8a9ff;default->0xffa8d5cc;};
-        g.fill(x,y,x+size,y+size,0xff668596);g.fill(x+1,y+1,x+size-1,y+size-1,0xff102030);g.fill(x+2,y+2,x+size-2,y+3,accent);
-        if(kind>=0&&kind<=3&&!(kind==1&&field(slot,"stack") instanceof net.minecraft.world.item.ItemStack))CurrencyTextures18.draw(g,kind,x+4,y+3,size-8);
-        else if(field(slot,"stack") instanceof net.minecraft.world.item.ItemStack stack){var pose=g.pose();pose.pushPose();try{pose.translate(x+4,y+3,0);pose.scale((size-8)/16f,(size-8)/16f,1);g.renderItem(stack,0,0);g.flush();}finally{pose.popPose();}}
-        else QuestIcons12.draw(g,kind==5?"COLLECTION":"ADVENTURE",x+5,y+5,1);
+        if(NeonSkin.on())NeonSkin.well(g,x,y,size,size,"idle");else{g.fill(x,y,x+size,y+size,0xff668596);g.fill(x+1,y+1,x+size-1,y+size-1,0xff102030);g.fill(x+2,y+2,x+size-2,y+3,accent);}
+        icon(g,slot,kind,x+4,y+3,size-8);
         String value=String.valueOf(call("compactAmount",amount));int width=Math.min(size-2,font().width(value)+2);
         g.fill(x+size-width-1,y+size-10,x+size-1,y+size-1,0xdc091522);
         text(g,value,x+size-2-font().width(value),y+size-9,size-2,0xffedf4ff);
@@ -54,7 +67,7 @@ public final class QuestRows44 {
         while(!rest.isEmpty()&&lines.size()<4){String line=font().plainSubstrByWidth(rest,w-16);if(line.isEmpty())break;if(line.length()<rest.length()&&line.lastIndexOf(' ')>0)line=line.substring(0,line.lastIndexOf(' '));lines.add(line);rest=rest.substring(line.length()).stripLeading();}
         int h=24+lines.size()*10,x=Math.max(6,Math.min(width-w-6,mx+12)),y=Math.max(6,Math.min(height-h-6,my+10));
         g.flush();var pose=g.pose();pose.pushPose();
-        try{pose.translate(0,0,400);g.fill(x,y,x+w,y+h,0xff779baa);g.fill(x+1,y+1,x+w-1,y+h-1,0xff102333);
+        try{pose.translate(0,0,400);NeonSkin.popup(g,x,y,w,h,NeonSkin.Tone.ICE);
             text(g,label,x+8,y+7,w-16,0xffffe8a9);for(int i=0;i<lines.size();i++)text(g,lines.get(i),x+8,y+20+i*10,w-16,0xffc4d7e4);g.flush();
         }finally{pose.popPose();}
     }

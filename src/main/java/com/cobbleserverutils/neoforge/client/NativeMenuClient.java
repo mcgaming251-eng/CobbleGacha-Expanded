@@ -10,6 +10,7 @@ public final class NativeMenuClient {
  bus.addListener((ClientPlayerNetworkEvent.LoggingIn e)->{var mc=Minecraft.getInstance();ClientPlayConnectionEvents.JOIN.invoker().onPlayReady(mc.getConnection(),null,mc);});
  bus.addListener((ClientPlayerNetworkEvent.LoggingOut e)->{var mc=Minecraft.getInstance();ClientPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(mc.getConnection(),mc);});
  bus.addListener((ItemTooltipEvent e)->ItemTooltipCallback.EVENT.invoker().getTooltip(e.getItemStack(),e.getContext(),e.getFlags(),e.getToolTip()));
+ bus.addListener((RenderGuiEvent.Post e)->com.cobbleserverutils.client.GogglesHud.render(e.getGuiGraphics()));
  bus.addListener((RenderGuiEvent.Post e)->HudRenderCallback.EVENT.invoker().onHudRender(e.getGuiGraphics(),e.getPartialTick()));
  bus.addListener((ClientChatReceivedEvent.System e)->{if(!ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(e.getMessage(),e.isOverlay()))e.setCanceled(true);});
  }

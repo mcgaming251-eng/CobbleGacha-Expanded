@@ -1,10 +1,11 @@
 package com.cobbleserverutils.quest;
 
+import com.cobbleserverutils.client.NeonSkin;
 import net.minecraft.*;
 import java.util.function.IntConsumer;
 
 /** Normal Screen input routing gives the budget slider real dragging and keyboard controls. */
-public final class QuestBudgetScreen18 extends net.minecraft.client.gui.screens.Screen {
+public final class QuestBudgetScreen18 extends net.minecraft.client.gui.screens.Screen implements com.cobbleserverutils.client.NeonEditor {
     final net.minecraft.client.gui.screens.Screen previous;final QuestView67.Editor editor;final IntConsumer apply;
     int amount;boolean dragging;double scale,ox,oy;
     public static void open(QuestView67.Editor editor,IntConsumer apply){
@@ -27,22 +28,21 @@ public final class QuestBudgetScreen18 extends net.minecraft.client.gui.screens.
     public boolean mouseDragged(double x,double y,int b,double dx,double dy){if(dragging&&b==0){slide((x-ox)/scale);return true;}return false;}
     public boolean mouseReleased(double x,double y,int b){dragging=false;return true;}
     public boolean keyPressed(int key,int scan,int mods){if(key==263){amount=Math.max(30,amount-1);return true;}if(key==262){amount=Math.min(240,amount+1);return true;}return super.keyPressed(key,scan,mods);}
-    private void text(net.minecraft.client.gui.GuiGraphics g,String s,int y,int color){g.drawCenteredString(font,s,380,y,color);}
+    private void text(net.minecraft.client.gui.GuiGraphics g,String s,int y,int color){g.drawCenteredString(font,s,380,y,NeonSkin.tint(color));}
     public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float dt){
-        g.fillGradient(0,0,width,height,0xff0a1424,0xff152c42);
+        NeonSkin.backdrop(g,width,height);
         var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale((float)scale,(float)scale,1);
         try{
-            com.cobbleserverutils.client.EditorSkin43.panel(g,30,26,700,428,0,0);
-            text(g,"QUEST REWARD BUDGET",52,0xffffdf9d);text(g,"Target: "+amount+" Wishes per reference month",102,0xffd7f4ec);
-            g.fill(90,166,670,173,0xff455971);int knob=90+(amount-30)*580/210;
-            g.fill(90,166,knob,173,0xff80d9ca);g.fill(knob-5,157,knob+6,182,0xffffe2a8);
-            g.drawString(font,"30",90,191,0xffb5c9de);g.drawString(font,"240",650,191,0xffb5c9de);
+            double localX=(mx-ox)/scale,localY=(my-oy)/scale;
+            NeonSkin.panel(g,30,26,700,428);
+            NeonSkin.title(g,"Quest reward budget",58,46,1.5f);NeonSkin.rule(g,58,72,644);text(g,"Target: "+amount+" Wishes per reference month",102,0xffd7f4ec);
+            NeonSkin.drawSlider(g,84,170,592,(amount-30)/210d,NeonSkin.Tone.MINT,dragging?"pressed":localX>=80&&localX<=680&&localY>=150&&localY<=190?"hover":"idle");
+            g.drawString(font,"30",88,188,NeonSkin.LABEL);g.drawString(font,"240",656,188,NeonSkin.LABEL);
             boolean valid=true;try{var p=QuestBudget18.plan(editor,amount);text(g,"Wishstone / quest: daily "+p.daily()+" | weekly "+p.weekly()+" | monthly "+p.monthly(),224,0xffc0e9ed);text(g,"Actual rounded budget: "+p.estimate()+" Wishes",246,0xffffdda2);}catch(IllegalArgumentException ex){valid=false;text(g,ex.getMessage(),235,0xffffaaaa);}
             text(g,"30 daily rotations + 4 weekly rotations + 1 monthly set",280,0xffacc0d7);
             text(g,"Replaces direct Wishes and Wishstone on enabled recurring quests.",306,0xffcfdae9);
             text(g,"Item, Pokemon, Wishlight, Wishprism and Event rewards stay as set.",324,0xffcfdae9);
             text(g,"Those additional rewards are outside this budget. SAVE ALL to publish.",348,0xffacc0d7);
-            double localX=(mx-ox)/scale,localY=(my-oy)/scale;
             com.cobbleserverutils.client.EditorSkin43.widget(g,90,398,240,32,"APPLY TO DRAFT",0xff90d9bf,valid,localX>=90&&localX<330&&localY>=398&&localY<430);
             com.cobbleserverutils.client.EditorSkin43.widget(g,430,398,240,32,"CANCEL",0xffc38696,true,localX>=430&&localX<670&&localY>=398&&localY<430);
         }finally{pose.popPose();}
