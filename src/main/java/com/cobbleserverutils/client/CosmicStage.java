@@ -137,6 +137,7 @@ final class CosmicStage {
 
     /** Draws the reward alone, with depth, through the crater's camera. */
     private static boolean model(GuiGraphics g, AstralLoom.Reward reward, CosmicCrater.View view) {
+        if (!reward.pokemon) RewardModelPreview.measure(g, reward.stack);
         // Twice the picture's resolution for smooth edges, less on very large windows.
         double sharp = Math.max(1, Math.min(GachaOptions.quality().sharp, Math.sqrt(8_300_000.0 / ((double) view.width * view.height))));
         int w = (int) Math.round(view.width * sharp), h = (int) Math.round(view.height * sharp);
@@ -160,8 +161,6 @@ final class CosmicStage {
             pose.setIdentity();
             pose.scale((float) CosmicCrater.SIZE, (float) CosmicCrater.SIZE, (float) CosmicCrater.SIZE);
             pose.mulPose(Axis.XP.rotationDegrees((float) -(11 + view.pitch)));
-            boolean item = !reward.pokemon && !(WishClient27.companionMode() && RewardModelPreview.entity(reward.stack) != null);
-            AstralLoom.tip(pose, view.tip, item ? 85 : 116);
             stand(g, reward, view.yaw);
             g.flush();
             return true;

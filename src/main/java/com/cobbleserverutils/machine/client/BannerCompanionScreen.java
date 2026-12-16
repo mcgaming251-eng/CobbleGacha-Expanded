@@ -782,6 +782,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
             if (wardrobeCell != null) {
                 var registries = minecraft.level.registryAccess();
                 var worn = CompanionRewards.awSkin(settings, wardrobeCell.slot, wardrobeCell.index, registries);
+                if (!worn.isEmpty() && button <= 1) com.cobbleserverutils.client.GachaOptions.click();
                 if (!worn.isEmpty() && button == 1) {
                     CompanionRewards.setAwSkin(settings, wardrobeCell.slot, wardrobeCell.index, ItemStack.EMPTY, registries);
                     refreshPreview();
@@ -806,6 +807,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
             } else if (localX >= offX && localX < offX + cellStep - 3 && localY >= offY && localY < offY + cellStep - 3) cell = 36;
             if (cell >= 0 && !inventoryStack(cell).isEmpty()) {
                 draggedGear = inventoryStack(cell).copyWithCount(1);
+                com.cobbleserverutils.client.GachaOptions.click();
                 return true;
             }
         }

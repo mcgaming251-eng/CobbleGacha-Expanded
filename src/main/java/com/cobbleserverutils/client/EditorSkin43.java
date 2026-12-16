@@ -41,7 +41,7 @@ public final class EditorSkin43 {
         if(background==-14405303||background==-14338991){NeonSkin.rule(g,x+14,y+h-1,w-28);return;}
         if(background==-15261391||background==-14337451){
             boolean selected=background==-14337451;
-            NeonSkin.row(g,x,y,w,h,selected?NeonSkin.Tone.MINT:NeonSkin.Tone.ICE,selected||hover(x,y,w,h));return;
+            NeonSkin.row(g,x,y,w,h,selected?NeonSkin.Tone.MINT:NeonSkin.Tone.ICE,selected||hover(x,y,w,h));if(hover(x,y,w,h))NeonSkin.point();return;
         }
         if(h<=34){NeonSkin.well(g,x,y,w,h,edge==-10902||edge==-11442?"focus":"idle");return;}
         if(h>=150&&w>=200)NeonSkin.panel(g,x,y,w,h);else NeonSkin.card(g,x,y,w,h,NeonSkin.Tone.ICE);

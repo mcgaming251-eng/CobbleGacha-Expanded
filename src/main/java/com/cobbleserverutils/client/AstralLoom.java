@@ -81,7 +81,7 @@ public final class AstralLoom {
         // View.
         double angle, pitch, zoom = 1, entranceTurn;
         long turnStart; int turnDir; double turnRate = 1;
-        boolean dragging, upright; double dragX, dragY, dragAngle, dragPitch;
+        boolean dragging; double dragX, dragY, dragAngle, dragPitch;
         final AstralDeck.View view = new AstralDeck.View();
         // Formation on the deck.
         long formStart; int assembly; double rate = 1;
@@ -183,7 +183,7 @@ public final class AstralLoom {
         var screen = (net.minecraft.client.gui.screens.Screen) owner;
         double[] p = toCanvas(screen.width, screen.height, x, y);
         for (Hit hit : List.copyOf(s.hits)) if (hit.has(p[0], p[1])) { hit.run.run(); return true; }
-        // Anywhere else on the stage picks up the reward to turn and tilt it.
+        // Anywhere else on the stage turns the camera around the reward.
         if (s.current >= 0 && s.mode != Mode.SUMMARY) {
             s.dragging = true;
             s.dragX = p[0]; s.dragY = p[1];
@@ -439,8 +439,6 @@ public final class AstralLoom {
         switchAudio(s);
         s.celebrateLevel = 0;
         s.turnStart = 0;
-        // The next reward arrives upright.
-        s.upright = true;
         int direction = index < s.current ? -1 : 1;
         double duration = 230.0 / s.speed;
         s.departFrom = formationAt(s, now);
@@ -483,10 +481,6 @@ public final class AstralLoom {
             s.celebrateMs = duration;
         } else s.celebrateLevel = 0;
         s.entranceTurn = 0;
-        if (s.upright) {
-            s.pitch = camera(s);
-            s.dragging = s.upright = false;
-        }
         s.turnStart = now;
         s.turnDir = direction;
         s.turnRate = s.rate;
@@ -568,7 +562,10 @@ public final class AstralLoom {
                 double gy = mc.mouseHandler.ypos() * screen.height / mc.getWindow().getScreenHeight();
                 double[] p = toCanvas(screen.width, screen.height, gx, gy);
                 s.angle = (s.dragAngle + (p[0] - s.dragX) * CSS * .64) % 360;
-                s.pitch = s.dragPitch + (p[1] - s.dragY) * CSS * .5;
+                double pitch = s.dragPitch + (p[1] - s.dragY) * CSS * .5;
+                s.pitch = camera(s, pitch);
+                // At the end of the camera's way, turning back answers at once.
+                if (pitch != s.pitch) { s.dragPitch = s.pitch; s.dragY = p[1]; }
             }
         }
         if (pressed(s, window, GLFW.GLFW_KEY_RIGHT)) {
@@ -578,8 +575,8 @@ public final class AstralLoom {
             if (s.mode == Mode.BROWSE || s.mode == Mode.SUMMARY) goPrevious(s, now);
         }
         boolean viewing = s.current >= 0 && s.mode != Mode.SUMMARY;
-        if (pressed(s, window, GLFW.GLFW_KEY_UP) && viewing) s.pitch += 10;
-        if (pressed(s, window, GLFW.GLFW_KEY_DOWN) && viewing) s.pitch -= 10;
+        if (pressed(s, window, GLFW.GLFW_KEY_UP) && viewing) s.pitch = camera(s, s.pitch + 10);
+        if (pressed(s, window, GLFW.GLFW_KEY_DOWN) && viewing) s.pitch = camera(s, s.pitch - 10);
         if ((pressed(s, window, GLFW.GLFW_KEY_EQUAL) | pressed(s, window, GLFW.GLFW_KEY_KP_ADD)) && viewing) setZoom(s, s.zoom * 1.13);
         if ((pressed(s, window, GLFW.GLFW_KEY_MINUS) | pressed(s, window, GLFW.GLFW_KEY_KP_SUBTRACT)) && viewing) setZoom(s, s.zoom / 1.13);
         if (pressed(s, window, GLFW.GLFW_KEY_0) && viewing) {
@@ -589,20 +586,9 @@ public final class AstralLoom {
         }
     }
 
-    /** Keeps the camera within what each scene was built to show: the deck from anywhere, the crater from above. */
-    private static double camera(Session s) {
-        return s.cosmic ? Math.max(-7, Math.min(22, s.pitch)) : Math.max(-80, Math.min(70, s.pitch));
-    }
-
-    /** Turning further than the camera goes tips the reward itself, all the way round. */
-    private static double tip(Session s) { return s.pitch - camera(s); }
-
-    /** Tips a standing reward about its middle, which is the given height above the pose origin. */
-    static void tip(com.mojang.blaze3d.vertex.PoseStack pose, double tip, float middle) {
-        if (tip == 0) return;
-        pose.translate(0, -middle, 0);
-        pose.mulPose(Axis.XP.rotationDegrees((float) (-tip % 360)));
-        pose.translate(0, middle, 0);
+    /** Keeps the camera within what each scene can show: the deck from anywhere, the crater from just over its floor to straight above. */
+    private static double camera(Session s, double pitch) {
+        return s.cosmic ? Math.max(-15, Math.min(72, pitch)) : Math.max(-80, Math.min(70, pitch));
     }
 
     /** True once when a key goes down. */
@@ -624,7 +610,9 @@ public final class AstralLoom {
         sky.time = playing ? Math.max(0, s.clock - LEAD) : s.handoffTime;
         sky.finish = playing ? 0 : still ? 1 : AstralFx.smooth((now - s.handoffStart) / 1e6 / 360);
         sky.yaw = Math.toRadians(s.angle);
-        sky.pitch = camera(s);
+        // The results have no valley in front of the sky, so they show it level and without its lower edge.
+        sky.open = s.mode == Mode.SUMMARY;
+        sky.pitch = sky.open ? 0 : s.pitch;
         sky.rain = !playing || s.clock >= CosmicMeteor.IMPACT - .04;
         sky.wrap = !playing;
         if (!playing || s.clock < CosmicMeteor.SPLIT + .8 || sky.rain) CosmicStage.sky(g, sky, vx0, vy0, vx1, vy1);
@@ -641,8 +629,7 @@ public final class AstralLoom {
 
             CosmicCrater.View view = new CosmicCrater.View();
             view.yaw = s.angle;
-            view.pitch = camera(s);
-            view.tip = tip(s);
+            view.pitch = s.pitch;
             view.zoom = s.zoom;
             view.time = still ? 0 : now / 1e9 % 10_000;
             view.tint = tintAt(s, now);
@@ -723,7 +710,7 @@ public final class AstralLoom {
             AstralFx.orb(g, s.orb, now);
             return;
         }
-        s.view.set(s.angle + s.entranceTurn, camera(s), s.zoom);
+        s.view.set(s.angle + s.entranceTurn, s.pitch, s.zoom);
         float[] ground = new float[3];
         s.view.project(0, 0, 0, ground);
         if (r != null) AstralFx.rarityLight(g, ground[0], ground[1], accent, 1);
@@ -765,9 +752,10 @@ public final class AstralLoom {
         if (formation <= 0) return;
         float zoom = (float) s.zoom;
         float lift = (float) (AstralDeck.UNIT * zoom * Math.cos(s.view.elevation));
+        if (!r.pokemon) RewardModelPreview.measure(g, r.stack);
         if (AstralModelFx.begin(g)) {
             try {
-                stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + camera(s), tip(s), 279, 232, 170, 32);
+                stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + s.pitch, 279, 232, 170, 32);
             } finally {
                 AstralModelFx.end(g);
             }
@@ -788,7 +776,7 @@ public final class AstralLoom {
         boolean forming = formation < .999;
         if (forming) BackgroundClip43.begin(g, -2000, (int) Math.floor(edge), 5000, 4000);
         try {
-            stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + camera(s), tip(s), 279, 232, 170, 32);
+            stand(g, r, ground[0], ground[1], zoom, s.angle + s.entranceTurn, 20 + s.pitch, 279, 232, 170, 32);
         } finally {
             if (forming) g.disableScissor();
         }
@@ -800,18 +788,12 @@ public final class AstralLoom {
      */
     static void stand(GuiGraphics g, Reward r, float x, float y, float scale, double yaw, double pitch, float maxW, float maxH,
                       float itemSize, float itemLift) {
-        stand(g, r, x, y, scale, yaw, pitch, 0, maxW, maxH, itemSize, itemLift);
-    }
-
-    private static void stand(GuiGraphics g, Reward r, float x, float y, float scale, double yaw, double pitch, double tip, float maxW, float maxH,
-                      float itemSize, float itemLift) {
         var pose = g.pose();
         pose.pushPose();
         try {
             pose.translate(x, y, 300);
             pose.scale(scale, scale, scale);
             pose.mulPose(Axis.XP.rotationDegrees((float) -pitch));
-            tip(pose, tip, r.pokemon || WishClient27.companionMode() ? maxH / 2 : itemLift + itemSize / 2);
             if (r.pokemon) {
                 pose.mulPose(Axis.YP.rotationDegrees((float) yaw));
                 if (FittedPokemonPreview.drawGrounded(g, r.parsed, (int) (maxW / .84f + 8), (int) (maxH / .84f + 8), r.description.hashCode(), 0, 0, .5, CosmicStage.hover(26))) return;

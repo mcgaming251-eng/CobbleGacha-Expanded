@@ -18,6 +18,8 @@ public final class Pity28 {
   public Settings settings;
   public Map<String,int[]> counters=new LinkedHashMap<>();
   public Map<String,List<GachaEntry>> history=new LinkedHashMap<>();
+  /** Epic and better pulls from before the latest ones in history, oldest first, for the rarity filter. */
+  public List<GachaEntry> older=new ArrayList<>();
   public Map<String,Long> totals=new LinkedHashMap<>();
   public Map<String,long[]> tally=new LinkedHashMap<>();
   public String message="";
@@ -81,13 +83,21 @@ public final class Pity28 {
   if(e.getTier().equals("LENDARIO")){t[0]++;t[3]=total;}if(e.getTier().equals("ULTRA"))t[1]++;if(shiny(e.getDesc()))t[2]++;
  }
  public static void tag(GachaEntry e,net.minecraft.server.level.ServerPlayer p){var d=PlayerDataStore.INSTANCE.get(p);String wish=WishTypes27.selected().name();tally(d,p.getUUID(),e);LuckStats53.complete(p.getUUID());record(d,e,wish,kept());count(d,"GLOBAL",e,d.getTotalPulls());count(d,wish,e,d.wishPulls28.get(wish));}
+ public static final int SENT=140,SENT_OLDER=60;
+ private static GachaEntry brief(GachaEntry e){String desc=e.getDesc();var copy=new GachaEntry(e.getTime(),e.getTier(),desc.substring(0,Math.min(512,desc.length())));copy.wishType28=e.wishType28;return copy;}
  public static List<GachaEntry> historyView(List<GachaEntry> source){
   // Bound network size independently of an administrator's on-disk retention setting.
   List<GachaEntry> out=new ArrayList<>();
-  for(int i=Math.max(0,source.size()-140);i<source.size();i++){var e=source.get(i);String desc=e.getDesc();var copy=new GachaEntry(e.getTime(),e.getTier(),desc.substring(0,Math.min(512,desc.length())));copy.wishType28=e.wishType28;out.add(copy);}return out;
+  for(int i=Math.max(0,source.size()-SENT);i<source.size();i++)out.add(brief(source.get(i)));return out;
+ }
+ /** The latest pulls of each rarity worth looking for that historyView leaves out, oldest first. */
+ public static List<GachaEntry> olderView(List<GachaEntry> source){
+  List<GachaEntry> out=new ArrayList<>();Map<String,Integer> kept=new HashMap<>();
+  for(int i=source.size()-SENT-1;i>=0;i--){var e=source.get(i);String tier=e.getTier();if(!Set.of("EPICO","ULTRA","LENDARIO").contains(tier)||kept.merge(tier,1,Integer::sum)>SENT_OLDER)continue;out.add(brief(e));}
+  Collections.reverse(out);return out;
  }
  public static View view(PlayerData d,UUID id){
-  maps(d);tally(d,id,null);View v=new View();v.settings=settings();v.settings.thresholds.putIfAbsent("GLOBAL",fallback());v.counters.put("GLOBAL",counters(d,"GLOBAL"));v.history.put("GLOBAL",historyView(d.getHistory()));v.totals.put("GLOBAL",d.getTotalPulls());v.tally.putAll(d.wishTally28);
+  maps(d);tally(d,id,null);View v=new View();v.settings=settings();v.settings.thresholds.putIfAbsent("GLOBAL",fallback());v.counters.put("GLOBAL",counters(d,"GLOBAL"));v.history.put("GLOBAL",historyView(d.getHistory()));v.older=olderView(d.getHistory());v.totals.put("GLOBAL",d.getTotalPulls());v.tally.putAll(d.wishTally28);
   for(var k:WishKind27.values()){v.counters.put(k.name(),counters(d,k.name()));v.history.put(k.name(),historyView(d.wishHistory28.getOrDefault(k.name(),List.of())));v.totals.put(k.name(),d.wishPulls28.getOrDefault(k.name(),0L));}return v;
  }
  public static void register(){

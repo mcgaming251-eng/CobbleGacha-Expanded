@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The Details, History and Rewards pages of the Celestial Resonance menu. */
@@ -149,16 +150,36 @@ final class ResonancePages {
                 bold(boldFit(stats[n][2], 22, w - 90), x + 77, 265, 22, INK);
             });
         }
-        int pages = Math.max(1, (list.size() + ROWS - 1) / ROWS);
+        var shown = ProgressClient28.shown();
+        int pages = Math.max(1, (shown.size() + ROWS - 1) / ROWS);
         ProgressClient28.page = Math.clamp(ProgressClient28.page, 0, pages - 1);
-        if (list.isEmpty()) text("No recorded pulls yet.", left + 8, 325, 18, MUTED);
+        int only = ProgressClient28.rarity;
+        if (shown.isEmpty()) text(only < 0 || list.isEmpty() ? "No recorded pulls yet." : "No " + TIER_NAME[only + 1].toLowerCase(java.util.Locale.ROOT) + " pulls recorded here.", left + 8, 325, 18, MUTED);
         for (int i = 0; i < ROWS; i++) {
-            int at = list.size() - 1 - ProgressClient28.page * ROWS - i, n = i;
+            int at = shown.size() - 1 - ProgressClient28.page * ROWS - i, n = i;
             if (at < 0) break;
-            unfold(opened, i, () -> row(list.get(at), at, left, 289 + n * 56, right - left));
+            unfold(opened, i, () -> row(shown.get(at), at, left, 289 + n * 56, right - left));
         }
         pager("history", (left + right) / 2, 633, ProgressClient28.page, pages, page -> ProgressClient28.page = page);
-        if (total > list.size() && !list.isEmpty()) right("Latest " + number(list.size()) + " of " + number(total) + " pulls", right, 656, 16, MUTED);
+        rarities(left);
+        if (only >= 0) right(number(shown.size()) + " " + TIER_NAME[only + 1].toLowerCase(java.util.Locale.ROOT) + (shown.size() == 1 ? " pull" : " pulls"), right, 656, 16, TIER[only + 1]);
+        else if (total > list.size() && !list.isEmpty()) right("Latest " + number(list.size()) + " of " + number(total) + " pulls", right, 656, 16, MUTED);
+    }
+
+    /** The rarity buttons below the list: all of them, then one each from legendary down. */
+    private static void rarities(float left) {
+        float x = left;
+        for (int rank = 5; rank >= 0; rank--) {
+            int only = rank == 5 ? -1 : rank;
+            boolean on = ProgressClient28.rarity == only;
+            float w = only < 0 ? 64 : on ? 58 + width(TIER_NAME[only + 1], 17) : 46;
+            plate("rarity" + only, "tab", "tab_gold", x, 633, w, 35, only < 0 ? null : TIER_KEY[only + 1], only < 0 ? "All" : on ? TIER_NAME[only + 1] : "", on && only >= 0 ? TIER[only + 1] : on ? GOLD : 0xffb1cde7, on, true, () -> {
+                ProgressClient28.rarity = on ? -1 : only;
+                ProgressClient28.page = 0;
+            });
+            if (only >= 0 && !on && over(x, 633, w, 35)) tip(List.of(Component.literal("Only " + TIER_NAME[only + 1].toLowerCase(java.util.Locale.ROOT) + " pulls")));
+            x += w + 6;
+        }
     }
 
     private static void row(GachaEntry entry, int seed, float x, float y, float w) {

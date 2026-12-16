@@ -155,6 +155,7 @@ public final class ShopPicker68 extends Screen implements com.cobbleserverutils.
       } else {
          try {
             call("handleSearchClick", var1 / this.scale, var3 / this.scale, this.w, this.h);
+            com.cobbleserverutils.client.NeonSkin.clicked();
             if (active == this && !String.valueOf(get("mode")).startsWith("SEARCH_")) {
                this.onClose();
             }

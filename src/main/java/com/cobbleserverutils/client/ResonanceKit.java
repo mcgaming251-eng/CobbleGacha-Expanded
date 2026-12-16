@@ -190,6 +190,31 @@ final class ResonanceKit {
         ResonanceArt.ends(g, name, x, y, w, h, end, end * tex.height() / h, strength);
     }
 
+    /** GPT's track holding one part per rarity, rarest first, each as wide as its share. odds is indexed by rank. */
+    static void shares(float x, float y, float w, float h, double[] odds) {
+        wide("track", x, y, w, h, 1);
+        double total = 0;
+        for (int rank = 1; rank <= 5; rank++) total += Math.max(0, odds[rank]);
+        if (total <= 0) return;
+        // Between the track's two arrowheads, inside its thin inner lines.
+        float left = x + h * .5f, all = w - h, top = y + h * .27f, high = h * .46f, gap = 1.5f, least = 5, spare = all, at = left;
+        double rest = 0;
+        for (int rank = 1; rank <= 5; rank++) {
+            if (odds[rank] <= 0) continue;
+            spare -= gap;
+            if (odds[rank] / total * all < least) spare -= least;
+            else rest += odds[rank];
+        }
+        spare += gap;
+        for (int rank = 5; rank >= 1; rank--) {
+            if (odds[rank] <= 0) continue;
+            // Even the rarest keeps a sliver that can be seen; the others share what is left.
+            float part = odds[rank] / total * all < least ? least : (float) (spare * odds[rank] / rest);
+            ResonanceArt.middle(g, "fill_" + TIER_KEY[rank], at, top, part, high);
+            at += part + gap;
+        }
+    }
+
     static void frame(String name, float x, float y, float w, float h, float edge) { ResonanceArt.frame(g, name, x, y, w, h, edge, edge * 2, 1); }
 
     /** A pity counter or a chance: GPT's track with liquid light in it. */

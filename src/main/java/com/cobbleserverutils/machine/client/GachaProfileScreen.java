@@ -92,6 +92,8 @@ public final class GachaProfileScreen extends AdminScreenBase {
 
     private void logo(GuiGraphics graphics, String id, String name, int x, int y, int size) {
         var texture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobblegacha_astral", "textures/mods/" + id + ".png");
+        // Evo Waifu Companions brings its own logo along.
+        if (id.equals(com.cobbleserverutils.mode.CompanionRewards.EVO)) texture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id, "textures/item/evowaifu_logo.png");
         if (minecraft.getResourceManager().getResource(texture).isPresent()) {
             NeonSkin.picture(graphics, texture, x, y, size);
             return;

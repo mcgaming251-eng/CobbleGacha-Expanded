@@ -97,6 +97,11 @@ public final class CompanionRewards {
         }
     }
 
+    /** Evo Waifu Companions, which exists for NeoForge only. */
+    public static final String EVO = "evowaifucompanion";
+    /** The companion mods whose entities get stars, custom armour looks and banner rewards. */
+    public static final java.util.Set<String> PROVIDERS = java.util.Set.of("gachawaifus", "touhou_little_maid", "waifucraft", EVO);
+
     private CompanionRewards() {}
 
     public static Kind kind(ItemStack stack) {
@@ -106,6 +111,8 @@ public final class CompanionRewards {
             case "touhou_little_maid" -> id.getPath().equals("maid_spawn_egg") && stack.getItem() instanceof SpawnEggItem ? Kind.EGG : null;
             case "waifucraft" -> stack.getItem() instanceof SpawnEggItem
                     ? Kind.EGG : id.getPath().equals("book_of_love") ? Kind.RANDOM : null;
+            // Luna also has an older egg under the name waifu_companion; the list shows each companion once.
+            case EVO -> stack.getItem() instanceof SpawnEggItem && !id.getPath().startsWith("waifu_companion") ? Kind.EGG : null;
             default -> null;
         };
     }
@@ -131,7 +138,46 @@ public final class CompanionRewards {
     }
 
     public static boolean ownershipAvailable(LivingEntity entity) {
-        return entity instanceof TamableAnimal && maidTaming(entity.getClass()) != null;
+        return entity instanceof TamableAnimal && (evo(entity) || maidTaming(entity.getClass()) != null);
+    }
+
+    private static boolean evo(LivingEntity entity) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(EVO);
+    }
+
+    private static java.lang.reflect.Method evoMethod(LivingEntity entity, String name, Class<?>... arguments) throws ReflectiveOperationException {
+        return entity.getClass().getMethod(name, arguments);
+    }
+
+    /** Evo Waifu Companions dress from an inventory of their own and would take off anything that is not in it. */
+    private static void keepEvoGear(LivingEntity entity) {
+        try {
+            Class<?> type = entity.getClass();
+            while (!type.getSimpleName().equals("WaifuCompanionEntity")) type = type.getSuperclass();
+            var field = type.getDeclaredField("inventory");
+            field.setAccessible(true);
+            var inventory = (net.minecraft.world.Container) field.get(entity);
+            EquipmentSlot[] order = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            for (int i = 0; i < order.length; i++) if (!entity.getItemBySlot(order[i]).isEmpty()) inventory.setItem(i, entity.getItemBySlot(order[i]).copy());
+            // Each of them only holds on to her own weapon, and only when it counts as given by a player.
+            if (!entity.getMainHandItem().isEmpty()) evoMethod(entity, "setPlayerSuppliedWeapon", boolean.class).invoke(entity, true);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("Could not keep the equipment of an Evo Waifu companion", failure);
+        }
+    }
+
+    /** The same as giving her a cookie. */
+    private static void tameEvo(TamableAnimal pet, ServerPlayer summoner) {
+        pet.tame(summoner);
+        pet.setOrderedToSit(false);
+        pet.setPersistenceRequired();
+        try {
+            evoMethod(pet, "setBehaviorMode", int.class).invoke(pet, 0);
+            evoMethod(pet, "setAffection", int.class).invoke(pet, 5);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("An Evo Waifu companion was tamed without her starting affection", failure);
+        }
+        pet.level().broadcastEntityEvent(pet, (byte) 7);
     }
 
     private static java.lang.reflect.Method maidTaming(Class<?> type) {
@@ -147,6 +193,10 @@ public final class CompanionRewards {
 
     private static void tameMaid(LivingEntity entity, ServerPlayer summoner) {
         if (!(entity instanceof TamableAnimal pet) || pet.isTame()) return;
+        if (evo(entity)) {
+            tameEvo(pet, summoner);
+            return;
+        }
         var tame = maidTaming(entity.getClass());
         if (tame == null) return;
         try {
@@ -348,6 +398,7 @@ public final class CompanionRewards {
                 || !summon.type.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()))) return;
         summon.applied = true;
         apply(living, summon.settings);
+        if (evo(living)) keepEvoGear(living);
     }
 
     public static void onSpawned(Entity entity) {

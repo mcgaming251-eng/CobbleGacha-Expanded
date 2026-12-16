@@ -58,6 +58,29 @@ public final class RewardModelPreview {
         }
     }
 
+    /** Puts the layers for a token's equipment and skins on its renderer. */
+    private static void dress(net.minecraft.client.renderer.entity.EntityRenderer<?> renderer, ItemStack stack, LivingEntity entity) {
+        if (CompanionRewards.kind(stack) != CompanionRewards.Kind.TOKEN
+                || CompanionRewards.SLOTS.stream().allMatch(slot -> entity.getItemBySlot(slot).isEmpty()) && CompanionRewards.previewSkins(entity).isEmpty()) return;
+        try {
+            CompanionEquipmentLayers.prepare(renderer, entity);
+        } catch (LinkageError incompatibleGeckoLib) {
+            // The provider model remains available if its GeckoLib has a different layer API.
+        }
+    }
+
+    /** Measures a companion for drawGrounded. Call it before redirecting drawing into another picture. */
+    static void measure(GuiGraphics graphics, ItemStack stack) {
+        if (!WishClient27.companionMode() || stack == null || stack.isEmpty()) return;
+        var entity = entity(stack);
+        if (entity == null) return;
+        var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+        if (renderer == null) return;
+        dress(renderer, stack, entity);
+        stand(entity);
+        ModelBounds.measure(graphics, entity);
+    }
+
     /**
      * Draws a reward standing at the current pose origin, feet on y = 0, for the Astral Loom deck: a companion fitted
      * inside width x height, or an item of the given size. No clipping; the caller clips. Returns false if nothing drew.
@@ -70,23 +93,27 @@ public final class RewardModelPreview {
                 var dispatcher = client.getEntityRenderDispatcher();
                 var renderer = dispatcher.getRenderer(entity);
                 if (renderer != null) {
-                    if (CompanionRewards.kind(stack) == CompanionRewards.Kind.TOKEN
-                            && (CompanionRewards.SLOTS.stream().anyMatch(slot -> !entity.getItemBySlot(slot).isEmpty())
-                                || !CompanionRewards.previewSkins(entity).isEmpty())) {
-                        try {
-                            CompanionEquipmentLayers.prepare(renderer, entity);
-                        } catch (LinkageError incompatibleGeckoLib) {
-                            // The provider model remains available.
-                        }
-                    }
+                    dress(renderer, stack, entity);
                     float modelHeight = Math.max(.5f, entity.getBbHeight());
                     float scale = Math.min(height / modelHeight, width / Math.max(modelHeight * .72f, entity.getBbWidth()));
+                    // Armour, skins and weapons can reach far past the entity's own box. All of it has to fit from every side,
+                    // with some room to spare so that ordinary hair and sleeves change nothing.
+                    double[] front = ModelBounds.known(entity, 0, 0);
+                    double around = .1, below = front[3] > .1 ? front[3] : 0;
+                    for (int turn = 0; turn < 180; turn += 30) {
+                        double[] side = ModelBounds.known(entity, turn, 0);
+                        around = Math.max(around, Math.max(-side[0], side[2]));
+                    }
+                    scale = (float) Math.min(scale, Math.min(height * 1.15 / Math.max(.1, below - front[1]),
+                            Math.min(width * .575 / Math.max(.1, Math.max(-front[0], front[2])), width * .7 / around)));
                     stand(entity);
                     graphics.flush();
                     var pose = graphics.pose();
                     pose.pushPose();
                     dispatcher.setRenderShadow(false);
                     try {
+                        // Something hanging lower than the feet rests on the ground instead of sinking into it.
+                        pose.translate(0, -below * scale, 0);
                         pose.scale(scale, scale, -scale);
                         pose.mulPose(Axis.ZP.rotationDegrees(180));
                         Lighting.setupForEntityInInventory();
@@ -183,15 +210,7 @@ public final class RewardModelPreview {
         var dispatcher = client.getEntityRenderDispatcher();
         var renderer = dispatcher.getRenderer(entity);
         if (renderer == null) return false;
-        if (CompanionRewards.kind(stack) == CompanionRewards.Kind.TOKEN
-                && (CompanionRewards.SLOTS.stream().anyMatch(slot -> !entity.getItemBySlot(slot).isEmpty())
-                    || !CompanionRewards.previewSkins(entity).isEmpty())) {
-            try {
-                CompanionEquipmentLayers.prepare(renderer, entity);
-            } catch (LinkageError incompatibleGeckoLib) {
-                // The provider model remains available if its GeckoLib has a different layer API.
-            }
-        }
+        dress(renderer, stack, entity);
         float modelHeight = Math.max(.5f, entity.getBbHeight());
         float still = Math.min(height * .77f / modelHeight, width * .68f / Math.max(modelHeight * .72f, entity.getBbWidth()));
         // The pose faces away from the viewer, so turning the front to the right is a turn to the left in it.

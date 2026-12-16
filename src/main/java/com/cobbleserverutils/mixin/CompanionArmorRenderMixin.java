@@ -35,7 +35,7 @@ abstract class CompanionArmorRenderMixin {
                     // Without a compatible GeckoLib the waifu keeps its own renderer.
                 }
             }
-            if (provider.equals("gachawaifus") || provider.equals("waifucraft") || provider.equals("touhou_little_maid")) {
+            if (CompanionRewards.PROVIDERS.contains(provider)) {
                 CompanionArmorVisuals.render(mob, () -> original.call(entity, x, y, z, yaw, tick, pose, buffers, light));
                 return;
             }

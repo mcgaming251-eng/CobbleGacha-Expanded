@@ -8,6 +8,8 @@ import java.text.SimpleDateFormat;
 
 public final class ProgressClient28 {
  static String filter="GLOBAL";static int page;
+ /** The only rarity the history shows, from 0 for common to 4 for legendary, or -1 for all of them. */
+ static int rarity=-1;
  static final String[] KEYS={"GLOBAL","GACHA","SOLAR","LUNAR","VERDANT"};
  static String name(String key){return key.equals("GLOBAL")?"All Wishes":WishKind27.valueOf(key).label;}
  static int metric(Object o,String name){try{var m=o.getClass().getDeclaredMethod(name);m.setAccessible(true);return (Integer)m.invoke(o);}catch(Exception e){throw new IllegalStateException(e);}}
@@ -38,6 +40,17 @@ public final class ProgressClient28 {
   if(WishClient27.pokemonMode())text(g,"50/50 guarantees follow the banner's existing guarantee group.",x,y+17,0xff93a9bf);
  }
  static List<GachaEntry> entries(){var v=view();return v==null?List.of():v.history.getOrDefault(filter,List.of());}
+ /** What the history lists, oldest first: the latest pulls, or every pull of the chosen rarity the server sent. */
+ static List<GachaEntry> shown(){
+  List<GachaEntry> latest=entries();if(rarity<0)return latest;
+  List<GachaEntry> out=new ArrayList<>();var v=view();
+  if(v!=null&&v.older!=null){
+   long first=latest.isEmpty()?Long.MAX_VALUE:latest.get(0).getTime();
+   for(var e:v.older)if((filter.equals("GLOBAL")||filter.equals(e.wishType28)&&e.getTime()<first)&&ProgressPage71.rank(e.getTier())==rarity)out.add(e);
+  }
+  for(var e:latest)if(ProgressPage71.rank(e.getTier())==rarity)out.add(e);
+  return out;
+ }
  public static void history(Object owner,net.minecraft.client.gui.GuiGraphics g){
   if(Boolean.TRUE.equals(WishHud30.get(BannerDirectHooks.class,"upcomingOpen")))return;
   int x=metric(owner,"pl")+20,y=metric(owner,"pt");

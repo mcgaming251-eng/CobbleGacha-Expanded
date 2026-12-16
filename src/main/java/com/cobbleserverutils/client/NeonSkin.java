@@ -262,11 +262,22 @@ public final class NeonSkin {
         g.drawString(font, shown, x + (w - font.width(shown)) / 2, y + (h - 7) / 2, enabled ? BODY : OFF, enabled);
     }
 
+    private static long pointed;
+    /** Notes that the pointer is on something that can be clicked, drawn just now. */
+    static void point() { pointed = System.nanoTime(); }
+    /** The click sound for editors that find their own buttons: only when the pointer was on one in the last frame or two. */
+    public static void clicked() {
+        if (System.nanoTime() - pointed > 250_000_000L) return;
+        pointed = System.nanoTime() - 1_000_000_000L;
+        GachaOptions.click();
+    }
+
     /** Only the button, for callers that draw their own content on top. */
     public static void frame(GuiGraphics g, int x, int y, int w, int h, Tone tone, boolean enabled, boolean hover, boolean chosen) {
         String state = !enabled ? "disabled" : hover && pressing() ? "pressed" : hover || chosen ? "hover" : "idle";
         nine(g, Family.BUTTON, "button_" + tone.key + "_" + state, x, y, w, h, 1);
         sheen(g, x, y, w, h, enabled && hover);
+        if (enabled && hover) point();
     }
 
     /** One faint diagonal sweep each time the pointer arrives. */
@@ -312,6 +323,7 @@ public final class NeonSkin {
     /** A list entry: coloured edge, name on the left and an optional state on the right. */
     public static void entry(GuiGraphics g, int x, int y, int w, int h, String name, String state, Tone tone, boolean selected, boolean hover) {
         row(g, x, y, w, h, tone, selected || hover);
+        if (hover) point();
         Font font = WishHud30.font();
         int stateWidth = 0;
         if (!state.isEmpty()) {

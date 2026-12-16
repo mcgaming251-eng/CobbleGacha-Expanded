@@ -44,6 +44,12 @@ final class ModelBounds {
 
     /** Left, top, right and bottom in blocks from the companion's feet, y downward, after turning and tipping it. */
     static double[] view(GuiGraphics g, LivingEntity entity, double yaw, double pitch) {
+        measure(g, entity);
+        return known(entity, yaw, pitch);
+    }
+
+    /** Looks at the companion when it is time to. Draws to the window's own picture afterwards, so never call it while drawing elsewhere. */
+    static void measure(GuiGraphics g, LivingEntity entity) {
         var shape = SHAPES.computeIfAbsent(entity, created -> new Shape());
         long now = net.minecraft.Util.getMillis();
         // One companion per frame, so a page full of them does not stutter.
@@ -52,6 +58,12 @@ final class ModelBounds {
             if (shape.looks++ == 0) shape.since = now;
             look(g, entity, shape, now);
         }
+    }
+
+    /** The same as view from what has been measured so far, without looking again. */
+    static double[] known(LivingEntity entity, double yaw, double pitch) {
+        var shape = SHAPES.computeIfAbsent(entity, created -> new Shape());
+        long now = net.minecraft.Util.getMillis();
         if (shape.hull.empty()) return box(entity).view(yaw, pitch);
         double[] view = shape.hull.view(yaw, pitch);
         double share = Math.min(1, (now - shape.changed) / 300.0);

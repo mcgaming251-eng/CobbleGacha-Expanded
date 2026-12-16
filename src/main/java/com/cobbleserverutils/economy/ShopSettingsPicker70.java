@@ -43,7 +43,7 @@ public final class ShopSettingsPicker70 extends net.minecraft.client.gui.screens
         try{ShopPicker68.call("init",g);invoke("renderPicker",g,w,h);g.flush();}catch(Exception e){parent.state.message="Selector rendering failed.";onClose();}finally{pose.popPose();}
     }
     private void finishIfChosen(){try{if("".equals(field(UI,"picker").get(null))){String name=switch(kind){case "ITEM"->"heldItem";case "NATURE"->"nature";default->"ability";};field(ShopModel67.Offer.class,name).set(parent.editing,field(temporary.getClass(),name).get(temporary));onClose();}}catch(Exception e){onClose();}}
-    public boolean mouseClicked(double x,double y,int button){if(button==0)try{invoke("pickerClick",(x-ox)/scale,(y-oy)/scale,w,h);finishIfChosen();}catch(Exception e){onClose();}return true;}
+    public boolean mouseClicked(double x,double y,int button){if(button==0)try{invoke("pickerClick",(x-ox)/scale,(y-oy)/scale,w,h);com.cobbleserverutils.client.NeonSkin.clicked();finishIfChosen();}catch(Exception e){onClose();}return true;}
     public boolean charTyped(char ch,int modifiers){return PokemonSettingsUi375.charTyped(ch,modifiers);}
     public boolean keyPressed(int key,int scan,int modifiers){if(key==256){onClose();return true;}boolean consumed=PokemonSettingsUi375.keyPressed(key,scan,modifiers);finishIfChosen();return consumed;}
     public void onClose(){restore();net.minecraft.client.Minecraft.getInstance().setScreen(parent);}

@@ -79,11 +79,8 @@ public final class GachaProfiles {
 
     public static List<ResourceLocation> companionRewards() {
         return BuiltInRegistries.ITEM.keySet().stream()
-                .filter(id -> switch (id.getNamespace()) {
-                    case "gachawaifus", "touhou_little_maid", "waifucraft" -> CompanionRewards.kind(
-                            new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(id))) != null;
-                    default -> false;
-                }).sorted().toList();
+                .filter(id -> CompanionRewards.PROVIDERS.contains(id.getNamespace())
+                        && CompanionRewards.kind(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(id))) != null).sorted().toList();
     }
 
     public static synchronized void select(Mode mode) throws IOException {

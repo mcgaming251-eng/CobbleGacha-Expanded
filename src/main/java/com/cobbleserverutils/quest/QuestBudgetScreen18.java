@@ -22,7 +22,7 @@ public final class QuestBudgetScreen18 extends net.minecraft.client.gui.screens.
     public boolean mouseClicked(double x,double y,int b){
         x=(x-ox)/scale;y=(y-oy)/scale;if(b!=0)return false;
         if(y>=150&&y<=190&&x>=80&&x<=680){dragging=true;slide(x);return true;}
-        if(y>=398&&y<=430){if(x>=90&&x<=330){try{QuestBudget18.plan(editor,amount);apply.accept(amount);onClose();}catch(IllegalArgumentException ignored){}return true;}if(x>=430&&x<=670){onClose();return true;}}
+        if(y>=398&&y<=430){if(x>=90&&x<=330||x>=430&&x<=670)com.cobbleserverutils.client.GachaOptions.click();if(x>=90&&x<=330){try{QuestBudget18.plan(editor,amount);apply.accept(amount);onClose();}catch(IllegalArgumentException ignored){}return true;}if(x>=430&&x<=670){onClose();return true;}}
         return true;
     }
     public boolean mouseDragged(double x,double y,int b,double dx,double dy){if(dragging&&b==0){slide((x-ox)/scale);return true;}return false;}

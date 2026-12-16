@@ -76,7 +76,14 @@ public final class ResponsiveUi66 {
       }
    }
 
-   public static boolean clickEditor(double var0, double var2, int var4, int var5, int var6) {
+   /** Routes a click to the banner, quest and shop editors, which find their own buttons, and gives it its sound. */
+   public static boolean clickEditor(double x, double y, int button, int width, int height) {
+      boolean used = routeEditor(x, y, button, width, height);
+      if (used && button == 0) NeonSkin.clicked();
+      return used;
+   }
+
+   private static boolean routeEditor(double var0, double var2, int var4, int var5, int var6) {
       ResponsiveUi66.Viewport var7 = editor(var5, var6);
       if (QuestClient67.editorModalOpen()) {
          return QuestClient67.editorClick(var7.mouse(var0), var7.mouse(var2), var4, var7.width, var7.height);

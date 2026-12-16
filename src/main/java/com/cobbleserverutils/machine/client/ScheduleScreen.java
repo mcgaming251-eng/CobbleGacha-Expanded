@@ -242,6 +242,7 @@ public final class ScheduleScreen extends AdminScreenBase {
             boolean calendar=hit.kind.equals("plan")||hit.kind.equals("auto");
             if(button==1&&!calendar)return true;
             if(hit.kind.equals("scroll")){scrollbar=hit.id;scrollTo(b);return true;}
+            com.cobbleserverutils.client.GachaOptions.click();
             if(hit.kind.equals("preset")){presetName=hit.id;preview=null;previewName="";request("SCHEDULE_PRESET_PREVIEW");init();return true;}
             if(hit.kind.equals("live")){if(button==0){remember();selected=hit.id;modal=7;init();}return true;}
             if(hit.kind.equals("browser")&&browserPurpose.equals("availability")){if(!chosen.add(hit.id))chosen.remove(hit.id);return true;}

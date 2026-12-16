@@ -306,7 +306,10 @@ public final class ItemEditorScreen extends AdminScreenBase {
                 String name = StarRules.NAMES.get(k);
                 g.drawString(font, name, 448 + k * 94 + (78 - font.width(name)) / 2, TOP + 48, NeonSkin.LABEL, false);
             }
-            for (int i = 0; i < StarRules.STARS; i++) NeonSkin.bigHeading(g, "C" + (i + 1), 392, TOP + 73 + i * 42, 1.2f);
+            for (int i = 0; i < StarRules.STARS; i++) {
+                NeonSkin.bigHeading(g, "C" + (i + 1), 386, TOP + 73 + i * 42, 1.2f);
+                com.cobbleserverutils.client.ConstellationScreen.star(g, "lit", 408, TOP + 64 + i * 42, 28);
+            }
         }
         for (var label : labels) labels(g, label);
         if (edited()) text(g, "Not saved yet", 566, 498, NeonSkin.Tone.GOLD.color, 90);

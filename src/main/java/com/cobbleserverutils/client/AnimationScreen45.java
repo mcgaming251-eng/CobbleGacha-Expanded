@@ -113,7 +113,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     public boolean mouseClicked(double x, double y, int button) {
         if (button != 0) return false;
         double cx = (x - ox) / scale, cy = (y - oy) / scale;
-        for (Hit hit : List.copyOf(hits)) if (hit.has(cx, cy)) { hit.run.run(); return true; }
+        for (Hit hit : List.copyOf(hits)) if (hit.has(cx, cy)) { hit.run.run(); GachaOptions.click(); return true; }
         return true;
     }
 

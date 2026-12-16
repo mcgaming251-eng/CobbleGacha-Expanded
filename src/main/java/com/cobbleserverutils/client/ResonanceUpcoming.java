@@ -145,14 +145,10 @@ final class ResonanceUpcoming {
         for (int rank = 1; rank <= 5; rank++) total += odds[rank];
         if (total <= 0) return;
         float wide = right - left;
-        wide("track", left, 566, wide, 17, 1);
-        float from = left + wide * .026f, all = wide * .948f, at = from, label = left;
+        shares(left, 566, wide, 17, odds);
+        float label = left;
         for (int rank = 5; rank >= 1; rank--) {
             if (odds[rank] <= 0) continue;
-            // Even the rarest keeps a sliver that can be seen.
-            float part = rank == 1 ? from + all - at : Math.max(9, (float) (all * odds[rank] / total));
-            wide("fill_" + TIER_KEY[rank], at, 570, part, 9, 1);
-            at += part + 1;
             icon(TIER_KEY[rank], label + 9, 596, 20);
             String says = TIER_NAME[rank] + " " + Gallery32.rate(odds[rank]);
             text(says, label + 23, 601, 14.5f, TIER[rank]);

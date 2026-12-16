@@ -12,7 +12,7 @@ public final class BannerBuilderSkin41 {
         // The responsive preview below replaces the legacy empty image frame.
         if(width==410&&height==92)return;
         var graphics=(net.minecraft.client.gui.GuiGraphics)gui;
-        if(height==32&&background==-15261391)NeonSkin.row(graphics,x,y,width,height,NeonSkin.Tone.ICE,hover(x,y,width,height));
+        if(height==32&&background==-15261391){NeonSkin.row(graphics,x,y,width,height,NeonSkin.Tone.ICE,hover(x,y,width,height));if(hover(x,y,width,height))NeonSkin.point();}
         else if(height>250&&width>500)NeonSkin.panel(graphics,x,y,width,height);
         else if(height<=26)NeonSkin.well(graphics,x,y,width,height,edge==-10902?"focus":"idle");
         else NeonSkin.card(graphics,x,y,width,height,NeonSkin.Tone.ICE);
@@ -45,6 +45,12 @@ public final class BannerBuilderSkin41 {
         if(method!=null&&method.getName().equals("drawBannerTexture"))return null;
         return method.invoke(null,arguments);
     }
+    /** The availability control: green runs by itself, blue waits for its time, gold is still hidden. */
+    public static void status(Object gui,int x,int y,int width,String mode,boolean permanent){
+        var tone=permanent||mode.equals("AUTO")?NeonSkin.Tone.MINT:mode.equals("MANUAL")?NeonSkin.Tone.ICE:NeonSkin.Tone.GOLD;
+        NeonSkin.button((net.minecraft.client.gui.GuiGraphics)gui,x,y,width,22,permanent?"Always on":com.cobbleserverutils.machine.BannerCheck.modeName(mode),tone,!permanent&&!mode.isEmpty(),hovered(x,y,width));
+    }
+    public static boolean hovered(int x,int y,int width){return hover(x,y,width,22);}
     private static int[] box(int width,int height){return (int[])WishHud30.invoke(BannerEditorHooks.class,"builderBox",width,height);}
     public static int wishRow(){return WishClient27.pokemonMode()?244:214;}
     /** The 50/50 control: GPT's Quick Switch with an On/Off label, in the slot of the old ON/OFF button. */

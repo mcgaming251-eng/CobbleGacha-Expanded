@@ -1,5 +1,6 @@
 package com.cobbleserverutils.banner;
 
+import com.cobbleserverutils.machine.BannerCheck;
 import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.client.BannerBuilderSkin41;
 import com.cobbleserverutils.client.BannerToolbar26;
@@ -150,6 +151,7 @@ public final class BannerEditorHooks {
 
             mode = "MAIN";
             inputTarget = "";
+            finished(noticeOk, var2.length > 3 ? var2[3] : "");
          }
 
          return true;
@@ -228,6 +230,9 @@ public final class BannerEditorHooks {
             builderPage = 0;
             inputTarget = "";
             mode = "BUILDER";
+            draftMode = "";
+            draftFacts = null;
+            ask("BANNER_STATUS", draftBannerId, "", "EDITOR");
          } catch (Throwable var3) {
             System.err.println("[CobbleGacha] Banner Editor detail parse failed: " + var3);
             localNotice(false, "Could not open banner builder");
@@ -527,7 +532,11 @@ public final class BannerEditorHooks {
                               mode = "BUILDER_LOADING";
                               sendActionRaw("DETAIL|" + id, false);
                            }
-                           case 1 -> sendAction("START|" + id);
+                           case 1 -> {
+                              starting = id;
+                              saveSent = false;
+                              sendAction("START|" + id);
+                           }
                            case 2 -> {
                               if (var8.permanent) {
                                  localNotice(false, "Permanent banners cannot be scheduled");
@@ -580,6 +589,8 @@ public final class BannerEditorHooks {
       }
 
       mode = "BUILDER";
+      draftMode = "DRAFT";
+      draftFacts = null;
       WishClient27.newDraft();
    }
 
@@ -651,6 +662,132 @@ public final class BannerEditorHooks {
             mode = "MAIN";
             return true;
          }
+      }
+   }
+
+   // ------------------------------------------------------------------ availability and the banner check
+
+   private static final int STATUS_W = 130, CHECK_W = 132;
+   /** DRAFT, MANUAL ("Scheduled") or AUTO as chosen in the editor; empty until the server has told. Saved with the banner. */
+   private static String draftMode = "";
+   private static BannerCheck.Facts draftFacts;
+   private static boolean saveSent;
+   private static String starting = "";
+
+   private static int statusX(int left, int width) { return left + width - 452; }
+   private static int checkX(int left, int width) { return left + width - 314; }
+
+   private static void ask(String action, String id, String value, String why) {
+      var request = new com.cobbleserverutils.machine.MachineWire.Request();
+      request.action = action;
+      request.id = id;
+      request.value = value;
+      request.query = why;
+      com.cobbleserverutils.machine.client.MachineScreen.sender.accept(request);
+   }
+
+   private static void cycleMode() {
+      if (draftMode.isEmpty() || draftFacts != null && draftFacts.permanent) return;
+      draftMode = switch (draftMode) { case "DRAFT" -> "MANUAL"; case "MANUAL" -> "AUTO"; default -> "DRAFT"; };
+   }
+
+   private static String modeHint() {
+      if (draftFacts != null && draftFacts.permanent) return "This banner is always on.";
+      return switch (draftMode) {
+         case "DRAFT" -> "Draft: hidden from players and cannot start. Applied when you save.";
+         case "MANUAL" -> "Scheduled: runs when you start or schedule it. Applied when you save.";
+         case "AUTO" -> "Automatic: takes part in the rotation. Applied when you save.";
+         default -> "Asking the server...";
+      };
+   }
+
+   private static void showReport(boolean editor, BannerCheck.Facts facts) {
+      if (editor && !draftMode.isEmpty()) facts.mode = draftMode;
+      var draft = editor ? rewardsForCheck(facts.pokemon) : null;
+      com.cobbleserverutils.machine.client.BannerCheckScreen.show(editor ? draftName : facts.name, BannerCheck.run(draft, facts), editor);
+   }
+
+   private static BannerCheck.Draft rewardsForCheck(boolean pokemon) {
+      var rewards = new ArrayList<BannerCheck.Reward>();
+      for (DraftEntry entry : draftPokemon) {
+         String problem = "", base = PokemonVariantCatalog24.baseId(entry.id).trim().toLowerCase(Locale.ROOT);
+         if (pokemon) try {
+            var id = net.minecraft.resources.ResourceLocation.parse(base.contains(":") ? base : "cobblemon:" + base);
+            if (com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByIdentifier(id) == null) problem = "unknown";
+         } catch (RuntimeException invalid) {
+            problem = "unknown";
+         }
+         String name = base.substring(base.indexOf(':') + 1).replace('_', ' ');
+         if (!name.isEmpty()) name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+         rewards.add(new BannerCheck.Reward(BannerCheck.tier(entry.rarity), name, true, entry.rateUp, problem));
+      }
+      var registries = net.minecraft.client.Minecraft.getInstance().level.registryAccess();
+      for (DraftEntry entry : draftItems) {
+         String name = BannerItemStacks.encoded(entry.id) ? "A custom item" : entry.id, problem = "";
+         try {
+            var stack = BannerItemStacks.parse(entry.id, registries);
+            if (stack.isEmpty()) problem = "missing";
+            else name = stack.getHoverName().getString();
+         } catch (Exception missing) {
+            problem = "missing";
+         }
+         rewards.add(new BannerCheck.Reward(BannerCheck.tier(entry.rarity), name, false, entry.featured(), problem));
+      }
+      return new BannerCheck.Draft(draftName, draftFifty, rewards);
+   }
+
+   /** The server's answer to ask(...). The session says why it was asked. */
+   public static void acceptFacts(com.cobbleserverutils.machine.MachineWire.View view) {
+      String why = view.session;
+      if (view.banner == null) {
+         localNotice(false, view.message);
+         noticeUntil = System.currentTimeMillis() + 6000L;
+         return;
+      }
+      boolean same = mode.equals("BUILDER") && view.banner.id.equals(builderCreate ? "" : draftBannerId);
+      switch (why) {
+         case "EDITOR" -> {
+            if (!same) return;
+            draftFacts = view.banner;
+            draftMode = view.banner.mode;
+         }
+         case "REPORT" -> {
+            if (!same) return;
+            if (!builderCreate) draftFacts = view.banner;
+            if (draftMode.isEmpty()) draftMode = view.banner.mode;
+            String saved = view.banner.mode;
+            showReport(true, view.banner);
+            view.banner.mode = saved;
+         }
+         case "SAVED", "MODE" -> {
+            if (why.equals("MODE")) {
+               requestCatalog();
+               localNotice(true, view.banner.name + " is now " + BannerCheck.modeName(view.banner.mode));
+            }
+            // A draft may be unfinished; anything players can reach should work.
+            if (!view.banner.permanent && view.banner.mode.equals("DRAFT")) return;
+            if (BannerCheck.broken(BannerCheck.run(null, view.banner))) showReport(false, view.banner);
+         }
+         case "STARTED", "NOT_STARTED" -> {
+            var found = BannerCheck.run(null, view.banner);
+            if (why.equals("NOT_STARTED") && !found.isEmpty() || BannerCheck.broken(found)) showReport(false, view.banner);
+         }
+         default -> {}
+      }
+   }
+
+   /** After a save the chosen availability follows, since only the server knows a new banner's name. */
+   private static void finished(boolean done, String id) {
+      boolean saved = saveSent;
+      String started = starting;
+      saveSent = false;
+      starting = "";
+      if (saved && done && !id.isBlank()) {
+         boolean changed = !draftMode.isEmpty() && (draftFacts == null || !draftFacts.permanent)
+               && !draftMode.equals(draftFacts == null ? "DRAFT" : draftFacts.mode);
+         ask(changed ? "BANNER_MODE" : "BANNER_STATUS", id, draftMode, changed ? "MODE" : "SAVED");
+      } else if (!started.isEmpty()) {
+         ask("BANNER_STATUS", started, "", done ? "STARTED" : "NOT_STARTED");
       }
    }
 
@@ -785,6 +922,12 @@ public final class BannerEditorHooks {
                   } else if (inside(var0, var2, var14 + 192, var25, 36, 24) && builderPage + 1 < var19) {
                      builderPage++;
                      return true;
+                  } else if (inside(var0, var2, statusX(var8, var10), var9 + var11 - 38, STATUS_W, 22)) {
+                     cycleMode();
+                     return true;
+                  } else if (inside(var0, var2, checkX(var8, var10), var9 + var11 - 38, CHECK_W, 22)) {
+                     ask("BANNER_STATUS", builderCreate ? "" : draftBannerId, "", "REPORT");
+                     return true;
                   } else if (inside(var0, var2, var8 + var10 - 174, var9 + var11 - 38, 158, 22)) {
                      saveBuilder();
                      return true;
@@ -851,6 +994,8 @@ public final class BannerEditorHooks {
          + b64(var2.toString())
          + "|"
          + b64(var3.toString());
+      saveSent = true;
+      starting = "";
       sendAction(var6);
    }
 
@@ -1943,10 +2088,15 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.textCentered(var0, builderPage + 1 + "/" + var16, var11 + 270, var24 + 8, -5589560);
          BannerBuilderSkin41.button(var0, var11 + 192, var24, 36, 24, ">", builderPage + 1 < var16 ? -14077369 : -15065045, -1);
          BannerBuilderSkin41.button(var0, var5 + 16, var6 + var8 - 38, 92, 22, "CANCEL", -14077369, -1);
-         BannerBuilderSkin41.button(var0, var5 + var7 - 174, var6 + var8 - 38, 158, 22, builderCreate ? "CREATE BANNER" : "SAVE BANNER", -14396867, -1);
+         BannerBuilderSkin41.button(var0, var5 + var7 - 174, var6 + var8 - 38, 158, 22, builderCreate && draftMode.equals("DRAFT") ? "CREATE BANNER" : "SAVE BANNER", -14396867, -1);
+         int rowY = var6 + var8 - 38;
+         BannerBuilderSkin41.status(var0, statusX(var5, var7), rowY, STATUS_W, draftMode, draftFacts != null && draftFacts.permanent);
+         BannerBuilderSkin41.button(var0, checkX(var5, var7), rowY, CHECK_W, 22, "CHECK BANNER", -14072470, -1);
          BannerBuilderSkin41.text(
             var0,
-            switch (builderTab) {
+            BannerBuilderSkin41.hovered(statusX(var5, var7), rowY, STATUS_W) ? modeHint()
+            : BannerBuilderSkin41.hovered(checkX(var5, var7), rowY, CHECK_W) ? "Finds problems in this banner and tells you how to fix them."
+            : switch (builderTab) {
                case "ENTITY" -> "Edit a companion to customize its summon.";
                case "ITEM" -> "Edit items to set components and quantities.";
                default -> "Click rarity to cycle tier. Pokemon can also be toggled RATE-UP.";

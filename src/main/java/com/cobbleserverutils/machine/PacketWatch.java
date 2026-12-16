@@ -22,7 +22,8 @@ public final class PacketWatch {
     /** Machine panel requests that only look at something. */
     private static final Set<String> LOOKS = Set.of("REFRESH", "CLOSE", "SECTION", "PAGE", "SEARCH", "PICKER_GROUPS", "EXPAND_GROUP", "UNLOCK", "OP_UNLOCK",
             "PREVIEW_POKEMON", "POKEMON_OPTIONS", "MANAGER_LIST", "EVENT_LIST", "EVENT_PREVIEW", "SCHEDULE_OPEN", "SCHEDULE_CAPTURE", "SCHEDULE_PRESET_LOAD",
-            "SCHEDULE_PRESET_PREVIEW", "BANNER_OPEN", "BANNER_HELD", "BANNER_FEATURED", "REWARD_STATS", "GACHA_PROFILE_OPEN");
+            "SCHEDULE_PRESET_PREVIEW", "BANNER_OPEN", "BANNER_HELD", "BANNER_FEATURED", "BANNER_STATUS", "REWARD_STATS", "GACHA_PROFILE_OPEN",
+            "GOGGLES_LOOK", "STARS_OPEN");
     private static final Map<UUID, Counter> COUNTERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Asked>> WAITING = new ConcurrentHashMap<>();
 
@@ -182,6 +183,7 @@ public final class PacketWatch {
             case "SCHEDULE_PRESET_SAVE" -> "Save schedule preset " + string(r, "query");
             case "SCHEDULE_PRESET_DELETE" -> "Delete schedule preset " + string(r, "query");
             case "BANNER_SAVE" -> "Change rates of banner " + id;
+            case "BANNER_MODE" -> "Set banner " + id + " to " + BannerCheck.modeName(value);
             case "MANAGER_GLOBAL" -> "Switch all wish machines on or off";
             case "MANAGER_TOGGLE" -> "Switch a wish machine on or off";
             case "MANAGER_TP" -> "Teleport to a wish machine";

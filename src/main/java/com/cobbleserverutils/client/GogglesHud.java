@@ -64,7 +64,7 @@ public final class GogglesHud {
         var font = client.font;
         var now = stats;
         boolean companion = Constellations.key(target) != null;
-        int height = companion ? 143 : 98, x = Math.min(g.guiWidth() / 2 + 40, g.guiWidth() - WIDTH - 6), y = Math.max(4, g.guiHeight() / 2 - height / 2);
+        int height = companion ? 144 : 98, x = Math.min(g.guiWidth() / 2 + 40, g.guiWidth() - WIDTH - 6), y = Math.max(4, g.guiHeight() / 2 - height / 2);
         CelestialKit.quest(g, x, y, WIDTH, height, companion ? CelestialKit.Tone.GOLD : CelestialKit.Tone.ICE, false);
         int left = x + 12, right = x + WIDTH - 12, at = y + 11;
         String name = target.getDisplayName().getString().replaceAll("§.", "").replaceAll("\\p{Cntrl}", "");
@@ -75,11 +75,8 @@ public final class GogglesHud {
         }
         at += 13;
         if (companion) {
-            g.flush();
-            AstralGfx.begin(g, false);
-            for (int i = 0; i < StarRules.STARS; i++) ConstellationScreen.spark(left + 5 + i * 13, at + 3, 5, now != null && i < now.stars ? 0xffffd27a : 0xff3d5475);
-            AstralGfx.end();
-            at += 12;
+            for (int i = 0; i < StarRules.STARS; i++) ConstellationScreen.star(g, now != null && i < now.stars ? "lit" : "locked", left - 2 + i * 15, at - 3, 14);
+            at += 13;
         }
         double health = target.getHealth(), most = target.getMaxHealth();
         CelestialKit.progress(g, left, at, WIDTH - 24, 8, most <= 0 ? 0 : health / most, CelestialKit.Tone.MINT);

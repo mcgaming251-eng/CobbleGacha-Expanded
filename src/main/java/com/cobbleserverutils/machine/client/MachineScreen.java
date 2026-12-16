@@ -55,6 +55,7 @@ public final class MachineScreen extends Screen implements com.cobbleserverutils
         if(view.section.equals("SCHEDULE_BOARD")){if(mc.screen instanceof ScheduleScreen screen)screen.update(view);else{var screen=new ScheduleScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
         if(view.section.equals("EVENT_MANAGER")){if(mc.screen instanceof EventScreen screen)screen.update(view);else{var screen=new EventScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
         if(view.section.equals("BANNER_SIMULATION")){if(mc.screen instanceof SimulationScreen screen)screen.update(view);else{var screen=new SimulationScreen(mc.screen);mc.setScreen(screen);screen.update(view);}return;}
+        if(view.section.equals("BANNER_CHECK")){com.cobbleserverutils.banner.BannerEditorHooks.acceptFacts(view);return;}
         if(view.section.equals("BANNER_FEATURED")){com.cobbleserverutils.banner.BannerEditorHooks.acceptFeatured(view);return;}
         if(view.section.equals("BANNER_ITEM")){com.cobbleserverutils.client.BannerItemEditor.acceptServerCopy(view.rows.isEmpty()?"":view.rows.getFirst().id,view.message);return;}
         if(view.section.equals("BANNER_SETTINGS")){if(mc.screen instanceof MachineBannerScreen screen)screen.update(view);else mc.setScreen(new MachineBannerScreen(view,mc.screen));return;}
@@ -368,7 +369,7 @@ public final class MachineScreen extends Screen implements com.cobbleserverutils
     @Override public boolean mouseClicked(double mx,double my,int button) {
         mx/=uiScale;my/=uiScale;
         if(super.mouseClicked(mx,my,button))return true;
-        if(button==0)for(var hit:hits)if(mx>=hit.x&&mx<hit.x+hit.w&&my>=hit.y&&my<hit.y+hit.h){capture();selected=hit.row;if(Set.of("LOOT","MAIN").contains(view.section))amount=""+selected.quantity;weight=""+selected.weight;if(selected.weight==0)weight="1";grouped=!selected.group.isEmpty();init();return true;}
+        if(button==0)for(var hit:hits)if(mx>=hit.x&&mx<hit.x+hit.w&&my>=hit.y&&my<hit.y+hit.h){com.cobbleserverutils.client.GachaOptions.click();capture();selected=hit.row;if(Set.of("LOOT","MAIN").contains(view.section))amount=""+selected.quantity;weight=""+selected.weight;if(selected.weight==0)weight="1";grouped=!selected.group.isEmpty();init();return true;}
         return false;
     }
     @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){return super.mouseDragged(mx/uiScale,my/uiScale,button,dx/uiScale,dy/uiScale);}

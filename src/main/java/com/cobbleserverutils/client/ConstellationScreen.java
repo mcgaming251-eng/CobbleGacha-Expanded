@@ -191,7 +191,7 @@ public final class ConstellationScreen extends Screen {
                 g.drawString(font, text, LEFT + LIST - 14 - font.width(text), y + 9, CelestialKit.Tone.MINT.color, false);
             }
             for (int s = 0; s < StarRules.STARS; s++)
-                tile(g, s < entry.stars ? "lit" : "locked", LEFT + 35 + s * 13, y + 21, 12, 12);
+                star(g, s < entry.stars ? "lit" : "locked", LEFT + 34 + s * 15, y + 20, 15);
             hits.add(new Hit(LEFT, y, LIST, ROW - 4, () -> { chosen = entry.id; star = -1; message = ""; lit = asked = 0; }));
         }
         if (shown.isEmpty() && !page.companions.isEmpty()) g.drawString(font, "Nobody by that name.", LEFT + 12, TOP + 12, CelestialKit.MUTED, false);
@@ -205,6 +205,12 @@ public final class ConstellationScreen extends Screen {
     private static net.minecraft.resources.ResourceLocation art(String name) {
         return ART.computeIfAbsent(name, n -> net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                 "cobbleserverutils", "textures/gui/constellations/" + n + ".png"));
+    }
+    /** A star as it stands on the map: "lit", "next" or "locked". Also used by the goggles and the item editor. */
+    public static void star(GuiGraphics g, String name, float x, float y, float size) {
+        // These are far smaller than the picture, so the smoothed copies of it are used.
+        g.flush();
+        ResonanceArt.draw(g, "star_" + name, x, y, size, size);
     }
     private static void tile(GuiGraphics g, String name, float x, float y, float w, float h) {
         NeonSkin.whole(g, art(name), x, y, w, h, 0, 0, 1, 1);
@@ -324,7 +330,7 @@ public final class ConstellationScreen extends Screen {
             boolean focused = hover || i == focus(entry);
             float pulse = i == entry.stars-1 ? (float)Math.sin(Math.PI*age)*3 : 0;
             float size = (on ? 19 : 16) + (focused ? 2 : 0) + pulse;
-            tile(g, arriving || i == entry.stars ? "next" : on ? "lit" : "locked", x(i)-size, y(i)-size, size*2, size*2);
+            star(g, arriving || i == entry.stars ? "next" : on ? "lit" : "locked", x(i)-size, y(i)-size, size*2);
             if (focused) tile(g, "focus", x(i)-23, y(i)-23, 46, 46);
             int n = i;
             hits.add(new Hit((int) x(i) - 22, (int) y(i) - 22, 44, 44, () -> star = n));
@@ -338,7 +344,7 @@ public final class ConstellationScreen extends Screen {
     private static float y(int star) { return MAP_Y + STARS[star][1]; }
 
     /** A four-pointed star. */
-    static void spark(float x, float y, float r, int color) {
+    private static void spark(float x, float y, float r, int color) {
         float in = r * .34f;
         for (int i = 0; i < 4; i++) {
             float ax = i == 0 ? 0 : i == 1 ? r : i == 2 ? 0 : -r, ay = i == 0 ? -r : i == 1 ? 0 : i == 2 ? r : 0;

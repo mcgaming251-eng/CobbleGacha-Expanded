@@ -24,7 +24,7 @@ public final class BannerTuning {
     private static long stamp=Long.MIN_VALUE;
     private static Path cachedPath;
     private static Path path(){try{var f=BannerTestRuntime.class.getDeclaredField("CONFIG_FILE");f.setAccessible(true);return (Path)f.get(null);}catch(Exception e){throw new IllegalStateException(e);}}
-    private static synchronized Properties properties(){
+    static synchronized Properties properties(){
         try{Path file=path();long modified=Files.exists(file)?Files.getLastModifiedTime(file).to(java.util.concurrent.TimeUnit.NANOSECONDS)+Files.size(file):-1;
             if(!file.equals(cachedPath)||stamp!=modified){var next=new Properties();if(Files.exists(file))try(var reader=Files.newBufferedReader(file)){next.load(reader);}cached=next;stamp=modified;cachedPath=file;}return cached;
         }catch(Exception e){throw new IllegalStateException("Cannot read banner overrides",e);}
@@ -81,6 +81,7 @@ public final class BannerTuning {
     }
     public static boolean handle(ServerPlayer p,MachineWire.Request r){
         if(r==null||!r.action.startsWith("BANNER_"))return false;
+        if (BannerCheck.handle(p, r)) return true;
         if (r.action.equals("BANNER_FEATURED")) {
             if (com.cobbleserverutils.economy.ModPermissions.has(p, "banners.view")) sendFeatured(p, r.id);
             return true;

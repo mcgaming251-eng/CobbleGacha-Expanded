@@ -74,6 +74,18 @@ public final class BannerSchedule {
         else if(action.equals("SCHEDULE_PRESET_DELETE")){if(lib.presets.remove(name)==null)throw new IllegalArgumentException("Choose an existing preset.");}else throw new IllegalArgumentException("Unknown preset action.");
         p.setProperty("schedulePresets","b64:"+Base64.getEncoder().encodeToString(MachineWire.JSON.toJson(lib).getBytes(StandardCharsets.UTF_8)));var text=new StringWriter();p.store(text,"CobbleGacha banner schedule and rotation settings");saveBundle(Files.readString(SchedulePolicy.config()),text.toString());var result=view();d.revision=result.draft.revision;result.draft=d;result.message=action.endsWith("SAVE")?"Preset saved. This did not change the live schedule.":"Preset deleted. The live schedule is unchanged.";return result;
     }
+    /** Sets who decides when one banner runs. A draft also leaves the plan, the way it does on the schedule board. */
+    static synchronized void mode(String id,String mode)throws Exception{
+        if(!Set.of("DRAFT","MANUAL","AUTO").contains(mode))throw new IllegalArgumentException("Choose Draft, Scheduled or Automatic.");
+        SettingsSync.refresh("banners");var banner=BannerTestRuntime.byId(id);
+        if(banner==null)throw new IllegalArgumentException("Save the banner first.");if(banner.permanent)throw new IllegalArgumentException("This banner is always on.");
+        synchronized(SchedulePolicy.lock()){
+            var lines=new ArrayList<>(Files.readAllLines(SchedulePolicy.config()));String key="banner."+banner.id+".rotation=",plan="schedule."+banner.id+".",at="banner."+banner.id+".startAt=";
+            lines.removeIf(line->{String s=line.stripLeading();return s.startsWith(key)||mode.equals("DRAFT")&&(s.startsWith(plan)||s.startsWith(at));});lines.add(key+mode);
+            saveBundle(String.join(System.lineSeparator(),lines)+System.lineSeparator(),Files.exists(autoPath())?Files.readString(autoPath()):"");
+        }
+        AutoRotationHooks.tick();
+    }
     /** Ends a running banner now, the same way the banner editor's Stop does. The plan is left alone. */
     public static synchronized View stop(String id)throws Exception{
         SettingsSync.refresh("banners");var before=view();

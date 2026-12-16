@@ -43,7 +43,6 @@ public final class Constellations {
     public static final String FOLDER = "cobblegacha-stars";
     private static final int EVERY = 40, GUARD_WAIT = 20 * 60 * 5;
     static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "stars");
-    private static final Set<String> MODS = Set.of("gachawaifus", "touhou_little_maid", "waifucraft");
     private static final Gson JSON = new Gson();
     private static final Map<EntityType<?>, String> KEYS = new Reference2ObjectOpenHashMap<>();
     private static final Map<UUID, Profile> PROFILES = new HashMap<>();
@@ -97,7 +96,7 @@ public final class Constellations {
         String key = KEYS.get(entity.getType());
         if (key == null) {
             var id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-            KEYS.put(entity.getType(), key = MODS.contains(id.getNamespace()) ? id.toString() : "");
+            KEYS.put(entity.getType(), key = CompanionRewards.PROVIDERS.contains(id.getNamespace()) ? id.toString() : "");
         }
         return key.isEmpty() ? null : key;
     }

@@ -207,6 +207,7 @@ final class ResonanceStage {
     /** Draws the reward alone into the target, larger than it will be shown for smooth edges. */
     private static boolean render(GuiGraphics g, Actor a) {
         g.flush();
+        if (!a.pokemon) RewardModelPreview.measure(g, a.stack);
         var client = Minecraft.getInstance();
         double scale = g.pose().last().pose().m00() * client.getWindow().getGuiScale(), tall = ABOVE + BELOW;
         double sharp = Math.max(.75, Math.min(GachaOptions.quality().sharp, Math.sqrt(5_500_000 / (WIDE * scale * tall * scale))));

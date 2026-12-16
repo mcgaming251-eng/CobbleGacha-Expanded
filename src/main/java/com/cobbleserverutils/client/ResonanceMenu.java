@@ -55,7 +55,7 @@ final class ResonanceMenu {
     /** Everything that must be there before the menu is shown for the first time. */
     private static final String[] PIECES = ("back banner_hover banner_off banner_on check clock close contract daily daily_disabled daily_ready daily_wait details editor fact "
             + "fill_epic fill_legendary fill_ultra folio history legendary epic ultra locked menu multi multi_disabled multi_hover multi_idle multi_pressed navlink next pity power prev rewards rotate "
-            + "seal settings shop quests rankings upcoming single_disabled single_hover single_idle single_pressed tab tab_gold tile track wake wish_icon wishstone wishlight wishprism compass jewel").split(" ");
+            + "seal star_lit settings shop quests rankings upcoming single_disabled single_hover single_idle single_pressed tab tab_gold tile track wake wish_icon wishstone wishlight wishprism compass jewel").split(" ");
     private static final ResourceLocation[] WISHES = new ResourceLocation[WishKind27.values().length];
     static {
         for (var kind : WishKind27.values()) WISHES[kind.ordinal()] = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "textures/item/wish_flat_" + kind.name().toLowerCase(Locale.ROOT) + ".png");
@@ -587,7 +587,6 @@ final class ResonanceMenu {
             x += w + 9;
         }
         daily(owner, s, state, "link", x, 717, 200);
-        if (WishClient27.companionMode()) button("linkStars", x + 209, 717, buttonWidth("seal", "Constellations", 125), 46, "seal", "Constellations", false, true, ConstellationScreen::open);
     }
 
     private static void daily(Object owner, State s, GachaStateS2C state, String id, float x, float y, float w) {
@@ -771,7 +770,7 @@ final class ResonanceMenu {
         shortcut(at, left, right, "History", "history", () -> go(u, "HISTORY"));
         daily(owner, s, state, "hub", at[0], at[1], 196);
         at[0] += 204;
-        if (WishClient27.companionMode()) shortcut(at, left, right, "Constellations", "seal", ConstellationScreen::open);
+        if (WishClient27.companionMode()) shortcut(at, left, right, "Constellations", "star_lit", ConstellationScreen::open);
         shortcut(at, left, right, "Old UI", "rotate", UiStyle36::toggle);
     }
 

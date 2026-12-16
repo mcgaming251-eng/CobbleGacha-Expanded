@@ -71,7 +71,7 @@ final class AstralModelFx {
     static void composite(GuiGraphics g, Look look) {
         if (target == null || look.formation <= 0) return;
         float u = look.unit, lift = Math.max(look.lift, .2f * u);
-        float left = look.groundX - 1.8f * u, right = look.groundX + 1.8f * u;
+        float left = look.groundX - 2.4f * u, right = look.groundX + 2.4f * u;
         float top = look.groundY - 3.4f * u, bottom = look.groundY + 1.5f * u;
         boolean forming = look.formation < .999f;
         float front = -.34f + 3.44f * look.formation;

@@ -127,7 +127,7 @@ public final class BackgroundScreen39 extends net.minecraft.client.gui.screens.S
     public boolean mouseClicked(double mouseX,double mouseY,int button){
         double mx=(mouseX-ox)/scale,my=(mouseY-oy)/scale;
         if(button==0)NeonSkin.press(mx,my);
-        if(button==0)for(Hit hit:List.copyOf(hits))if(hit.contains(mx,my)){hit.action().run();return true;}
+        if(button==0)for(Hit hit:List.copyOf(hits))if(hit.contains(mx,my)){hit.action().run();GachaOptions.click();return true;}
         return super.mouseClicked(mx,my,button);
     }
     public boolean mouseReleased(double x,double y,int button){return super.mouseReleased((x-ox)/scale,(y-oy)/scale,button);}

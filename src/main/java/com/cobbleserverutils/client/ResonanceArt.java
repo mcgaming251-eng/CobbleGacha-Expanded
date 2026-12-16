@@ -167,6 +167,15 @@ final class ResonanceArt {
         end();
     }
 
+    /** Only the even middle of a bar, without its rounded ends. */
+    static void middle(GuiGraphics g, String name, float x, float y, float w, float h) {
+        Tex tex = get(name);
+        if (tex == null) return;
+        begin(g, tex.id);
+        box(x, y, w, h, .45f, 0, .55f, 1, 0xffffff, 1);
+        end();
+    }
+
     /** A wide piece with fixed ends, such as a banner tab that has been drawn out. */
     static void ends(GuiGraphics g, String name, float x, float y, float w, float h, float end, float cut, float strength) {
         Tex tex = get(name);

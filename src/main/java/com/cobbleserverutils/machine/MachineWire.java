@@ -61,6 +61,7 @@ public final class MachineWire {
         public ServerSettings.Data settings;
         public Constellations.Page stars;
         public Goggles.Stats goggles;
+        public BannerCheck.Facts banner;
         public List<String> backups=new ArrayList<>();
         public List<ActivityLog.Entry> log=new ArrayList<>();
         public int logTotal;

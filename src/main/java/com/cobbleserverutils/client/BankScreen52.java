@@ -173,7 +173,7 @@ public final class BankScreen52 extends net.minecraft.client.gui.screens.Screen 
   else {text(g,"AMOUNT / whole number",160,202,0xffabc4d5);text(g,"AUDIT REASON",160,265,0xffabc4d5);}
   text(g,font.plainSubstrByWidth(waiting?"Saving...":state.message,640),160,466,0xffdfbd9b);
  }
- public boolean mouseClicked(double x,double y,int b){double a=(x-ox)/scale,c=(y-oy)/scale;if(b==0&&!statusMode&&!manage&&!waiting&&admin&&a>=32&&a<928&&c>=163&&c<403){int row=(int)(c-163)/24;if(row<state.rows.size()){selected=state.rows.get(row);init();}return true;}return super.mouseClicked(a,c,b);}
+ public boolean mouseClicked(double x,double y,int b){double a=(x-ox)/scale,c=(y-oy)/scale;if(b==0&&!statusMode&&!manage&&!waiting&&admin&&a>=32&&a<928&&c>=163&&c<403){int row=(int)(c-163)/24;if(row<state.rows.size()){selected=state.rows.get(row);init();GachaOptions.click();}return true;}return super.mouseClicked(a,c,b);}
  public boolean mouseDragged(double x,double y,int b,double dx,double dy){return super.mouseDragged((x-ox)/scale,(y-oy)/scale,b,dx/scale,dy/scale);}
  public boolean mouseReleased(double x,double y,int b){return super.mouseReleased((x-ox)/scale,(y-oy)/scale,b);}
 }

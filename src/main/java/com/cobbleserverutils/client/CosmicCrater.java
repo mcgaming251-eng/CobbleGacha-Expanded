@@ -382,8 +382,6 @@ final class CosmicCrater {
         /** GPT's 16:9 stage inside the picture, in pixels from the bottom left. */
         double stageX, stageY, stageWidth, stageHeight;
         double yaw, pitch, zoom = 1, time, formation = 1, transfer;
-        /** How far the reward itself is tipped, in degrees, once the camera can go no further. */
-        double tip;
         float[] tint = {1, 1, 1};
         /** The reward's own render (colour and depth), or 0 for the empty crater. */
         int model, modelDepth;
@@ -470,6 +468,8 @@ final class CosmicCrater {
     static final class Sky {
         double width, height, ambient, time, finish, yaw, pitch;
         boolean rain, wrap;
+        /** Nothing stands in front of the sky, so its glow fades out below the horizon as well. */
+        boolean open;
         int nebula;
     }
 
@@ -521,9 +521,10 @@ final class CosmicCrater {
             g.save();
             g.scale(width / 1280, height / 720);
             double horizon = s.wrap ? -s.pitch * 6 : 0;
-            g.gradient(0, 0, 1280, 425 + horizon, false, 0, horizon, 0, 425 + horizon, new int[] {0x11070821, 0x33454299, 0xaadb7897, 0xffffaa6b, 0xffffb881},
+            if (425 + horizon > 0) g.gradient(0, 0, 1280, 425 + horizon, false, 0, horizon, 0, 425 + horizon, new int[] {0x11070821, 0x33454299, 0xaadb7897, 0xffffaa6b, 0xffffb881},
                     new double[] {0, .43, .68, .85, 1});
             if (horizon < 0) g.rect(0, 425 + horizon, 1280, -horizon, 0xffffb881);
+            if (s.open) g.gradient(0, 425, 1280, 296, false, 0, 425, 0, 721, new int[] {0xffffb881, 0xe6f79f74, 0x99a9618c, 0x3d453a80, 0x00110821}, new double[] {0, .12, .38, .7, 1});
             g.op(CosmicCanvas.Op.LIGHTER);
             for (double[] m : RAIN) streak(g, m, ambient, s.yaw, s.pitch);
             g.restore();
