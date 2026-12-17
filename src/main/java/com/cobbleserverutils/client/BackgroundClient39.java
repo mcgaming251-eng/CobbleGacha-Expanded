@@ -168,18 +168,6 @@ public final class BackgroundClient39 {
     public static String action(String raw){
         return raw.startsWith("CREATEFULL|")||raw.startsWith("SAVEFULL|")?raw+"|BACKGROUND39="+Backgrounds39.encode(draft):raw;
     }
-    public static void builder(Object gui,int width,int height){
-        if(!"BUILDER".equals(WishHud30.get(BannerEditorHooks.class,"mode")))return;
-        int[] box=(int[])WishHud30.invoke(BannerEditorHooks.class,"builderBox",width,height);
-        BannerBuilderSkin41.button(gui,box[0]+134,box[1]+84,160,24,"Backgrounds",0xff2e4763,0xffe4d8ad);
-    }
-    public static boolean builderClick(double x,double y,int width,int height){
-        if(!"BUILDER".equals(WishHud30.get(BannerEditorHooks.class,"mode")))return false;
-        if(WishHud30.get(PokemonEntrySettingsHooks.class,"openSpecies")!=null)return false;
-        int[] box=(int[])WishHud30.invoke(BannerEditorHooks.class,"builderBox",width,height);
-        if(x<box[0]+134||x>=box[0]+294||y<box[1]+84||y>=box[1]+108)return false;
-        openPicker();return true;
-    }
     static void openPicker(){WishHud30.set(BannerEditorHooks.class,"inputTarget","");var client=net.minecraft.client.Minecraft.getInstance();client.setScreen(new BackgroundScreen39(client.screen,draft.copy()));requestLibrary();}
     static void apply(Backgrounds39.Settings settings){
         for(var view:List.of(settings.modern,settings.legacy))if(view.asset.startsWith("upload:")&&!library.containsKey(view.asset.substring(7)))throw new IllegalArgumentException("Upload this image to the server before applying.");

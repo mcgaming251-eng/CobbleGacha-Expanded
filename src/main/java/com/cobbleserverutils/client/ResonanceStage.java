@@ -34,6 +34,8 @@ final class ResonanceStage {
         float x, y;
         /** The header's shade, as a share of the window's height. */
         float header = .15f;
+        /** The part of the screen to fill, in real pixels from the bottom left, or null for the whole window. */
+        int[] box;
     }
 
     private static int program, quad;
@@ -86,7 +88,8 @@ final class ResonanceStage {
         if (broken || tex == null) return false;
         g.flush();
         var window = Minecraft.getInstance().getWindow();
-        float screen = window.getWidth() / (float) Math.max(1, window.getHeight()), picture = tex.width() / (float) tex.height();
+        int tallness = Math.max(1, v.box == null ? window.getHeight() : v.box[3]);
+        float screen = (v.box == null ? window.getWidth() : v.box[2]) / (float) tallness, picture = tex.width() / (float) tex.height();
         float wide = Math.min(1, screen / picture), tall = Math.min(1, picture / screen);
         // A little larger than the window, so that following the mouse never shows an edge; the menu moves in closer.
         float zoom = 1 / (1.02f + .18f * v.hub), du = wide * zoom, dv = tall * zoom;
@@ -110,6 +113,7 @@ final class ResonanceStage {
                 quad = CosmicGl.mesh(new float[] {-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1}, 12, 2);
             }
             state.output();
+            if (v.box != null) GL11.glViewport(v.box[0], v.box[1], v.box[2], v.box[3]);
             GL20.glUseProgram(program);
             CosmicGl.bind(0, tex.id());
             GL20.glUniform1i(CosmicGl.at(program, "tex"), 0);
@@ -117,7 +121,7 @@ final class ResonanceStage {
             GL20.glUniform1f(uHue, (float) Math.toRadians(v.hue));
             GL20.glUniform2f(uLook, v.saturation, v.light * (1 - .44f * v.hub));
             GL20.glUniform3f(uView, v.hub, v.dusk ? 1 : 0, v.header);
-            GL20.glUniform1f(uLod, (float) Math.max(0, Math.log(tex.height() * dv / window.getHeight()) / Math.log(2)));
+            GL20.glUniform1f(uLod, (float) Math.max(0, Math.log(tex.height() * dv / tallness) / Math.log(2)));
             GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL30.glBindVertexArray(quad);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);

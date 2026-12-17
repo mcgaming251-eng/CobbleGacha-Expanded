@@ -1,17 +1,7 @@
-package com.cobbleserverutils.neoforge.client;
+package com.cobbleserverutils.client;
 
-import java.util.*;
-
-/** Animation curves retained from Alpha59; no loader or Minecraft dependency. */
+/** How the parts of the Cosmic Wish turn: the ball, its three rings and three comets. No loader or Minecraft dependency. */
 public final class WishMotion {
-    public static final List<String> PARTS;
-    static {
-        List<String> names = new ArrayList<>(List.of("core", "solar", "azure", "astral"));
-        for (int comet = 0; comet < 3; comet++) for (int frame = 0; frame < 8; frame++) names.add("comet_" + comet + "_" + frame);
-        for (String species : List.of("pikachu", "eevee", "gengar", "charizard", "lucario", "mew")) names.add("holo_" + species);
-        names.addAll(List.of("flat_gacha", "flat_solar", "flat_lunar", "flat_verdant"));
-        PARTS = List.copyOf(names);
-    }
     public static float[] pose(int part, double t) {
         double x = 0, y = 0, z = 0, scale = 1;
         switch (part) {

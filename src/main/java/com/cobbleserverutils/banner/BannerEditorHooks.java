@@ -51,7 +51,6 @@ public final class BannerEditorHooks {
    private static final ArrayList<BannerEditorHooks.DraftEntry> draftItems = new ArrayList<>();
    private static int builderPage;
    private static int searchPage;
-   private static int imagePage;
    private static String searchQuery = "";
    private static String searchType = "POKEMON";
    private static String searchSource = "ALL";
@@ -605,8 +604,6 @@ public final class BannerEditorHooks {
          return handleDailyRewardClick(var0, var2, var4, var5);
       } else if (mode.equals("SEARCH_POKEMON") || mode.equals("SEARCH_ITEM")) {
          return handleSearchClick(var0, var2, var4, var5);
-      } else if (mode.equals("IMAGE")) {
-         return handleImageClick(var0, var2, var4, var5);
       } else if (mode.equals("IV")) {
          return handleIvClick(var0, var2, var4, var5);
       } else if (mode.equals("AUTO")) {
@@ -797,8 +794,14 @@ public final class BannerEditorHooks {
       return new int[]{(var0 - var2) / 2, (var1 - var3) / 2, var2, var3};
    }
 
+   /** Fabric's own background class still answers clicks where its button used to be, which is now the rate-up row. */
+   private static boolean rateRow(double x, double y, int width, int height) {
+      int[] box = builderBox(width, height);
+      return mode.equals("BUILDER") && inside(x, y, box[0] + 134, box[1] + 84, 300, 24);
+   }
+
    private static boolean handleBuilderClick(double var0, double var2, int var4, int var5) {
-      if (WishClient27.builderClick(var0, var2, var4, var5)) {
+      if (!rateRow(var0, var2, var4, var5) && WishClient27.builderClick(var0, var2, var4, var5)) {
          return true;
       } else if (PokemonEntrySettingsHooks.handleBuilderClick(var0, var2, var4, var5)) {
          return true;
@@ -817,18 +820,13 @@ public final class BannerEditorHooks {
             if (inside(var0, var2, var12 + 110, var13 - 3, 300, 22)) {
                inputTarget = "NAME";
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 30, 160, 24)) {
-               mode = "IMAGE";
-               imagePage = 0;
-               inputTarget = "";
-               return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 64, 26, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + 30, 26, 22)) {
                draftRate = Math.max(1.0, Math.round((draftRate - 0.05) * 100.0) / 100.0);
                return true;
-            } else if (inside(var0, var2, var12 + 318, var13 + 64, 26, 22)) {
+            } else if (inside(var0, var2, var12 + 318, var13 + 30, 26, 22)) {
                draftRate = Math.min(10.0, Math.round((draftRate + 0.05) * 100.0) / 100.0);
                return true;
-            } else if (inside(var0, var2, var12 + 110, var13 + 96, 82, 22)) {
+            } else if (inside(var0, var2, var12 + 110, var13 + 62, 82, 22)) {
                draftFifty = !draftFifty;
                return true;
             } else if (inside(var0, var2, var12 + 110, var13 + durationOffset(), 26, 22)) {
@@ -837,7 +835,7 @@ public final class BannerEditorHooks {
             } else if (inside(var0, var2, var12 + 318, var13 + durationOffset(), 26, 22)) {
                durationChoice = (durationChoice + 1) % DURATIONS.length;
                return true;
-            } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 158, 160, 24)) {
+            } else if (com.cobbleserverutils.client.WishClient27.pokemonMode() && inside(var0, var2, var12 + 110, var13 + 124, 160, 24)) {
                mode = "IV";
                inputTarget = "";
                return true;
@@ -1458,44 +1456,6 @@ public final class BannerEditorHooks {
       }
    }
 
-   private static boolean handleImageClick(double var0, double var2, int var4, int var5) {
-      int var6 = Math.min(800, var4 - 60);
-      int var7 = Math.min(520, var5 - 60);
-      int var8 = (var4 - var6) / 2;
-      int var9 = (var5 - var7) / 2;
-      if (!inside(var0, var2, var8 + var6 - 34, var9 + 7, 24, 20) && !inside(var0, var2, var8 + 16, var9 + var7 - 38, 92, 22)) {
-         List var10 = imageChoices();
-         int var11 = Math.max(5, Math.min(8, (var7 - 100) / 48));
-         int var12 = Math.max(1, (var10.size() + var11 - 1) / var11);
-         imagePage = Math.max(0, Math.min(imagePage, var12 - 1));
-         int var13 = imagePage * var11;
-         int var14 = var9 + 56;
-
-         for (int var15 = 0; var15 < var11 && var13 + var15 < var10.size(); var15++) {
-            BannerEditorHooks.ImageChoice var16 = (BannerEditorHooks.ImageChoice)var10.get(var13 + var15);
-            int var17 = var14 + var15 * 48;
-            if (inside(var0, var2, var8 + 24, var17, var6 - 48, 42)) {
-               draftTexture = var16.texture;
-               mode = "BUILDER";
-               return true;
-            }
-         }
-
-         if (inside(var0, var2, var8 + var6 / 2 - 60, var9 + var7 - 38, 36, 22) && imagePage > 0) {
-            imagePage--;
-            return true;
-         } else if (inside(var0, var2, var8 + var6 / 2 + 24, var9 + var7 - 38, 36, 22) && imagePage + 1 < var12) {
-            imagePage++;
-            return true;
-         } else {
-            return true;
-         }
-      } else {
-         mode = "BUILDER";
-         return true;
-      }
-   }
-
    public static boolean handleCharTyped(char var0, int var1) {
       if (PokemonSettingsUi375.isOpen()) {
          return PokemonSettingsUi375.charTyped(var0, var1);
@@ -1533,7 +1493,7 @@ public final class BannerEditorHooks {
       } else if (var0 == 256) {
          if (mode.equals("MAIN")) {
             open = false;
-         } else if (!mode.equals("SEARCH_POKEMON") && !mode.equals("SEARCH_ITEM") && !mode.equals("IMAGE") && !mode.equals("IV")) {
+         } else if (!mode.equals("SEARCH_POKEMON") && !mode.equals("SEARCH_ITEM") && !mode.equals("IV")) {
             mode = "MAIN";
             inputTarget = "";
          } else {
@@ -1744,7 +1704,7 @@ public final class BannerEditorHooks {
       // The free height goes to the artwork first, then to the reward cards.
       int heroTop = top + 29, free = layout.bottom() - 44 - heroTop - 108;
       int hero = Math.max(58, Math.min(150, free - 84)), cards = Math.max(62, Math.min(112, free - hero));
-      invoke(drawBannerTexture, var0, banner.texture, left + 2, heroTop + 2, inner - 4, hero - 4);
+      invoke(drawBannerTexture, var0, BannerBuilderSkin41.picture(banner.id, banner.texture), left + 2, heroTop + 2, inner - 4, hero - 4);
       NeonSkin.heroShade(g, left + 2, heroTop + 2, inner - 4, hero - 4);
       NeonSkin.banner(g, left, heroTop, inner, hero);
       int middle = heroTop + hero / 2;
@@ -1909,8 +1869,6 @@ public final class BannerEditorHooks {
          renderDailyRewardSettings(var0, var2, var3);
       } else if (mode.equals("SEARCH_POKEMON") || mode.equals("SEARCH_ITEM")) {
          renderSearch(var0, var2, var3);
-      } else if (mode.equals("IMAGE")) {
-         renderImagePicker(var0, var2, var3);
       } else if (mode.equals("IV")) {
          renderIvSettings(var0, var2, var3);
       } else if (mode.equals("AUTO")) {
@@ -1971,14 +1929,12 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.text(var0, "NAME", var9, var10 + 6, -7100476);
          BannerBuilderSkin41.panel(var0, var9 + 110, var10 - 3, 300, 22, -15854303, inputTarget.equals("NAME") ? -10902 : -13352098);
          BannerBuilderSkin41.text(var0, truncate(draftName + (inputTarget.equals("NAME") ? "_" : ""), 42), var9 + 118, var10 + 5, -1);
-         BannerBuilderSkin41.text(var0, "BANNER IMAGE", var9, var10 + 36, -7100476);
-         BannerBuilderSkin41.button(var0, var9 + 110, var10 + 30, 160, 24, "CHOOSE IMAGE", -14072470, -1);
          {
-            BannerBuilderSkin41.text(var0, "RATE-UP", var9, var10 + 71, -7100476);
-            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 64, 26, 22, "-", -14077369, -1);
-            slider(var0, "rate", var9 + 142, var10 + 75, 170, draftRate, 1, 10, 0.05, NeonSkin.Tone.ICE, value -> draftRate = Math.round(value * 100.0) / 100.0);
-            BannerBuilderSkin41.button(var0, var9 + 318, var10 + 64, 26, 22, "+", -14077369, -1);
-            NeonSkin.heading((net.minecraft.client.gui.GuiGraphics)var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 352, var10 + 70, NeonSkin.Tone.ICE.color);
+            BannerBuilderSkin41.text(var0, "RATE-UP", var9, var10 + 37, -7100476);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 30, 26, 22, "-", -14077369, -1);
+            slider(var0, "rate", var9 + 142, var10 + 41, 170, draftRate, 1, 10, 0.05, NeonSkin.Tone.ICE, value -> draftRate = Math.round(value * 100.0) / 100.0);
+            BannerBuilderSkin41.button(var0, var9 + 318, var10 + 30, 26, 22, "+", -14077369, -1);
+            NeonSkin.heading((net.minecraft.client.gui.GuiGraphics)var0, String.format(Locale.ROOT, "%.2fx", draftRate), var9 + 352, var10 + 36, NeonSkin.Tone.ICE.color);
          }
          int duration = var10 + durationOffset();
          BannerBuilderSkin41.text(var0, "DURATION", var9, duration + 7, -7100476);
@@ -1987,12 +1943,12 @@ public final class BannerEditorHooks {
          BannerBuilderSkin41.button(var0, var9 + 318, duration, 26, 22, ">", -14077369, -1);
          BannerBuilderSkin41.text(var0, DURATION_NAMES[durationChoice], var9 + 352, duration + 7, -10902);
          // The 50/50 applies to every featured reward, so it is offered in all gacha modes.
-         BannerBuilderSkin41.text(var0, "50/50", var9, var10 + 103, -7100476);
-         BannerBuilderSkin41.fiftySwitch(var0, var9 + 110, var10 + 96, draftFifty);
+         BannerBuilderSkin41.text(var0, "50/50", var9, var10 + 69, -7100476);
+         BannerBuilderSkin41.fiftySwitch(var0, var9 + 110, var10 + 62, draftFifty);
          if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
-            BannerBuilderSkin41.text(var0, "PERFECT IVS", var9, var10 + 167, -7100476);
-            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 158, 160, 24, "IV SETTINGS", -13024149, -1);
-            BannerBuilderSkin41.text(var0, "L " + draftIvMin[4] + "-" + draftIvMax[4], var9 + 282, var10 + 167, -3622913);
+            BannerBuilderSkin41.text(var0, "PERFECT IVS", var9, var10 + 133, -7100476);
+            BannerBuilderSkin41.button(var0, var9 + 110, var10 + 124, 160, 24, "IV SETTINGS", -13024149, -1);
+            BannerBuilderSkin41.text(var0, "L " + draftIvMin[4] + "-" + draftIvMax[4], var9 + 282, var10 + 133, -3622913);
          }
          int var11 = var5 + 455;
          int var12 = var6 + 56;
@@ -2473,53 +2429,6 @@ public final class BannerEditorHooks {
       button(var0, var5 + var3 / 2 - 60, var6 + var4 - 38, 36, 22, "<", searchPage > 0 ? -14077369 : -15065045, -1);
       textCentered(var0, searchPage + 1 + "/" + var10, var5 + var3 / 2, var6 + var4 - 30, -5589560);
       button(var0, var5 + var3 / 2 + 24, var6 + var4 - 38, 36, 22, ">", searchPage + 1 < var10 ? -14077369 : -15065045, -1);
-   }
-
-   private static void renderImagePicker(Object var0, int var1, int var2) throws Exception {
-      int var3 = Math.min(800, var1 - 60);
-      int var4 = Math.min(520, var2 - 60);
-      int var5 = (var1 - var3) / 2;
-      int var6 = (var2 - var4) / 2;
-      panel(var0, var5, var6, var3, var4, -15656922, -12496787);
-      rect(var0, var5 + 1, var6 + 1, var5 + var3 - 1, var6 + 36, -14405303);
-      text(var0, "SELECT BANNER IMAGE", var5 + 18, var6 + 14, -10133);
-      button(var0, var5 + var3 - 34, var6 + 7, 24, 20, "X", -10868429, -1);
-      List var7 = imageChoices();
-      int var8 = Math.max(5, Math.min(8, (var4 - 100) / 48));
-      int var9 = Math.max(1, (var7.size() + var8 - 1) / var8);
-      imagePage = Math.max(0, Math.min(imagePage, var9 - 1));
-      int var10 = imagePage * var8;
-      int var11 = var6 + 56;
-
-      for (int var12 = 0; var12 < var8 && var10 + var12 < var7.size(); var12++) {
-         BannerEditorHooks.ImageChoice var13 = (BannerEditorHooks.ImageChoice)var7.get(var10 + var12);
-         int var14 = var11 + var12 * 48;
-         panel(var0, var5 + 24, var14, var3 - 48, 42, var13.texture.equals(draftTexture) ? -14337451 : -15261391, -13944751);
-         invoke(drawBannerTexture, var0, var13.texture, var5 + 30, var14 + 4, 180, 34);
-         text(var0, truncate(var13.name, 30), var5 + 226, var14 + 14, -1);
-         if (var13.texture.equals(draftTexture)) {
-            text(var0, "SELECTED", var5 + var3 - 106, var14 + 14, -7343934);
-         }
-      }
-
-      button(var0, var5 + 16, var6 + var4 - 38, 92, 22, "BACK", -14077369, -1);
-      button(var0, var5 + var3 / 2 - 60, var6 + var4 - 38, 36, 22, "<", imagePage > 0 ? -14077369 : -15065045, -1);
-      textCentered(var0, imagePage + 1 + "/" + var9, var5 + var3 / 2, var6 + var4 - 30, -5589560);
-      button(var0, var5 + var3 / 2 + 24, var6 + var4 - 38, 36, 22, ">", imagePage + 1 < var9 ? -14077369 : -15065045, -1);
-      text(var0, "Images come from banner textures already installed in the resource pack.", var5 + 24, var6 + var4 - 66, -8417885);
-   }
-
-   private static List<BannerEditorHooks.ImageChoice> imageChoices() {
-      LinkedHashMap var0 = new LinkedHashMap();
-      synchronized (catalog) {
-         for (BannerEditorHooks.CatalogBanner var3 : catalog.values()) {
-            if (var3.texture != null && !var3.texture.isBlank()) {
-               var0.putIfAbsent(var3.texture, new BannerEditorHooks.ImageChoice(var3.name, var3.texture));
-            }
-         }
-      }
-
-      return new ArrayList<>(var0.values());
    }
 
    private static void requestCatalog() {
@@ -3082,7 +2991,7 @@ public final class BannerEditorHooks {
    }
 
    private static int durationOffset() {
-      return 128;
+      return 94;
    }
 
    private static int editButtonX(int left, int width) {
@@ -3177,16 +3086,6 @@ public final class BannerEditorHooks {
          this.item = var4;
          this.minAmount = Math.max(1, var5);
          this.maxAmount = Math.max(this.minAmount, var6);
-      }
-   }
-
-   private static final class ImageChoice {
-      String name;
-      String texture;
-
-      ImageChoice(String var1, String var2) {
-         this.name = var1;
-         this.texture = var2;
       }
    }
 

@@ -196,7 +196,7 @@ final class ResonancePages {
         shapesEnd();
         reward(info, rank, Math.round(x + 26), Math.round(y + 4.5f), 42, seed);
         float end = x + w, names = w - 437 - 110;
-        String name = boldFit(info.name(), 17, names);
+        String name = boldFit(rowName(info), 17, names);
         if (info.detail().isEmpty()) bold(name, x + 86, y + 32, 17, INK);
         else {
             bold(name, x + 86, y + 22, 17, INK);
@@ -214,6 +214,15 @@ final class ResonancePages {
     }
 
     /** What was won, small: a species' own sprite if a resource pack has one, its model, or the item. */
+    /** A companion is listed by its own name instead of that of the item that calls it. */
+    private static String rowName(ProgressPage71.Row row) {
+        if (row.pokemon() || !WishClient27.companionMode()) return row.name();
+        var stack = ProgressPage71.itemFor(row.itemName());
+        if (stack.isEmpty() || CompanionRewards.entityId(stack) == null) return row.name();
+        String own = CompanionRewards.name(stack).getString();
+        return row.name().startsWith("1x ") || !row.name().endsWith("x " + row.itemName()) ? own : row.name().substring(0, row.name().length() - row.itemName().length()) + own;
+    }
+
     private static void reward(ProgressPage71.Row row, int rank, int x, int y, int size, int seed) {
         try {
             if (row.pokemon()) {
@@ -234,6 +243,7 @@ final class ResonancePages {
             } else {
                 var stack = ProgressPage71.itemFor(row.itemName());
                 if (!stack.isEmpty()) {
+                    if (WishClient27.companionMode() && RewardModelPreview.drawPortrait(g, stack, x + 2, y + 2, size - 4)) return;
                     ProgressPage71.item(g, stack, x + 5, y + 5, size - 10);
                     return;
                 }

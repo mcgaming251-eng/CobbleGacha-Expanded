@@ -201,6 +201,11 @@ public final class RewardModelPreview {
         return companion(graphics, stack, x, y, width, height, rotation, pitch, 1, 0, 0);
     }
 
+    /** Head and shoulders of a companion, for small pictures in which all of it could not be made out. */
+    static boolean drawPortrait(GuiGraphics graphics, ItemStack stack, int x, int y, int size) {
+        return companion(graphics, stack, x, y, size, size, 0f, 0, 1.75f, 0, size * .27f);
+    }
+
     private static boolean companion(GuiGraphics graphics, ItemStack stack, int x, int y, int width, int height, Float rotation,
             float pitch, float zoom, float panX, float panY) {
         var entity = entity(stack);

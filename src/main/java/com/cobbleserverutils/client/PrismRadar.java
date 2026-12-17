@@ -1,12 +1,21 @@
 package com.cobbleserverutils.client;
 
+import com.cobbleserverutils.mode.CompanionRewards;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
-/** The IV chart on a foil card: GPT's six-sided radar with its bars and numbers, in a panel of 144 x 59. */
+/** The IV or stats chart on a foil card: GPT's six-sided radar with its bars and numbers, in a panel of 144 x 59. */
 final class PrismRadar {
     private static final int[] COLOR = {0xff75ffbe, 0xffff8872, 0xffffd368, 0xffff90dc, 0xffc5a3ff, 0xff6bebff};
     private static final String[] NAME = {"HP", "ATK", "DEF", "SPE", "SPD", "SPA"};
+    private static final String[] COMPANION = {"HP", "ATK", "ARMOR", "SPEED", "KB RES", "SIZE"};
+    /** What reaches the rim for each of a companion's stats, as on its stats page. */
+    private static final double[] MOST = {100, 20, 30, .5, 1, 2};
     /** Where those are in a reward's own list of IVs. */
     private static final int[] IV = {0, 1, 2, 5, 4, 3};
     private static final double TAU = 2 * Math.PI, X = 72, Y = 29.5;
@@ -23,13 +32,40 @@ final class PrismRadar {
         return points;
     }
 
+    /** A companion's own stats, with what its gear adds, spread the way its stats page spreads them. */
+    static void draw(GuiGraphics g, float pixels, LivingEntity entity, double a, boolean still) {
+        var attributes = List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE, Attributes.ARMOR, Attributes.MOVEMENT_SPEED, Attributes.KNOCKBACK_RESISTANCE, Attributes.SCALE);
+        double[] value = new double[6], shown = new double[6];
+        for (int i = 0; i < 6; i++) {
+            var attribute = attributes.get(i);
+            var own = entity.getAttribute(attribute);
+            double[] total = {own == null ? 0 : own.getBaseValue()};
+            if (own != null) for (var slot : CompanionRewards.SLOTS) entity.getItemBySlot(slot).forEachModifier(slot, (changed, modifier) -> {
+                if (changed.equals(attribute) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) total[0] += modifier.amount();
+            });
+            shown[i] = own == null ? Double.NaN : total[0];
+            value[i] = 31 * Math.sqrt(Math.clamp(total[0] / MOST[i], 0, 1));
+        }
+        draw(g, pixels, value, COMPANION, a, still, (i, grown) -> Double.isNaN(shown[i]) ? "-" : i >= 4 ? Math.round(shown[i] * 100 * grown) + "%"
+                : Math.abs(shown[i]) >= 10 ? String.valueOf(Math.round(shown[i] * grown)) : decimal(shown[i] * grown));
+    }
+
+    private static String decimal(double value) { return String.format(Locale.ROOT, "%.2f", value).replaceAll("\\.?0+$", ""); }
+
     /** ivs may be missing, which leaves the chart empty; a is how long it has been up, in seconds. */
     static void draw(GuiGraphics g, float pixels, int[] ivs, double a, boolean still) {
-        double[] value = new double[6], grown = new double[6];
-        for (int i = 0; i < 6; i++) {
-            value[i] = ivs == null || IV[i] >= ivs.length ? -1 : Math.clamp(ivs[IV[i]], 0, 31);
-            grown[i] = ease((a - .15 - i * .074) * 1.75);
-        }
+        double[] value = new double[6];
+        for (int i = 0; i < 6; i++) value[i] = ivs == null || IV[i] >= ivs.length ? -1 : Math.clamp(ivs[IV[i]], 0, 31);
+        draw(g, pixels, value, NAME, a, still, (i, grown) -> value[i] < 0 ? "-" : String.valueOf(Math.round(value[i] * grown)));
+    }
+
+    /** What to print for a stat, of which the given part has been counted up. */
+    private interface Number { String at(int stat, double grown); }
+
+    /** The values run from 0 to 31, or are negative when they are not known. */
+    private static void draw(GuiGraphics g, float pixels, double[] value, String[] names, double a, boolean still, Number print) {
+        double[] grown = new double[6];
+        for (int i = 0; i < 6; i++) grown[i] = ease((a - .15 - i * .074) * 1.75);
         PrismPen.begin(g, pixels, false);
         panel();
         for (int i = 0; i < 96; i++) {
@@ -51,9 +87,10 @@ final class PrismRadar {
         PrismPen.end();
         for (int i = 0; i < 6; i++) {
             double x = gaugeX(i), y = gaugeY(i) + (1 - grown[i]) * 1.25;
-            String number = value[i] < 0 ? "-" : String.valueOf(Math.round(value[i] * grown[i]));
-            PrismType.draw(g, NAME[i], x, y + 2, 6.1, .33, -.2, (float) grown[i], 0xffffffff, COLOR[i], COLOR[i]);
-            PrismType.draw(g, number, x + 38 - PrismType.width(number, 8.7, -.18), y + 2, 8.7, -.18, 0, (float) grown[i], 0xffffffff, 0xffffffff, COLOR[i]);
+            String number = print.at(i, grown[i]);
+            double size = 8.7 * Math.min(1, (36 - PrismType.width(names[i], 6.1, .33)) / PrismType.width(number, 8.7, -.18));
+            PrismType.draw(g, names[i], x, y + 2, 6.1, .33, -.2, (float) grown[i], 0xffffffff, COLOR[i], COLOR[i]);
+            PrismType.draw(g, number, x + 38 - PrismType.width(number, size, -.18), y + 2, size, -.18, 0, (float) grown[i], 0xffffffff, 0xffffffff, COLOR[i]);
         }
     }
 

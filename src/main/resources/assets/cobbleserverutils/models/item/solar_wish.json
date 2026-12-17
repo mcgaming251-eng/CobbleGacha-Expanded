@@ -1,11 +1,7 @@
 {
   "parent": "minecraft:builtin/entity",
   "textures": {
-    "core": "cobbleserverutils:item/desejo_de_arceus",
-    "orbit": "cobbleserverutils:item/wish_orbit_palette",
-    "particle": "cobbleserverutils:item/desejo_de_arceus",
-    "nebula": "cobbleserverutils:item/wish_cosmic_core",
-    "bands": "cobbleserverutils:item/wish_cosmic_bands"
+    "particle": "cobbleserverutils:item/wish_flat_orrery_solar"
   },
   "display": {
     "gui": {

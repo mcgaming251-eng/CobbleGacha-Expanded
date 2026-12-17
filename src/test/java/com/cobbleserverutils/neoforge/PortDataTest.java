@@ -2,7 +2,7 @@ package com.cobbleserverutils.neoforge;
 
 import com.cobbleserverutils.ConfigFiles56;
 import com.cobbleserverutils.economy.*;
-import com.cobbleserverutils.neoforge.client.WishMotion;
+import com.cobbleserverutils.client.WishMotion;
 import java.nio.file.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
@@ -68,8 +68,9 @@ class PortDataTest {
         assertEquals(config.resolve("cobblegacha/cobblegacha-quests.json"), ConfigFiles56.relocate(config.resolve("cobblegacha-quests.json")));
     }
     @Test void renderingCurvesStayFiniteAndAllModelsExist() throws Exception {
-        assertEquals(38, WishMotion.PARTS.size());
-        for (String part : WishMotion.PARTS) assertNotNull(getClass().getResource("/assets/cobbleserverutils/models/item/wish_motion/" + part + ".json"), part);
+        for (String model : new String[]{"orrery", "cosmic"}) assertNotNull(getClass().getResource("/assets/cobbleserverutils/wish/" + model + ".bin"), model);
+        for (String look : new String[]{"orrery", "cosmic"}) for (String kind : new String[]{"gacha", "solar", "lunar", "verdant"})
+            assertNotNull(getClass().getResource("/assets/cobbleserverutils/textures/item/wish_flat_" + look + "_" + kind + ".png"), look + " " + kind);
         for (int part = 0; part <= 6; part++) for (double t : new double[]{0, .01, 1, 100, 1_000_000}) {
             float[] p = WishMotion.pose(part, t);
             for (float value : p) assertTrue(Float.isFinite(value));

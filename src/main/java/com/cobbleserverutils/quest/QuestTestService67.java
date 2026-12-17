@@ -58,7 +58,11 @@ public final class QuestTestService67 {
             QuestRequest67.TYPE, (var0, var1) -> var1.server().execute(() -> handleRequest(var1.player(), var0.action()))
          );
          CommandRegistrationCallback.EVENT.register((CommandRegistrationCallback)(var0, var1, var2) -> registerCommands(var0));
-         ServerPlayConnectionEvents.JOIN.register((Join)(var0, var1, var2) -> var2.execute(() -> send(var0.player, false)));
+         // The gacha mode decides how wishes look, so players learn it before they open the menu.
+         ServerPlayConnectionEvents.JOIN.register((Join)(var0, var1, var2) -> var2.execute(() -> {
+            send(var0.player, false);
+            com.cobbleserverutils.economy.WishTypes27.sync(var0.player);
+         }));
          ServerLifecycleEvents.SERVER_STARTED.register((ServerStarted)var0 -> {
             directory = ConfigFiles56.relocate(var0.getWorldPath(LevelResource.ROOT).resolve("data/cobblegacha-quests"));
 

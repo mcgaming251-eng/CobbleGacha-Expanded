@@ -2,6 +2,7 @@ package com.cobbleserverutils.client;
 
 import com.cobbleserverutils.GachaTier;
 import com.cobbleserverutils.PullResultS2C;
+import com.cobbleserverutils.mode.CompanionRewards;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -11,6 +12,8 @@ import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The whole card opening in one go: the printed pack drops, tears and bursts, the cards fly out face down and turn over,
@@ -115,11 +118,26 @@ final class PackStage {
     private static List<PrismCard> granted(Object owner) {
         var cards = new ArrayList<PrismCard>();
         if (WishHud30.get(owner, "pendingResult") instanceof PullResultS2C result) {
-            for (var pair : result.getResults()) cards.add(new PrismCard(((Number) pair.getFirst()).intValue(), String.valueOf(pair.getSecond())));
+            for (var pair : result.getResults()) cards.add(card(owner, ((Number) pair.getFirst()).intValue(), String.valueOf(pair.getSecond())));
         } else if (!"SHAKING".equals(String.valueOf(WishHud30.get(owner, "phase"))) && WishHud30.get(owner, "revealResults") instanceof List<?> list) {
-            for (Object pair : list) cards.add(new PrismCard(((Enum<?>) WishHud30.invoke(pair, "getFirst")).ordinal(), String.valueOf(WishHud30.invoke(pair, "getSecond"))));
+            for (Object pair : list) cards.add(card(owner, ((Enum<?>) WishHud30.invoke(pair, "getFirst")).ordinal(), String.valueOf(WishHud30.invoke(pair, "getSecond"))));
         }
         return cards;
+    }
+
+    /** The server only names what was won. A companion's gear and stats come from the banner's own list. */
+    private static PrismCard card(Object owner, int rarity, String description) {
+        if (WishClient27.companionMode()) try {
+            String won = RewardItems48.key(PackCard47.name(description)), tier = PackTable.RARITIES[Math.clamp(rarity, 0, 4)];
+            for (Object entry : WishHud30.pool((Integer) WishHud30.get(owner, "cobbleBannerTest$selectedBanner"))) {
+                if (Boolean.TRUE.equals(WishHud30.get(entry, "pokemon")) || !tier.equalsIgnoreCase(WishHud30.str(entry, "tier"))) continue;
+                if (WishHud30.invoke(entry, "getStack") instanceof ItemStack stack && CompanionRewards.kind(stack) != null
+                        && RewardItems48.key(stack.getHoverName().getString()).equals(won)) return new PrismCard(rarity, description, stack);
+            }
+        } catch (RuntimeException unknown) {
+            // The card then shows the companion as its mod made it.
+        }
+        return new PrismCard(rarity, description);
     }
 
     // ------------------------------------------------------------------ the gacha menu
@@ -281,9 +299,16 @@ final class PackStage {
 
     private static List<PrismCard> samples(int tier) {
         int lower = Math.max(0, tier - 1);
-        if (WishClient27.companionMode() && !WishClient27.mixedMode()) return List.of(new PrismCard(0, "16x Bread"), new PrismCard(0, "4x Emerald"), new PrismCard(lower, "2x Amethyst Shard"), new PrismCard(lower, "1x Golden Apple"), new PrismCard(tier, "1x Nether Star"));
+        var companions = WishClient27.companionMode() ? BuiltInRegistries.ITEM.stream().map(ItemStack::new)
+                .filter(stack -> CompanionRewards.entityId(stack) != null).limit(3).toList() : List.<ItemStack>of();
+        if (WishClient27.companionMode() && !WishClient27.mixedMode()) return List.of(new PrismCard(0, "16x Bread"), sample(0, companions, 1, "4x Emerald"),
+                sample(lower, companions, 2, "2x Amethyst Shard"), new PrismCard(lower, "1x Golden Apple"), sample(tier, companions, 0, "1x Nether Star"));
         return List.of(new PrismCard(0, "Eevee (Lv. 5) | IVs: 24/31/15/27/19/30"), new PrismCard(0, "3x Golden Apple"), new PrismCard(lower, "Sprigatito (Lv. 5) | IVs: 22/28/21/20/24/31"),
-                new PrismCard(lower, "Lanturn (Lv. 32) | IVs: 31/16/27/31/29/26"), new PrismCard(tier, "Articuno (Lv. 70) | IVs: 31/23/28/29/31/19"));
+                sample(lower, companions, 0, "Lanturn (Lv. 32) | IVs: 31/16/27/31/29/26"), new PrismCard(tier, "Articuno (Lv. 70) | IVs: 31/23/28/29/31/19"));
+    }
+
+    private static PrismCard sample(int rarity, List<ItemStack> companions, int at, String otherwise) {
+        return at < companions.size() ? new PrismCard(rarity, "1x " + companions.get(at).getHoverName().getString(), companions.get(at)) : new PrismCard(rarity, otherwise);
     }
 
     // ------------------------------------------------------------------ sound
@@ -346,6 +371,7 @@ final class PackStage {
             float dots = size / 240f;
             boolean front = s.table.front(slot, now);
             int index = s.shown[slot];
+            card.measure(g);
             double up = (s.table.turned(slot, now) - PackTable.TURNING / 2d) / 60;
             s.faces[slot].paint(g, size, front ? "mask_front.png" : "mask_back.png", () -> {
                 if (front) card.paintFront(g, dots, up, lean, still, index);

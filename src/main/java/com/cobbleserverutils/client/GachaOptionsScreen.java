@@ -250,7 +250,7 @@ public final class GachaOptionsScreen extends Screen {
             double share = option.percent() / 100.0;
             wide("track", x, mid - 12, w, 24, 1);
             float filled = (float) (all * share), knob = x + inset + filled;
-            if (filled > 2) wide("fill_ultra", x + inset, mid - 6.5f, Math.max(13, filled), 13, 1);
+            if (filled > 2) ResonanceArt.bar(g, "fill_ultra", x + inset, mid - 6.5f, Math.max(13, filled), 13, 0, 1, 0);
             boolean hover = dragged == option || over(x - 10, mid - 20, w + 20, 40);
             float heat = eased("slider" + option, hover ? 1 : 0, .15f);
             shapes(false);

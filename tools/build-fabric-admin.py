@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -222,12 +223,14 @@ def build(args):
         updated = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
         resources = overlay / "src/main/resources"
         updated.update({p.relative_to(resources).as_posix(): p.read_bytes() for p in resources.rglob("*") if p.is_file()})
-        model_dir = ROOT / "src/main/resources/assets/cobbleserverutils/models/item/wish_motion"
-        for model in model_dir.glob("flat_*.json"):
-            updated["assets/cobbleserverutils/models/item/wish_motion/" + model.name] = model.read_bytes()
-        icon_dir = ROOT / "src/main/resources/assets/cobbleserverutils/textures/item"
-        for icon in icon_dir.glob("wish_flat_*.png"):
-            updated["assets/cobbleserverutils/textures/item/" + icon.name] = icon.read_bytes()
+        # Both loaders draw wishes with the shared WishModels; its files replace the first animated wish.
+        resource_dir = ROOT / "src/main/resources"
+        wish_dir = resource_dir / "assets/cobbleserverutils"
+        for file in (*wish_dir.glob("wish/*.bin"), *wish_dir.glob("textures/item/wish_flat_*.png"), wish_dir / "textures/misc/wish_glow.png",
+                     *(wish_dir / f"models/item/{name}.json" for name in ("desejo_de_arceus", "solar_wish", "lunar_wish", "verdant_wish"))):
+            updated[file.relative_to(resource_dir).as_posix()] = file.read_bytes()
+        retired = re.compile(r"assets/cobbleserverutils/(models/item/wish_motion/|textures/item/(wish_orbit_palette|wish_cosmic_|wish_flat_|desejo_de_arceus))|com/cobbleserverutils/client/AnimatedWishClient")
+        updated = {name: data for name, data in updated.items() if not name.startswith("com/cobbleserverutils/client/AnimatedWishClient")}
         with zipfile.ZipFile(original) as before, zipfile.ZipFile(jar_path, "w", zipfile.ZIP_DEFLATED) as after:
             metadata = json.loads(before.read("fabric.mod.json"))
             metadata["version"] = version
@@ -250,7 +253,8 @@ def build(args):
             item_defaults = ROOT / "src/main/resources/defaults/cobblegacha/item-banners.properties"
             updated["defaults/cobblegacha/item-banners.properties"] = item_defaults.read_bytes()
             metadata["entrypoints"].setdefault("main", []).append("com.cobbleserverutils.machine.fabric.FabricMachines")
-            metadata["entrypoints"].setdefault("client", []).append("com.cobbleserverutils.machine.fabric.FabricMachineClient")
+            metadata["entrypoints"]["client"] = [entry for entry in metadata["entrypoints"]["client"] if entry != "com.cobbleserverutils.client.AnimatedWishClient"]
+            metadata["entrypoints"]["client"].append("com.cobbleserverutils.machine.fabric.FabricMachineClient")
             # Preserve Fabric's original translation set while adding the machine names and help.
             language = json.loads(before.read("assets/cobbleserverutils/lang/en_us.json"))
             language.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/lang/en_us.json").read_text(encoding="utf-8")).items() if "wish_machine" in k or "raspberry_pi_pico_board" in k or "star_fragment" in k or "star_goggles" in k or "universal_star" in k or k.startswith("subtitles.cobbleserverutils.machine.")})
@@ -261,7 +265,7 @@ def build(args):
             updated.update(machine_files)
             updated["fabric.mod.json"] = json.dumps(metadata, indent=2).encode()
             for item in before.infolist():
-                if item.filename not in updated:
+                if item.filename not in updated and not retired.match(item.filename):
                     after.writestr(item, before.read(item))
             for name, data in sorted(updated.items()):
                 after.writestr(name, data)

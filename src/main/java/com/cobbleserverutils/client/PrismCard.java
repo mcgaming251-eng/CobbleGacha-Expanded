@@ -4,6 +4,7 @@ import com.cobbleserverutils.animation.PokemonCardSupport;
 import com.cobbleserverutils.compat.FittedPokemonPreview;
 import com.cobbleserverutils.mode.CompanionRewards;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -11,10 +12,11 @@ import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 
-/** What is printed on one reward's card: GPT's foil front with the live Pokemon, and the back with its moving shine. */
+/** What is printed on one reward's card: GPT's foil front with the live Pokemon or companion, and the back with its moving shine. */
 final class PrismCard {
     private static final int[] TYPE_GLOW = {0xffb962, 0xff8a4d, 0x62b4ff, 0x79ffc6, 0xffe066, 0x9cceff, 0xff8f7a, 0xd08bff, 0xe9bd7d, 0xa9c8ff, 0xff8fc8, 0xc8f06a, 0xdcc48f, 0xa98cff, 0x8f9bff, 0x9c8fb5, 0xb9d3e6, 0xffb3e2};
     private static final int[] TINT = {0xc6d4df, 0x70edff, 0xd6a0ff, 0xffc866, 0xffab78}, SHADOW = {0x8596aa, 0x2e9bb5, 0x9963d8, 0xd1822a, 0xfa4957};
@@ -24,6 +26,8 @@ final class PrismCard {
     private static final Pattern SHINY = Pattern.compile("(?i)[✦★]?\\s*\\bshiny\\b");
     private static final ResourceLocation ICONS = ResourceLocation.fromNamespaceAndPath("cobblemon", "textures/gui/types.png");
     private static final double TAU = 2 * Math.PI;
+    /** Which of the foil designs a companion gets for each rarity. */
+    private static final String[] COMPANION = {"steel", "ice", "ghost", "electric", "fairy"};
 
     final String description, category, name, level;
     final PokemonCardSupport.Parsed parsed;
@@ -31,29 +35,44 @@ final class PrismCard {
     /** The key of its foil design, or null for rewards that keep the older fronts. */
     final String design;
     final boolean shiny;
+    /** The summoning item, when the reward is a companion whose model and stats can be shown. */
+    private final ItemStack companion;
     private final int number;
     private final int[] types;
     private static boolean warned;
 
-    PrismCard(int rarity, String description) {
+    PrismCard(int rarity, String description) { this(rarity, description, ItemStack.EMPTY); }
+
+    /** offered is the banner's own item, which knows how a companion was set up; empty when there is none. */
+    PrismCard(int rarity, String description, ItemStack offered) {
         this.rarity = Math.clamp(rarity, 0, 4);
         this.description = description;
         parsed = PokemonCardSupport.parse(description);
-        name = SHINY.matcher(PackCard47.name(parsed.displayName())).replaceAll("").strip();
         types = parsed.pokemon() ? types(parsed) : new int[0];
-        String key = PackTable.key(Arrays.stream(types).mapToObj(PackTable.TYPES::get).toList());
+        ItemStack item = parsed.pokemon() ? ItemStack.EMPTY : offered.isEmpty() ? item(parsed) : offered;
+        boolean waifu = CompanionRewards.kind(item) != null;
+        companion = waifu && RewardModelPreview.entity(item) != null ? item : ItemStack.EMPTY;
+        String key = !companion.isEmpty() ? COMPANION[this.rarity] : PackTable.key(Arrays.stream(types).mapToObj(PackTable.TYPES::get).toList());
         number = key == null ? -1 : PrismArt.fronts().indexOf(key);
         design = number < 0 ? null : key;
+        name = companion.isEmpty() ? SHINY.matcher(PackCard47.name(parsed.displayName())).replaceAll("").strip() : companionName(companion);
         var found = LEVEL.matcher(description);
         level = found.find() ? found.group(1) : "";
         shiny = parsed.pokemon() && SHINY.matcher(description).find();
-        category = parsed.pokemon() ? "pokemon" : companion(parsed) ? "waifu" : "item";
+        category = parsed.pokemon() ? "pokemon" : waifu ? "waifu" : "item";
     }
 
-    private static boolean companion(PokemonCardSupport.Parsed parsed) {
+    private static ItemStack item(PokemonCardSupport.Parsed parsed) {
         Object item = parsed.itemStack();
         if (item == null) item = RewardItems48.resolve(PackCard47.name(parsed.displayName()));
-        return item instanceof ItemStack stack && CompanionRewards.kind(stack) != null;
+        return item instanceof ItemStack stack ? stack : ItemStack.EMPTY;
+    }
+
+    /** The name it was given, or else its own. */
+    private static String companionName(ItemStack stack) {
+        var settings = CompanionRewards.settings(stack);
+        String given = settings.getString("Name").isBlank() ? "" : CompanionRewards.customName(settings).getString().strip();
+        return given.isEmpty() ? CompanionRewards.name(stack).getString() : given;
     }
 
     private static Object call(Object on, String name, Object... values) throws ReflectiveOperationException {
@@ -82,7 +101,7 @@ final class PrismCard {
         }
     }
 
-    int glow() { return design == null ? TINT[rarity] : TYPE_GLOW[types[0]]; }
+    int glow() { return types.length == 0 || design == null ? TINT[rarity] : TYPE_GLOW[types[0]]; }
 
     String back() { return "back/" + category + "_" + PackTable.RARITIES[rarity] + ".jpg"; }
 
@@ -160,6 +179,11 @@ final class PrismCard {
 
     // ------------------------------------------------------------------ front
 
+    /** Measures a companion's model. Call it before drawing the card, while the window is being drawn to. */
+    void measure(GuiGraphics g) {
+        if (!companion.isEmpty() && design != null) RewardModelPreview.measure(g, companion);
+    }
+
     /** a is how long the front has been up in seconds, and m where the pointer is across it, from -0.5 to 0.5. */
     void paintFront(GuiGraphics g, float pixels, double a, double m, boolean still, int index) {
         if (design == null) {
@@ -170,6 +194,13 @@ final class PrismCard {
         picture(g, "front/" + design + "_a.jpg", 0, 0, 168, 240, 1);
         double tilt = Math.sin(foil * 1.44 + number * .52) * .38 + m * .96;
         picture(g, "front/" + design + "_b.jpg", 0, 0, 168, 240, Math.clamp(.48 + tilt, 0, 1));
+        if (!companion.isEmpty()) {
+            // GPT's designs have POKEMON printed on their ribbon.
+            PrismPen.begin(g, pixels, false);
+            PrismPen.across(12.5, 6.6, 40, 6.4, 0xff15172e, 0xff15172e);
+            PrismPen.end();
+            PrismType.draw(g, "WAIFU", 14.5, 12, 5.9, .75, -.2, 1, 0xffffffff, 0xff000000 | PrismPen.mix(0xff000000 | TINT[rarity], 0xffffffff, .35));
+        }
         PrismPen.begin(g, pixels, false);
         double offset = tilt * 230 + 75, beam = 84 + Math.sin(foil * 1.12 + number * .35) * 124 + m * 180;
         PrismPen.band(offset - 99, 0, offset + 8, 40, null, 0x00ffffff, 0x2c25396a, 0x33ffffff, 0xbbffffff, 0x22ffffff, 0x292b2455, 0x00ffffff);
@@ -179,10 +210,10 @@ final class PrismCard {
         PrismPen.end();
 
         picture(g, "front/" + design + "_s.jpg", 14, 35, 140, 100, 1);
-        model(g, pixels, index);
+        model(g, pixels, index, foil);
         if (shiny) shiny(g, pixels, foil);
 
-        print(g, name, 11.6, 26.6, 12.2 * Math.min(1, 105 / PrismType.width(name, 12.2, -.24)), -.24, -.075, false);
+        print(g, name, 11.6, 26.6, 12.2 * Math.min(1, (companion.isEmpty() ? 105 : 142) / PrismType.width(name, 12.2, -.24)), -.24, -.075, false);
         if (!level.isEmpty()) print(g, "LV. " + level, 115, 13.2, 7.5, .12, -.075, true);
         PrismPen.begin(g, pixels, false);
         for (int j = 0; j < types.length; j++) {
@@ -199,10 +230,11 @@ final class PrismCard {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(12, 148, 0);
-        PrismRadar.draw(g, pixels, parsed.ivs(), still ? 4 : a, still);
+        if (companion.isEmpty()) PrismRadar.draw(g, pixels, parsed.ivs(), still ? 4 : a, still);
+        else if (RewardModelPreview.entity(companion) instanceof LivingEntity entity) PrismRadar.draw(g, pixels, entity, still ? 4 : a, still);
         pose.popPose();
         seal(g, pixels, foil * .9 + m);
-        print(g, String.format(Locale.ROOT, "%03d / %03d", number + 1, PrismArt.fronts().size()), 36, 226.9, 6.4, .22, 0, false);
+        print(g, companion.isEmpty() ? String.format(Locale.ROOT, "%03d / %03d", number + 1, PrismArt.fronts().size()) : "x " + parsed.itemCount(), 36, 226.9, 6.4, .22, 0, false);
         print(g, PackClient46.rarity(rarity), 143, 227.1, 6.9, .64, -.11, true);
     }
 
@@ -226,7 +258,7 @@ final class PrismCard {
     }
 
     /** The live model standing in the picture, with its shadow. */
-    private void model(GuiGraphics g, float pixels, int index) {
+    private void model(GuiGraphics g, float pixels, int index, double a) {
         PrismPen.begin(g, pixels, false);
         PrismPen.glow(90, 121, 38, 6, 0x8c0b1222);
         PrismPen.glow(90, 121.8, 24, 2.6, 0xbc0b1222);
@@ -239,7 +271,12 @@ final class PrismCard {
             pose.translate(90, 122.5, 0);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
-            FittedPokemonPreview.drawGrounded(g, parsed, 148, 102, index, 0, 13, 0, 7);
+            if (companion.isEmpty()) FittedPokemonPreview.drawGrounded(g, parsed, 148, 102, index, 0, 13, 0, 7);
+            else {
+                pose.translate(0, 3, 0);
+                pose.mulPose(Axis.YP.rotationDegrees((float) (-10 + 9 * Math.sin(a * .85))));
+                RewardModelPreview.drawGrounded(g, companion, 136, 72, 60);
+            }
         } finally {
             g.flush();
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);

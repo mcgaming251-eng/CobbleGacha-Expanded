@@ -56,10 +56,6 @@ final class ResonanceMenu {
     private static final String[] PIECES = ("back banner_hover banner_off banner_on check clock close contract daily daily_disabled daily_ready daily_wait details editor fact "
             + "fill_epic fill_legendary fill_ultra folio history legendary epic ultra locked menu multi multi_disabled multi_hover multi_idle multi_pressed navlink next pity power prev rewards rotate "
             + "seal star_lit settings shop quests rankings upcoming single_disabled single_hover single_idle single_pressed tab tab_gold tile track wake wish_icon wishstone wishlight wishprism compass jewel").split(" ");
-    private static final ResourceLocation[] WISHES = new ResourceLocation[WishKind27.values().length];
-    static {
-        for (var kind : WishKind27.values()) WISHES[kind.ordinal()] = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "textures/item/wish_flat_" + kind.name().toLowerCase(Locale.ROOT) + ".png");
-    }
     /** When the menu was first asked for and first shown, and the landscape in use. */
     private static long waiting, started;
     private static String shown = "";
@@ -71,8 +67,13 @@ final class ResonanceMenu {
     /** The landscape behind the whole window, for the menu and its settings. */
     static void scene(GuiGraphics graphics, float hub, float lookX, float lookY, float hue, int banner) {
         var window = Minecraft.getInstance().getWindow();
-        int w = window.getGuiScaledWidth(), h = window.getGuiScaledHeight();
-        String wanted = GachaOptions.scene().picture;
+        var settings = WishClient27.state.backgroundIndices == null ? null : WishClient27.state.backgroundIndices.get(banner);
+        scene(graphics, hub, lookX, lookY, hue, settings == null ? null : settings.modern, window.getGuiScaledWidth(), window.getGuiScaledHeight(), null);
+    }
+
+    /** Fills the window, or the given part of the screen (see {@link ResonanceStage.View#box}), w by h in size. */
+    private static void scene(GuiGraphics graphics, float hub, float lookX, float lookY, float hue, Backgrounds39.View modern, int w, int h, int[] box) {
+        String chosen = modern == null ? null : scenery(modern.asset), wanted = chosen == null ? GachaOptions.scene().picture : chosen;
         if (shown.isEmpty()) shown = wanted;
         else if (!shown.equals(wanted) && ResonanceArt.get(wanted) != null) {
             // Only the chosen landscape stays in video memory; each takes as much as dozens of other pictures.
@@ -80,6 +81,7 @@ final class ResonanceMenu {
             shown = wanted;
         }
         var view = new ResonanceStage.View();
+        view.box = box;
         view.texture = shown;
         view.dusk = shown.equals("sakura");
         view.hub = hub;
@@ -88,15 +90,23 @@ final class ResonanceMenu {
         view.header = (float) (136 * Math.min(w / 1600.0, h / 900.0) / h);
         if (shown.equals("lake")) view.hue = hue;
         else view.saturation = .92f;
-        own(view, banner, w, h);
-        if (!ResonanceStage.landscape(graphics, view)) graphics.fillGradient(0, 0, w, h, 0xff07142a, 0xff030914);
+        if (chosen == null) own(view, modern, w, h);
+        if (!ResonanceStage.landscape(graphics, view) && box == null) graphics.fillGradient(0, 0, w, h, 0xff07142a, 0xff030914);
+    }
+
+    /** Banners can ask for one of the menu's landscapes. They save its small picture, which the older screens can draw as it is. */
+    static final String SCENERY = "cobbleserverutils:resonance/thumb_";
+
+    /** The landscape a background choice names, or null when it is something else. */
+    static String scenery(String asset) {
+        if (asset == null || !asset.startsWith(SCENERY)) return null;
+        for (var scene : GachaOptions.Scene.values()) if (asset.equals(SCENERY + scene.picture + ".png")) return scene.picture;
+        return null;
     }
 
     /** A background the server chose for this banner takes the landscape's place. */
-    private static void own(ResonanceStage.View view, int banner, int w, int h) {
-        var settings = WishClient27.state.backgroundIndices == null ? null : WishClient27.state.backgroundIndices.get(banner);
-        if (settings == null || settings.modern == null) return;
-        var picture = picture(settings.modern.asset);
+    private static void own(ResonanceStage.View view, Backgrounds39.View modern, int w, int h) {
+        var picture = modern == null ? null : picture(modern.asset);
         if (picture == null) return;
         var texture = Minecraft.getInstance().getTextureManager().getTexture(picture.id());
         texture.setFilter(true, false);
@@ -104,9 +114,18 @@ final class ResonanceMenu {
         view.saturation = 1;
         view.hue = 0;
         view.dusk = false;
-        var at = BackgroundPlacement43.place(settings.modern, picture.width(), picture.height(), 0, 0, w, h);
-        if (at.x() <= 0 && at.y() <= 0 && at.x() + at.width() >= w && at.y() + at.height() >= h)
-            view.part = new float[] {-at.x() / (float) at.width(), -at.y() / (float) at.height(), w / (float) at.width(), h / (float) at.height()};
+        view.part = part(modern, picture, w, h);
+    }
+
+    /** The part of a picture that fills a window of this size: left, top, width and height from 0 to 1. It never leaves an empty edge. */
+    private static float[] part(Backgrounds39.View view, Picture picture, float w, float h) {
+        if (view.fit.equals("STRETCH")) return new float[] {0, 0, 1, 1};
+        boolean placed = view.fit.equals("COVER");
+        float scale = Math.max(w / picture.width(), h / picture.height()) * (placed ? Math.max(100, view.zoom) / 100f : 1);
+        float wide = Math.min(1, w / (picture.width() * scale)), tall = Math.min(1, h / (picture.height() * scale));
+        // Moving the picture to the right shows more of its left side.
+        float left = (1 - wide) / 2 - (placed ? (view.focusX - 50) / 100f * wide : 0), top = (1 - tall) / 2 - (placed ? (view.focusY - 50) / 100f * tall : 0);
+        return new float[] {Math.clamp(left, 0, 1 - wide), Math.clamp(top, 0, 1 - tall), wide, tall};
     }
 
     /** A picture that fills part of the menu, with its size. */
@@ -118,6 +137,7 @@ final class ResonanceMenu {
         // Fabric keeps its own copy of the background class, so its private parts are asked for by name.
         if (asset.startsWith("upload:")) {
             String id = asset.substring(7);
+            if (gone(asset)) return null;
             WishHud30.invoke(BackgroundClient39.class, "ensure", id);
             var texture = (ResourceLocation) ((Map<?, ?>) WishHud30.get(BackgroundClient39.class, "textures")).get(id);
             var size = (int[]) ((Map<?, ?>) WishHud30.get(BackgroundClient39.class, "dimensions")).get(asset);
@@ -129,11 +149,21 @@ final class ResonanceMenu {
         return new Picture(id, size[0], size[1]);
     }
 
+    /** Whether an uploaded picture is not on this server. Asking for it would be refused over and over, and each refusal stops an upload. */
+    static boolean gone(String asset) {
+        return asset.startsWith("upload:") && !BackgroundClient39.library.containsKey(asset.substring(7)) && !asset.substring(7).equals(BackgroundClient39.localId);
+    }
+
     /** How far the lake's light turns toward a banner's colour, in degrees. */
     private static float hue(Object banner, int id) {
         if (banner == null) return 0;
         var settings = WishClient27.state.backgroundIndices == null ? null : WishClient27.state.backgroundIndices.get(id);
-        var preset = settings == null || settings.modern == null ? null : Backgrounds39.preset(settings.modern.asset);
+        return hue(banner, settings == null ? null : settings.modern);
+    }
+
+    private static float hue(Object banner, Backgrounds39.View modern) {
+        var preset = modern == null ? null : Backgrounds39.preset(modern.asset);
+        if (banner == null && (preset == null || preset.id().equals("observatory"))) return 0;
         int rgb = preset != null && !preset.id().equals("observatory") ? preset.glow() : (Integer) WishHud30.get(banner, "accent");
         float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
         if (hsb[1] < .12f) return 0;
@@ -154,6 +184,7 @@ final class ResonanceMenu {
         int selected = WishHud30.remembered(u, BannerDirectHooks.normalizeSelectedForClient((Integer) WishHud30.get(owner, "cobbleBannerTest$selectedBanner")));
         WishHud30.set(owner, "cobbleBannerTest$selectedBanner", selected);
         Object banner = WishHud30.banners().get(selected);
+        if (WishHud30.get(owner, "state") instanceof GachaStateS2C known) multi = known.getMultiPullCount();
         s.hubness = still() ? s.hub ? 1 : 0 : Math.clamp(s.hubness + (s.hub ? 1 : -1) * step / .65f, 0, 1);
         boolean parallax = GachaOptions.Switch.PARALLAX.on();
         s.lookX = follow(s.lookX, parallax ? (.5f - mx / p.width()) * 16 : 0);
@@ -255,7 +286,7 @@ final class ResonanceMenu {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1, 1, 1, ResonanceArt.fade);
-        g.blit(WISHES[kind.ordinal()], 0, 0, 0f, 0f, 16, 16, 16, 16);
+        g.blit(WishModels.icon(kind), 0, 0, 0f, 0f, 16, 16, 16, 16);
         g.flush();
         RenderSystem.setShaderColor(1, 1, 1, 1);
         g.pose().popPose();
@@ -347,27 +378,46 @@ final class ResonanceMenu {
         if (enabled) hit(cx - 18, 47, 36, 44, run);
     }
 
-    /** The picture a banner shows on its tab: its own background, then its banner art. */
-    private static Picture art(Object banner) {
-        var saved = WishClient27.state.backgrounds == null ? null : WishClient27.state.backgrounds.get(WishHud30.str(banner, "id"));
-        var own = saved == null || saved.modern == null ? null : picture(saved.modern.asset);
-        if (own != null) return own;
+    /** A picture with the way it was placed. */
+    private record Shot(Picture picture, Backgrounds39.View view) {}
+
+    static final String STANDARD = "cobbleserverutils:textures/gui/banner_standard.png";
+
+    /** The picture that stands for a banner: the one chosen for it, or its menu background while it still has the standard art. */
+    private static Shot shot(Backgrounds39.Settings settings) {
+        if (settings == null) return null;
+        boolean standard = settings.legacy == null || STANDARD.equals(settings.legacy.asset) || Backgrounds39.preset(settings.legacy.asset) != null;
+        for (var view : standard ? new Backgrounds39.View[] {settings.modern, settings.legacy} : new Backgrounds39.View[] {settings.legacy, settings.modern}) {
+            var picture = view == null ? null : picture(view.asset);
+            if (picture != null) return new Shot(picture, view);
+        }
+        return null;
+    }
+
+    private static Shot shot(Object banner) {
+        var saved = shot(WishClient27.state.backgrounds == null ? null : WishClient27.state.backgrounds.get(WishHud30.str(banner, "id")));
+        if (saved != null) return saved;
         String texture = WishHud30.str(banner, "texture");
         try {
-            return picture(texture.startsWith(Backgrounds39.TOKEN) ? Backgrounds39.fromToken(texture).asset : texture);
+            var view = new Backgrounds39.View();
+            if (texture.startsWith(Backgrounds39.TOKEN)) view = Backgrounds39.fromToken(texture);
+            else view.asset = texture;
+            var picture = picture(view.asset);
+            return picture == null ? null : new Shot(picture, view);
         } catch (RuntimeException unreadable) {
             return null;
         }
     }
 
     /** A banner's picture in a slanted or straight window, or its colour when it has none. */
-    static void art(Object banner, float x, float y, float w, float h, float slant) {
-        var picture = art(banner);
-        if (picture != null) {
-            ResonanceArt.slanted(g, picture.id(), picture.width(), picture.height(), x, y, w, h, slant, 0xffffff);
+    static void art(Object banner, float x, float y, float w, float h, float slant) { art(shot(banner), (Integer) WishHud30.get(banner, "accent"), x, y, w, h, slant); }
+
+    private static void art(Shot shot, int rgb, float x, float y, float w, float h, float slant) {
+        if (shot != null) {
+            ResonanceArt.slanted(g, shot.picture().id(), part(shot.view(), shot.picture(), w, h), x, y, w, h, slant, 0xffffff);
             return;
         }
-        int accent = 0xff000000 | (Integer) WishHud30.get(banner, "accent");
+        int accent = 0xff000000 | rgb;
         shapes(false);
         int top = alpha(StatRadar.mix(0xff0b1a38, accent, .35), 1), low = alpha(StatRadar.mix(0xff081126, accent, .7), 1);
         AstralGfx.quad(x + slant, y, top, x, y + h, low, x + w - slant, y + h, low, x + w, y, top);
@@ -378,6 +428,12 @@ final class ResonanceMenu {
     private static void tab(Object banner, int id, List<Object> featured, float x, float w, float open, boolean on, boolean hover) {
         float y = 27, h = 82, slant = 17;
         art(banner, x + 1, y + 1, w - 2, h - 2, slant);
+        tabOver(id, featured, x, w, open, on, hover);
+    }
+
+    /** What lies over the picture of a tab: its shade, the featured rewards and the frame. */
+    private static void tabOver(int id, List<Object> featured, float x, float w, float open, boolean on, boolean hover) {
+        float y = 27, h = 82, slant = 17;
         shapes(false);
         int top = alpha(0x030817, .38), middle = alpha(0x0c1535, .12), low = alpha(0x04122b, .6);
         float part = h * .6f, lean = slant * .4f;
@@ -399,6 +455,80 @@ final class ResonanceMenu {
             ResonanceArt.ends(g, "banner_off", x, y, w, h, 40, 80, 1 - heat);
             ResonanceArt.ends(g, "banner_hover", x, y, w, h, 40, 80, heat);
         }
+    }
+
+    // ------------------------------------------------------------------ previews for the banner editor
+
+    /** How many wishes the larger button makes with most animations. */
+    private static int multi = 10;
+
+    /** The menu as players will see it with these pictures, in a 16 by 9 box. banner is its number, or -1 for a new one. */
+    static void preview(GuiGraphics graphics, Backgrounds39.Settings settings, String name, int banner, int x, int y, int w, int h) {
+        var window = Minecraft.getInstance().getWindow();
+        Object known = WishHud30.banners().get(banner);
+        var corner = graphics.pose().last().pose().transformPosition(new org.joml.Vector3f(x, y, 0));
+        var end = graphics.pose().last().pose().transformPosition(new org.joml.Vector3f(x + w, y + h, 0));
+        double real = window.getWidth() / (double) Math.max(1, window.getGuiScaledWidth());
+        int[] box = {(int) Math.round(corner.x * real), window.getHeight() - (int) Math.round(end.y * real), (int) Math.round((end.x - corner.x) * real), (int) Math.round((end.y - corner.y) * real)};
+        if (box[2] < 2 || box[3] < 2) return;
+        graphics.fill(x, y, x + w, y + h, 0xff07142a);
+        begin(graphics, new ArrayList<>(), -9999, -9999);
+        ResonanceArt.fade = 1;
+        scene(graphics, 0, 0, 0, hue(known, settings.modern), settings.modern, 1600, 900, box);
+        BackgroundClip43.begin(graphics, x, y, w, h);
+        var pose = graphics.pose();
+        pose.pushPose();
+        try {
+            pose.translate(x, y, 0);
+            pose.scale(w / 1600f, h / 900f, 1);
+            motes(1600);
+            var featured = known == null ? List.of() : Gallery32.featured(WishHud30.pool(banner));
+            for (int at = Math.min(3, featured.size()) - 1; at >= 0; at--) {
+                float[] place = place(at, featured.size());
+                int n = featured.size() == 3 ? at == 0 ? 1 : at == 1 ? 0 : 2 : at, size = Math.round(place[2] * .74f);
+                WishHud30.preview(g, featured.get(n), Math.round(place[0] - size / 2f), Math.round(place[1] - size), size, size, 900 + n);
+            }
+            tabs(settings, known, banner, List.copyOf(featured), 650, 300, true);
+            icon("seal", 86, 231, 25);
+            heading(known != null && (Boolean) WishHud30.get(known, "permanent") ? "Standard wish" : "Featured wish", 113, 236, 14, GOLD);
+            String clean = ResonanceText.clean(name);
+            float size = clean.length() > 15 ? 64 : 86, room = 504, line = 254;
+            var lines = names(clean, size, room);
+            while (size > 36 && (lines.size() * size > 200 || widest(lines, size) > room)) lines = names(clean, size -= 4, room);
+            for (String part : lines) {
+                title(part, 73, line + size * .83f, size, 0xfffff7e7);
+                line += size * .99f;
+            }
+            shapes(false);
+            AstralGfx.hgrad(78, line + 41, 423, line + 42.4f, alpha(0xfadca0, 1), alpha(0xfadca0, 0));
+            shapesEnd();
+            diamond(78, line + 41.7f, 5.5f, GOLD);
+            for (int i = 0; i < 2; i++) {
+                float at = i == 0 ? 958 : 1250, wide = i == 0 ? 264 : 294;
+                ResonanceArt.draw(g, i == 0 ? "single_idle" : "multi_idle", at, 794, wide, 78);
+                String label = "Wish ×" + (i == 0 ? 1 : settings.animation.equals(AstralLoom.ID) || settings.animation.equals(AstralLoom.COSMIC) ? multi : 5);
+                title(label, at + (wide - titleWidth(label, 24)) / 2, 842, 24, i == 0 ? CREAM : 0xff3a2408);
+            }
+        } finally {
+            graphics.flush();
+            graphics.disableScissor();
+            pose.popPose();
+        }
+    }
+
+    private static void tabs(Backgrounds39.Settings settings, Object known, int banner, List<Object> featured, float x, float w, boolean on) {
+        art(shot(settings), known == null ? 0x8ddadf : (Integer) WishHud30.get(known, "accent"), x + 1, 28, w - 2, 80, 17);
+        tabOver(900 + banner, featured.subList(0, Math.min(3, featured.size())), x, w, on ? 1 : 0, on, false);
+    }
+
+    /** The banner's tab, chosen and not chosen. The pose's units are the menu's own. */
+    static void previewTabs(GuiGraphics graphics, Backgrounds39.Settings settings, int banner) {
+        begin(graphics, new ArrayList<>(), -9999, -9999);
+        ResonanceArt.fade = 1;
+        Object known = WishHud30.banners().get(banner);
+        List<Object> featured = known == null ? List.of() : List.copyOf(Gallery32.featured(WishHud30.pool(banner)));
+        tabs(settings, known, banner, featured, 0, 300, true);
+        tabs(settings, known, banner, featured, 330, 200, false);
     }
 
     // ------------------------------------------------------------------ the stage

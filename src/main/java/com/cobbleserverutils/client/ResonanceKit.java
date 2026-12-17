@@ -222,22 +222,12 @@ final class ResonanceKit {
         wide("track", x, y, w, h, 1);
         share = eased("meter" + id, (float) Math.clamp(share, 0, 1), .5f, 0);
         if (share <= .002) return;
-        float left = x + w * .026f, all = w * .948f, top = y + h * .235f, high = h * .53f, filled = Math.max(high, (float) (all * share));
+        // From one of the track's arrowheads to the other.
+        float left = x + h * .43f, all = w - h * .86f, top = y + h * .25f, high = h * .5f, filled = Math.max(high, (float) (all * share));
         String fill = "fill_" + TIER_KEY[rank];
-        wide(fill, left - 2, top - 2.5f, filled + 4, high + 5, .22f);
-        wide(fill, left, top, filled, high, 1);
-        if (still()) return;
         double pass = time % 5 / 2.5;
-        if (pass > 1) return;
-        float centre = (float) (left + filled * (-.25 + 1.5 * pass)), half = Math.max(18, filled * .2f);
-        shapes(false);
-        float from = Math.max(left, centre - half), to = Math.min(left + filled, centre + half);
-        int parts = 12;
-        for (int i = 0; i < parts && to > from; i++) {
-            float a = from + (to - from) * i / parts, b = from + (to - from) * (i + 1) / parts;
-            AstralGfx.hgrad(a, top + 1, b, top + high - 1, alpha(0xffffff, .6 * (1 - Math.abs(a - centre) / half)), alpha(0xffffff, .6 * (1 - Math.abs(b - centre) / half)));
-        }
-        shapesEnd();
+        float half = Math.clamp(filled * .3f, 9, 60);
+        ResonanceArt.bar(g, fill, left, top, filled, high, (float) (left - half + (filled + 2 * half) * pass), half, still() || pass > 1 ? 0 : .75f);
     }
 
     // ------------------------------------------------------------------ buttons

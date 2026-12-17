@@ -63,14 +63,12 @@ public final class WishClient27 implements ClientModInitializer {
         g.drawString(net.minecraft.client.Minecraft.getInstance().font,"WISH TYPE",b[0]+24,b[1]+BannerBuilderSkin41.wishRow()+8,0xff94aabb);
         BannerBuilderSkin41.button(gui,b[0]+158,b[1]+BannerBuilderSkin41.wishRow(),276,24,(regularOnly()?"Gacha Wish":draft.label),0xff2e4763,0xff000000|draft.color);
         g.renderItem(new net.minecraft.world.item.ItemStack(WishTypes27.item(regularOnly()?WishKind27.GACHA:draft)),b[0]+135,b[1]+BannerBuilderSkin41.wishRow()+4);g.flush();
-        BackgroundClient39.builder(gui,w,h);
         BannerBuilderSkin41.preview(gui,w,h);
         if("ITEM".equals(field(BannerEditorHooks.class,"builderTab")) && b[2]>=880){
             BannerBuilderSkin41.button(gui,b[0]+755,b[1]+b[3]-66,108,24,"+ CUSTOM ITEM",0xff244b48,0xffacdccc);
         }
     }
     public static boolean builderClick(double x,double y,int w,int h){
-        if(BackgroundClient39.builderClick(x,y,w,h))return true;
         if(BannerBuilderSkin41.previewClick(x,y,w,h))return true;
         if(!"BUILDER".equals(field(BannerEditorHooks.class,"mode")))return false;
         if(field(com.cobbleserverutils.banner.PokemonEntrySettingsHooks.class,"openSpecies")!=null)return false;

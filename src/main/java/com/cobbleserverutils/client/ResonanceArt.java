@@ -172,7 +172,8 @@ final class ResonanceArt {
         Tex tex = get(name);
         if (tex == null) return;
         begin(g, tex.id);
-        box(x, y, w, h, .45f, 0, .55f, 1, 0xffffff, 1);
+        float part = Math.min(.1f, w / h * tex.height / tex.width) / 2;
+        box(x, y, w, h, .5f - part, 0, .5f + part, 1, 0xffffff, 1);
         end();
     }
 
@@ -186,6 +187,35 @@ final class ResonanceArt {
         box(x + end, y, w - 2 * end, h, u, 0, 1 - u, 1, 0xffffff, strength);
         box(x + w - end, y, end, h, 1 - u, 0, 1, 1, 0xffffff, strength);
         end();
+    }
+
+    /**
+     * A bar of light with round ends, at any length. Only as much of its picture is used as fits at its own scale: a
+     * picture squeezed lengthwise would be drawn from its smallest, blurred copy. With a shine, light passes over it,
+     * brightest at centre and gone half away from there; it brightens the picture itself, so it keeps to the round ends.
+     */
+    static void bar(GuiGraphics g, String name, float x, float y, float w, float h, float centre, float half, float shine) {
+        Tex tex = get(name);
+        if (tex == null || w <= 0) return;
+        float scale = tex.height / h / tex.width, end = Math.min(w / 2, .95f * h), cut = end * scale, middle = Math.min(1 - 2 * cut, (w - 2 * end) * scale);
+        float[][] parts = {{x, x + end, 0, cut}, {x + end, x + w - end, cut, cut + middle}, {x + w - end, x + w, 1 - cut, 1}};
+        begin(g, tex.id);
+        for (float[] part : parts) box(part[0], y, part[1] - part[0], h, part[2], 0, part[3], 1, 0xffffff, 1);
+        if (shine > 0) for (float[] part : parts) for (int i = 0, steps = part == parts[1] ? 24 : 4; i < steps; i++) {
+            float s = i / (float) steps, t = (i + 1f) / steps, a = part[0] + (part[1] - part[0]) * s, b = part[0] + (part[1] - part[0]) * t;
+            float p = light(a, centre, half) * shine, q = light(b, centre, half) * shine, u = part[2] + (part[3] - part[2]) * s, v = part[2] + (part[3] - part[2]) * t;
+            if (b <= a || p + q <= 0) continue;
+            corner(a, y, u, 0, 0xffffff, p, true);
+            corner(a, y + h, u, 1, 0xffffff, p, true);
+            corner(b, y + h, v, 1, 0xffffff, q, true);
+            corner(b, y, v, 0, 0xffffff, q, true);
+        }
+        end();
+    }
+
+    private static float light(float at, float centre, float half) {
+        float near = Math.max(0, 1 - Math.abs(at - centre) / half);
+        return near * near * (3 - 2 * near);
     }
 
     /**
@@ -225,8 +255,14 @@ final class ResonanceArt {
      * of its bottom edge.
      */
     static void slanted(GuiGraphics g, ResourceLocation picture, int pictureWidth, int pictureHeight, float x, float y, float w, float h, float slant, int rgb) {
+        float scale = Math.max(w / pictureWidth, h / pictureHeight), uw = w / (pictureWidth * scale), vh = h / (pictureHeight * scale);
+        slanted(g, picture, new float[] {(1 - uw) / 2, (1 - vh) / 2, uw, vh}, x, y, w, h, slant, rgb);
+    }
+
+    /** The same with a chosen part of the picture: left, top, width and height from 0 to 1. */
+    static void slanted(GuiGraphics g, ResourceLocation picture, float[] part, float x, float y, float w, float h, float slant, int rgb) {
         var texture = Minecraft.getInstance().getTextureManager().getTexture(picture);
-        float scale = Math.max(w / pictureWidth, h / pictureHeight), uw = w / (pictureWidth * scale), vh = h / (pictureHeight * scale), u = (1 - uw) / 2, v = (1 - vh) / 2, lean = slant / w * uw;
+        float u = part[0], v = part[1], uw = part[2], vh = part[3], lean = slant / w * uw;
         g.flush();
         texture.setFilter(true, false);
         begin(g, texture.getId());

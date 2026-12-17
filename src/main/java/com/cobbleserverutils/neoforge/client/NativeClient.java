@@ -2,12 +2,10 @@ package com.cobbleserverutils.neoforge.client;
 
 import com.cobbleserverutils.neoforge.*;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.extensions.common.*;
 
@@ -24,10 +22,6 @@ public final class NativeClient {
     @SubscribeEvent
     public static void machines(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(NativeMachines.TYPE.get(), com.cobbleserverutils.machine.client.MachineRenderer::new);
-    }
-    @SubscribeEvent
-    public static void models(ModelEvent.RegisterAdditional event) {
-        for (String name : WishMotion.PARTS) event.register(ModelResourceLocation.standalone(NativeItems.id("item/wish_motion/" + name)));
     }
     @SubscribeEvent
     public static void extensions(RegisterClientExtensionsEvent event) {
