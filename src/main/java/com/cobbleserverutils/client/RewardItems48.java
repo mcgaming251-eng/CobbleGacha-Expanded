@@ -11,7 +11,7 @@ public final class RewardItems48 {
   var registry=net.minecraft.core.registries.BuiltInRegistries.ITEM;
   if(raw.contains(":")){try{net.minecraft.resources.ResourceLocation id=net.minecraft.resources.ResourceLocation.parse(raw.trim());if(id!=null&&registry.containsKey(id))return new net.minecraft.world.item.ItemStack(registry.get(id));}catch(IllegalArgumentException ignored){}return null;}
   String lang=net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();int current=registry.keySet().size();
-  if(size!=current||!language.equals(lang)){names.clear();ambiguous.clear();for(net.minecraft.world.item.Item item:registry){var id=registry.getKey(item);if(id.toString().equals("minecraft:air"))continue;add(id.getPath(),item);add(item.getDescription().getString(),item);}size=current;language=lang;}
+  if(size!=current||!language.equals(lang)){names.clear();ambiguous.clear();for(net.minecraft.world.item.Item item:registry){var id=registry.getKey(item);if(id.toString().equals("minecraft:air"))continue;add(id.getPath(),item);add(com.cobbleserverutils.mode.CompanionRewards.title(new net.minecraft.world.item.ItemStack(item)),item);add(item.getDescription().getString(),item);}size=current;language=lang;}
   net.minecraft.world.item.Item item=names.get(key(raw));return item==null?null:new net.minecraft.world.item.ItemStack(item);
  }
 }

@@ -664,7 +664,7 @@ public final class Constellations {
                 profile.ledger.credit(id.toString(), count);
                 keep(player.server, player.getUUID(), profile);
             }
-            for (int i = 0; i < count; i++) Util.INSTANCE.giveStack(player, reward.copyWithCount(1));
+            for (int i = 0; i < count; i++) Util.INSTANCE.giveStack(player, CompanionRewards.prize(reward).copyWithCount(1));
             return;
         }
         String key = id.toString();
@@ -678,7 +678,7 @@ public final class Constellations {
                 profile.owned.add(key);
                 profile.ledger.credit(key, 1);
                 keep(player.server, player.getUUID(), profile);
-                Util.INSTANCE.giveStack(player, reward.copyWithCount(1));
+                Util.INSTANCE.giveStack(player, CompanionRewards.prize(reward).copyWithCount(1));
             } else extra++;
         }
         if (extra == 0) return;
@@ -808,7 +808,7 @@ public final class Constellations {
                 profile.ledger.credit(key, 1);
                 keep(player.server, player.getUUID(), profile);
             }
-            String name = token.getHoverName().getString();
+            String name = CompanionRewards.title(token);
             Util.INSTANCE.giveStack(player, token);
             return (fragment ? "The fragment" : "The Universal Star") + " became 1x " + name + ".";
         }

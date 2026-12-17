@@ -14,5 +14,6 @@ public final class FabricMachineClient implements ClientModInitializer {
         for (var kind : com.cobbleserverutils.economy.WishKind27.values())
             net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(com.cobbleserverutils.economy.WishTypes27.item(kind),
                 (stack, mode, poses, buffers, light, overlay) -> com.cobbleserverutils.client.WishModels.render(stack, poses, buffers, light, overlay));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> com.cobbleserverutils.client.BannerArt.install());
         BlockEntityRendererRegistry.register(MachineEntity.TYPE, MachineRenderer::new); }
 }

@@ -724,7 +724,7 @@ public final class BannerEditorHooks {
          try {
             var stack = BannerItemStacks.parse(entry.id, registries);
             if (stack.isEmpty()) problem = "missing";
-            else name = stack.getHoverName().getString();
+            else name = com.cobbleserverutils.mode.CompanionRewards.title(stack);
          } catch (Exception missing) {
             problem = "missing";
          }

@@ -78,7 +78,7 @@ final class ProgressPage71 {
   return ITEM_CACHE.computeIfAbsent(name.toLowerCase(Locale.ROOT),n->{
    if(itemsByName==null){
     itemsByName=new HashMap<>();
-    for(var it:net.minecraft.core.registries.BuiltInRegistries.ITEM){try{itemsByName.putIfAbsent(new ItemStack(it).getHoverName().getString().toLowerCase(Locale.ROOT),it);}catch(Exception ignored){}}
+    for(var it:net.minecraft.core.registries.BuiltInRegistries.ITEM){try{itemsByName.putIfAbsent(com.cobbleserverutils.mode.CompanionRewards.title(new ItemStack(it)).toLowerCase(Locale.ROOT),it);}catch(Exception ignored){}}
    }
    var it=itemsByName.get(n);return it==null?ItemStack.EMPTY:new ItemStack(it);
   });

@@ -174,7 +174,7 @@ final class ResonanceStats {
         var kind = CompanionRewards.kind(stack);
         if (kind != null) tags.add(kind.label);
         if (settings.getBoolean("Persistent")) tags.add("Never despawns");
-        if (settings.getBoolean("Own") && CompanionRewards.ownershipAvailable(entity)) tags.add("Already yours");
+        if (CompanionRewards.owned(stack, settings) && CompanionRewards.ownershipAvailable(entity)) tags.add("Already yours");
         if (settings.getBoolean("Glow")) tags.add("Glows");
         if (settings.getBoolean("Silent")) tags.add("Silent");
         lines(String.join("   ·   ", tags), side, 609, 16, 354, 22, MUTED);

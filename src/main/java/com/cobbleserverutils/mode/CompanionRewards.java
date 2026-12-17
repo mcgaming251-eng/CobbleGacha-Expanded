@@ -78,7 +78,7 @@ public final class CompanionRewards {
     }
 
     public enum Kind {
-        TOKEN("Summon token"), EGG("Spawn egg"), RANDOM("Summon book");
+        TOKEN("Summon token"), EGG("Spawn egg"), RANDOM("Summon book"), TOTEM("Totem");
         public final String label;
         Kind(String label) { this.label = label; }
     }
@@ -110,15 +110,23 @@ public final class CompanionRewards {
             case "gachawaifus" -> id.getPath().endsWith("_token") ? Kind.TOKEN : null;
             case "touhou_little_maid" -> id.getPath().equals("maid_spawn_egg") && stack.getItem() instanceof SpawnEggItem ? Kind.EGG : null;
             case "waifucraft" -> stack.getItem() instanceof SpawnEggItem
-                    ? Kind.EGG : id.getPath().equals("book_of_love") ? Kind.RANDOM : null;
+                    ? Kind.EGG : id.getPath().equals("book_of_love") ? Kind.RANDOM : totem(id) != null ? Kind.TOTEM : null;
             // Luna also has an older egg under the name waifu_companion; the list shows each companion once.
             case EVO -> stack.getItem() instanceof SpawnEggItem && !id.getPath().startsWith("waifu_companion") ? Kind.EGG : null;
             default -> null;
         };
     }
 
+    /** The WaifuCraft character a totem holds, or null for other items and the plain Totem of Waifu. */
+    private static ResourceLocation totem(ResourceLocation item) {
+        if (!item.getPath().startsWith("totem_")) return null;
+        var character = item.withPath(item.getPath().substring("totem_".length()));
+        return BuiltInRegistries.ENTITY_TYPE.containsKey(character) ? character : null;
+    }
+
     public static ResourceLocation entityId(ItemStack stack) {
         var kind = kind(stack);
+        if (kind == Kind.TOTEM) return totem(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         if (kind == Kind.EGG) return BuiltInRegistries.ENTITY_TYPE.getKey(((SpawnEggItem) stack.getItem()).getType(stack));
         if (kind != Kind.TOKEN) return null;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
@@ -131,6 +139,11 @@ public final class CompanionRewards {
                 .map(type -> type.getDescription()).orElseGet(stack::getHoverName);
     }
 
+    /** The item's name in results and history. Every WaifuCraft totem has the same one, so hers tells whose it is. */
+    public static String title(ItemStack stack) {
+        return kind(stack) == Kind.TOTEM && !stack.has(DataComponents.CUSTOM_NAME) ? "Totem of " + name(stack).getString() : stack.getHoverName().getString();
+    }
+
     public static List<String> filterItemSearch(List<String> ids, String source) {
         if (!"items_only".equalsIgnoreCase(source) || !GachaProfiles.usesCompanions()) return ids;
         var companions = GachaProfiles.companionRewards().stream().map(ResourceLocation::toString).collect(java.util.stream.Collectors.toSet());
@@ -138,7 +151,67 @@ public final class CompanionRewards {
     }
 
     public static boolean ownershipAvailable(LivingEntity entity) {
-        return entity instanceof TamableAnimal && (evo(entity) || maidTaming(entity.getClass()) != null);
+        return entity instanceof TamableAnimal && (evo(entity) || waifucraft(entity) || maidTaming(entity.getClass()) != null);
+    }
+
+    /** Whether the companion belongs to whoever summons her. A totem reward does so unless the banner says otherwise. */
+    public static boolean owned(ItemStack stack, CompoundTag settings) {
+        return settings.contains("Own") ? settings.getBoolean("Own") : kind(stack) == Kind.TOTEM;
+    }
+
+    /** What a banner hands out. A totem says that it was won, because one from elsewhere keeps to its own mod's rules. */
+    public static ItemStack prize(ItemStack reward) {
+        var settings = settings(reward);
+        if (kind(reward) != Kind.TOTEM || settings.contains("Own")) return reward;
+        settings.putBoolean("Own", true);
+        return configure(reward, settings);
+    }
+
+    private static boolean waifucraft(LivingEntity entity) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals("waifucraft");
+    }
+
+    /**
+     * WaifuCraft remembers how fond each character is of each player, and her totem only brings her back tame from level 3.
+     * Without it she would be a stranger again the first time she returns from her totem.
+     */
+    private static void befriend(TamableAnimal pet, ServerPlayer summoner) {
+        pet.tame(summoner);
+        pet.setPersistenceRequired();
+        pet.level().broadcastEntityEvent(pet, (byte) 7);
+        String character = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).getPath();
+        if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.fromNamespaceAndPath("waifucraft", "totem_" + character))) return;
+        try {
+            var key = Class.forName("net.mcreator.waifucraft.network.WaifucraftModVariables", true, pet.getClass().getClassLoader()).getField("PLAYER_VARIABLES").get(null);
+            var variables = summoner.getClass().getMethod("getData", java.util.function.Supplier.class).invoke(summoner, key);
+            var level = fondness(variables.getClass(), character);
+            if (level.getDouble(variables) >= 3) return;
+            level.setDouble(variables, 3);
+            variables.getClass().getMethod("markSyncDirty").invoke(variables);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("The WaifuCraft companion {} was tamed without her starting affection", character, failure);
+        }
+    }
+
+    /** The mod shortens some names: earth_chan is level_earthchan and hex_maniac is level_hex. */
+    static java.lang.reflect.Field fondness(Class<?> variables, String character) throws NoSuchFieldException {
+        for (String name : List.of(character, character.replace("_", ""), character.split("_")[0])) {
+            try {
+                return variables.getField("level_" + name);
+            } catch (NoSuchFieldException next) {
+                // Tried under the next spelling.
+            }
+        }
+        throw new NoSuchFieldException("level_" + character);
+    }
+
+    /** Marks a name as given by a player, so WaifuCraft writes it on her totem. */
+    private static void keepNickname(LivingEntity entity) {
+        try {
+            ((CompoundTag) entity.getClass().getMethod("getPersistentData").invoke(entity)).putBoolean("named", true);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("Could not keep the name of a WaifuCraft companion", failure);
+        }
     }
 
     private static boolean evo(LivingEntity entity) {
@@ -232,6 +305,10 @@ public final class CompanionRewards {
             tameEvo(pet, summoner);
             return;
         }
+        if (waifucraft(entity)) {
+            befriend(pet, summoner);
+            return;
+        }
         var tame = maidTaming(entity.getClass());
         if (tame == null) return;
         try {
@@ -262,7 +339,7 @@ public final class CompanionRewards {
     /** A plain summon item whose companion belongs to whoever uses it, for the providers that otherwise summon a stranger. */
     public static ItemStack ownedCopy(ItemStack plain) {
         var id = entityId(plain);
-        if (id == null || !id.getNamespace().equals(EVO) && !id.getNamespace().equals("touhou_little_maid")) return plain;
+        if (id == null || id.getNamespace().equals("gachawaifus")) return plain;
         var own = new CompoundTag();
         own.putBoolean("Own", true);
         return configure(plain, own);
@@ -443,6 +520,7 @@ public final class CompanionRewards {
         summon.applied = true;
         apply(living, summon.settings);
         if (evo(living)) keepEvoGear(living);
+        if (waifucraft(living) && living.hasCustomName()) keepNickname(living);
     }
 
     public static void onSpawned(Entity entity) {

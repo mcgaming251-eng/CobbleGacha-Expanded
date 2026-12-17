@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;import net.neoforged.api.distmarker.Dist;i
 public final class NativeMenuClient {
  private static boolean initialized;
  private static void initialize(){if(initialized)return;initialized=true;ServerUtilsClient.INSTANCE.onInitializeClient();new WishClient27().onInitializeClient();new ShopClient67().onInitializeClient();new QuestClient67().onInitializeClient();var bus=NeoForge.EVENT_BUS;
+ bus.addListener((ClientTickEvent.Post e)->com.cobbleserverutils.client.BannerArt.install());
  bus.addListener((ClientTickEvent.Post e)->ClientTickEvents.END_CLIENT_TICK.invoker().onEndTick(Minecraft.getInstance()));
  bus.addListener((ClientPlayerNetworkEvent.LoggingIn e)->{var mc=Minecraft.getInstance();ClientPlayConnectionEvents.JOIN.invoker().onPlayReady(mc.getConnection(),null,mc);});
  bus.addListener((ClientPlayerNetworkEvent.LoggingOut e)->{var mc=Minecraft.getInstance();ClientPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(mc.getConnection(),mc);});

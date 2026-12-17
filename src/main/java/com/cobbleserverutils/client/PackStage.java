@@ -132,7 +132,7 @@ final class PackStage {
             for (Object entry : WishHud30.pool((Integer) WishHud30.get(owner, "cobbleBannerTest$selectedBanner"))) {
                 if (Boolean.TRUE.equals(WishHud30.get(entry, "pokemon")) || !tier.equalsIgnoreCase(WishHud30.str(entry, "tier"))) continue;
                 if (WishHud30.invoke(entry, "getStack") instanceof ItemStack stack && CompanionRewards.kind(stack) != null
-                        && RewardItems48.key(stack.getHoverName().getString()).equals(won)) return new PrismCard(rarity, description, stack);
+                        && RewardItems48.key(CompanionRewards.title(stack)).equals(won)) return new PrismCard(rarity, description, stack);
             }
         } catch (RuntimeException unknown) {
             // The card then shows the companion as its mod made it.
@@ -308,7 +308,7 @@ final class PackStage {
     }
 
     private static PrismCard sample(int rarity, List<ItemStack> companions, int at, String otherwise) {
-        return at < companions.size() ? new PrismCard(rarity, "1x " + companions.get(at).getHoverName().getString(), companions.get(at)) : new PrismCard(rarity, otherwise);
+        return at < companions.size() ? new PrismCard(rarity, "1x " + CompanionRewards.title(companions.get(at)), companions.get(at)) : new PrismCard(rarity, otherwise);
     }
 
     // ------------------------------------------------------------------ sound

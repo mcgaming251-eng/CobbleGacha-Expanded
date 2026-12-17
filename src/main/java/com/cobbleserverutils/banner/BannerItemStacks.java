@@ -173,6 +173,6 @@ public final class BannerItemStacks {
             Util.INSTANCE.giveStack(recipient, stack.copyWithCount(count));
             remaining -= count;
         }
-        return amount + "x " + stack.getHoverName().getString();
+        return amount + "x " + com.cobbleserverutils.mode.CompanionRewards.title(stack);
     }
 }

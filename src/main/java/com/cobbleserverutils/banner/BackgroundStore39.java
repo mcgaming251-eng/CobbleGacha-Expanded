@@ -81,11 +81,12 @@ public final class BackgroundStore39 {
         return root.resolve("images").resolve(id+".png");
     }
     public void export() throws IOException {
-        Path exports = root.resolve("exports"); Files.createDirectories(exports); Files.createDirectories(world.resolve("datapacks"));
+        Path exports = root.resolve("exports"); Files.createDirectories(exports);
         List<Backgrounds39.Image> snapshot=catalog();String library = Backgrounds39.JSON.toJson(snapshot);
         Path resource = exports.resolve("cobblegacha-backgrounds-resourcepack.zip");
         pack(resource,34,library,true,snapshot);
-        pack(world.resolve("datapacks/cobblegacha-background-library.zip"),48,library,false,snapshot);
+        // Not in the world's datapacks folder: Minecraft keeps those files open, so Windows would refuse every later export.
+        pack(world.resolve("data/cobblegacha-backgrounds/exports/cobblegacha-background-library.zip"),48,library,false,snapshot);
     }
     private void pack(Path target,int format,String library,boolean resources,List<Backgrounds39.Image> snapshot) throws IOException {
         Path temporary = Files.createTempFile(target.getParent(),"background-pack-",".tmp");

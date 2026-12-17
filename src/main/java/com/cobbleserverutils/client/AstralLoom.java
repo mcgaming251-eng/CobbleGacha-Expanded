@@ -242,7 +242,7 @@ public final class AstralLoom {
             if (item == null) item = RewardItems48.resolve(r.name);
             if (item instanceof ItemStack stack && !stack.isEmpty()) {
                 r.stack = stack;
-                if (r.name.isBlank()) r.name = stack.getHoverName().getString();
+                if (r.name.isBlank()) r.name = com.cobbleserverutils.mode.CompanionRewards.title(stack);
             }
         }
     }
@@ -1419,7 +1419,7 @@ public final class AstralLoom {
             Reward r = new Reward();
             r.tier = Math.max(0, Math.min(4, tier));
             r.stack = sample;
-            r.name = sample.getHoverName().getString();
+            r.name = com.cobbleserverutils.mode.CompanionRewards.title(sample);
             r.description = r.name;
             s.rewards.add(r);
             previewSession = s;

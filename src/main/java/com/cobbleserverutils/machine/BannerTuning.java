@@ -94,7 +94,7 @@ public final class BannerTuning {
                 var stack=r.group?p.getOffhandItem():p.getMainHandItem();if(stack.isEmpty())throw new IllegalArgumentException("Hold the custom item in that hand first.");
                 // Serialize directly from the authoritative server stack. Some mods do not sync all components to clients.
                 String data=stack.copyWithCount(1).save(p.registryAccess()).toString();byte[] bytes=data.getBytes(StandardCharsets.UTF_8);if(bytes.length>4096)throw new IllegalArgumentException("Item component data exceeds 4096 bytes.");
-                var row=new MachineWire.Row();row.id="cobblegacha:stack/s"+HexFormat.of().formatHex(bytes);row.label=stack.getHoverName().getString();view.rows.add(row);view.section="BANNER_ITEM";view.message="Copied full server item data.";
+                var row=new MachineWire.Row();row.id="cobblegacha:stack/s"+HexFormat.of().formatHex(bytes);row.label=com.cobbleserverutils.mode.CompanionRewards.title(stack);view.rows.add(row);view.section="BANNER_ITEM";view.message="Copied full server item data.";
             }else{
                 if(r.action.equals("BANNER_SAVE")){if(r.tuning==null||!r.id.equals(r.tuning.banner))throw new IllegalArgumentException("Select a banner.");save(r.tuning);view.message="Banner rates and Wishprism prices saved.";}
                 else if(!r.action.equals("BANNER_OPEN"))throw new IllegalArgumentException("Unknown banner operation");view.tuning=read(r.id);if(r.action.equals("BANNER_SAVE")){for(var method:Class.forName("com.cobbleserverutils.banner.BannerPoolServerNet").getMethods())if(method.getName().equals("send")&&method.getParameterCount()==1){method.invoke(null,p);break;}}

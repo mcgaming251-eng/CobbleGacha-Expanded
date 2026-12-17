@@ -30,7 +30,7 @@ public final class CompatibleMods {
         new Info("cobblemonarmory", "Cobblemon Armory", false, "Pokémon armour and weapons."),
         new Info("gachawaifus", "Gacha Odyssey", true, "Companion tokens."),
         new Info("touhou_little_maid", "Touhou Little Maid", true, "Maid companions."),
-        new Info("waifucraft", "WaifuCraft", true, "Companion spawn eggs."),
+        new Info("waifucraft", "WaifuCraft", true, "Character totems and mob-waifu spawn eggs. NeoForge only."),
         new Info(CompanionRewards.EVO, "Evo Waifu Companions", true, "Companion spawn eggs. NeoForge only."),
         new Info("armourers_workshop", "Armourer's Workshop", true, "Custom outfits for companion rewards.")
     );

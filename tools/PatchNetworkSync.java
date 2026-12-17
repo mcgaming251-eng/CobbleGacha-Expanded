@@ -83,6 +83,9 @@ public final class PatchNetworkSync implements Opcodes {
                     wrapped += 2;
                 }
                 for (var method : new ArrayList<>(node.methods)) {
+                    // Fabric's library export belongs outside the world's datapacks folder too, where Minecraft holds the file open.
+                    if(node.name.equals(PREFIX+"banner/BackgroundStore39"))for(var instruction:method.instructions.toArray())
+                        if(instruction instanceof LdcInsnNode text&&"datapacks/cobblegacha-background-library.zip".equals(text.cst))text.cst="data/cobblegacha-backgrounds/exports/cobblegacha-background-library.zip";
                     if(node.name.equals(PREFIX+"banner/BannerEditorServerNet")&&method.name.equals("process"))for(var instruction:method.instructions.toArray()){
                         if(instruction instanceof InvokeDynamicInsnNode dynamic)for(int i=0;i<dynamic.bsmArgs.length;i++)if(dynamic.bsmArgs[i] instanceof String value){String changed=value.replace("Created banner ","Created draft banner ").replace("Created copy ","Created draft copy ");if(changed.equals("Created \u0001"))changed="Created draft \u0001";if(!value.equals(changed)){dynamic.bsmArgs[i]=changed;wrapped++;}}
                     }

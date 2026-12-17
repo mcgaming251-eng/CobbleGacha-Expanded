@@ -57,7 +57,7 @@ public final class BannerSimulation {
         pool.add(c);
     }
     private static void addItem(PullSimulation.Model m,List<PullSimulation.Choice> pool,String id,int min,int max,double weight,HolderLookup.Provider registries){
-        if(weight<=0)return;try{var stack=BannerItemStacks.parse(id,registries);if(stack.isEmpty()||min<1||max<min||max>1_000_000)throw new IllegalArgumentException();var c=new PullSimulation.Choice();c.id=id.length()>160?"custom-stack/"+Integer.toHexString(id.hashCode()):id;c.label=stack.getHoverName().getString();c.min=min;c.max=max;
+        if(weight<=0)return;try{var stack=BannerItemStacks.parse(id,registries);if(stack.isEmpty()||min<1||max<min||max>1_000_000)throw new IllegalArgumentException();var c=new PullSimulation.Choice();c.id=id.length()>160?"custom-stack/"+Integer.toHexString(id.hashCode()):id;c.label=com.cobbleserverutils.mode.CompanionRewards.title(stack);c.min=min;c.max=max;
             c.featured=BannerItemStacks.featured(stack);c.weight=m.customPools&&!c.featured?1:weight;pool.add(c);}catch(Exception e){m.warnings.add("Invalid item or quantity: "+(id.length()>100?id.substring(0,100)+"...":id));}}
     public static CompletableFuture<PullSimulation.Report> submit(PullSimulation.Model model,int count,int batch,long seed){try{return CompletableFuture.supplyAsync(()->PullSimulation.run(model,count,batch,seed),WORKER);}catch(RejectedExecutionException ex){return CompletableFuture.failedFuture(new IllegalStateException("Simulator is busy. Try again after the current test finishes."));}}
     public static CompletableFuture<?> web(String json,String identity)throws Exception{

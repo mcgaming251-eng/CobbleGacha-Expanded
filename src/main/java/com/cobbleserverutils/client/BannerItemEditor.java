@@ -48,7 +48,7 @@ public final class BannerItemEditor extends net.minecraft.client.gui.screens.Scr
     public static String builderName(String id) {
         if (!BannerItemStacks.encoded(id)) return (String)WishHud30.invoke(BannerEditorHooks.class,"pretty",id);
         var stack = preview(id);
-        return stack == null ? "Custom item" : stack.getHoverName().getString();
+        return stack == null ? "Custom item" : com.cobbleserverutils.mode.CompanionRewards.title(stack);
     }
 
     private static net.minecraft.world.item.ItemStack preview(String id) {

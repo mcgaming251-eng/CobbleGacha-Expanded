@@ -68,11 +68,13 @@ public final class BackgroundServer39 {
                             BackgroundStore39 current=store;
                             IO.execute(()->{
                                 Backgrounds39.Image added=null;String failure=null;
-                                try { added=current.add(name,image);current.export(); }catch(Exception e){failure=e.getMessage();}
+                                try { added=current.add(name,image); }catch(Exception e){failure=e.getMessage();}
+                                // The picture is safe by now; the portable copies are only an extra.
+                                if(failure==null)try { current.export(); }catch(Exception e){System.err.println("[CobbleGacha] The background library's copies could not be written: "+e);}
                                 Backgrounds39.Image result=added;String error=failure;
                                 context.server().execute(()->{
                                     processing.remove(playerId);if(store!=current)return;
-                                    if(error!=null){error(player,"", "Image processing/export failed: "+error);catalog(player);return;}
+                                    if(error!=null){error(player,"", "The picture could not be saved: "+error);catalog(player);return;}
                                     var reply=new BackgroundTransfer39.Message();reply.op="UPLOADED";reply.id=result.id();reply.name=result.name();send(player,reply);
                                     for(var online:context.server().getPlayerList().getPlayers())catalog(online);
                                 });

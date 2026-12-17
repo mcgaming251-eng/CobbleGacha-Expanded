@@ -429,6 +429,8 @@ public final class BackgroundScreen39 extends Screen implements NeonEditor {
     /** What went wrong with a picture, leaving out the messages about ordinary progress. */
     private static String failure() {
         String status = BackgroundClient39.status;
+        // Servers before alpha.66 also say this when only their spare copy of the library failed.
+        if (status.startsWith("Image processing/export failed") && BackgroundClient39.library.containsKey(BackgroundClient39.localId)) return "";
         for (String start : List.of("Added", "Local preview", "Uploading", "Preparing", "Choose a PNG or JPEG image...")) if (status.startsWith(start)) return "";
         return status;
     }

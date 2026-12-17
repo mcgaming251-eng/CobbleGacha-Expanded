@@ -324,10 +324,14 @@ public final class BannerCompanionScreen extends AdminScreenBase {
 
     /** A setting card with an icon, a description and GPT's Quick Switch; clicking anywhere on it flips the setting. */
     private void toggle(int x, int y, int width, String label, String description, String setting, ItemStack icon, int accent) {
-        boolean on = settings.getBoolean(setting);
+        boolean on = setting.equals("Own") ? CompanionRewards.owned(source, settings) : settings.getBoolean(setting);
         widget(x, y, width, 38, label, description + ". Currently " + (on ? "on" : "off") + ".", () -> {
             if (!captureDetails()) return;
-            if (settings.getBoolean(setting)) settings.remove(setting);
+            // A totem belongs to the summoner unless it says no, so there the plain setting is on.
+            if (setting.equals("Own") && CompanionRewards.owned(source, new CompoundTag())) {
+                if (on) settings.putBoolean(setting, false);
+                else settings.remove(setting);
+            } else if (on) settings.remove(setting);
             else settings.putBoolean(setting, true);
             refreshPreview();
             init();
@@ -619,7 +623,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         String name = CompanionRewards.name(source).getString();
         float nameScale = font.width(name) * 2 <= 250 ? 2f : 1.5f;
         scaledText(graphics, Component.literal(font.plainSubstrByWidth(name, (int) (250 / nameScale))), 44, 90, nameScale, TEXT);
-        text(graphics, source.getHoverName().getString(), 44, 112, VIO, 250);
+        text(graphics, CompanionRewards.title(source), 44, 112, VIO, 250);
         RewardModelPreview.draw(graphics, preview, MODEL_X, MODEL_Y, MODEL_W, MODEL_H, turn[0], turn[1], zoom, panX, pan);
         if (kind != CompanionRewards.Kind.RANDOM) {
             String hint = zoom > 1.01f ? "Drag to rotate - right-drag to move" : "Drag to rotate - scroll to zoom";
@@ -680,7 +684,7 @@ public final class BannerCompanionScreen extends AdminScreenBase {
         g.drawString(font, "Maximum", X + 162, y + 5, MUTED, false);
         item(g, source, X + 310, y + 18, 20);
         int low = parse(minimum, 1), high = parse(maximum, low);
-        String noun = kind == CompanionRewards.Kind.EGG ? "egg" : kind == CompanionRewards.Kind.RANDOM ? "book" : "token";
+        String noun = kind == CompanionRewards.Kind.EGG ? "egg" : kind == CompanionRewards.Kind.TOTEM ? "totem" : kind == CompanionRewards.Kind.RANDOM ? "book" : "token";
         String amount = low == high ? "exactly " + low + " " + noun + (low == 1 ? "" : "s") : low + " to " + high + " " + noun + "s";
         g.drawString(font, "Each pull gives", X + 338, y + 16, MUTED, false);
         g.drawString(font, amount, X + 338, y + 29, TEXT, false);
