@@ -30,11 +30,11 @@ public final class ItemEditorScreen extends AdminScreenBase {
             OFF = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "textures/gui/switch/quick_switch_off.png");
 
     private enum Tab {
-        PRISM("Potential Prism", NeonSkin.Tone.VIOLET), STARS("Star Fragment", NeonSkin.Tone.GOLD);
+        PRISM("Potential Prism", NeonSkin.Tone.VIOLET), STARS("Star Fragment", NeonSkin.Tone.GOLD), REVIVE("Companion revival", NeonSkin.Tone.MINT);
         final String label;
         final NeonSkin.Tone tone;
         Tab(String label, NeonSkin.Tone tone) { this.label = label; this.tone = tone; }
-        Item item() { return this == PRISM ? Economy67.IV_PRISM : StarItem.fragment; }
+        Item item() { return this == PRISM ? Economy67.IV_PRISM : this == STARS ? StarItem.fragment : net.minecraft.world.item.Items.TOTEM_OF_UNDYING; }
     }
     private record Label(int x, int y, int width, String name, String about) {}
 
@@ -98,7 +98,7 @@ public final class ItemEditorScreen extends AdminScreenBase {
     }
 
     @Override protected String subtitle() {
-        return tab == Tab.PRISM ? "What the Potential Prism does, how often it may be used, and what it costs." : "What companions gain from each star. Universal Stars light the same stars.";
+        return tab == Tab.PRISM ? "What the Potential Prism does, how often it may be used, and what it costs." : tab == Tab.REVIVE ? "Whether fallen companions can come back, and what that costs." : "What companions gain from each star. Universal Stars light the same stars.";
     }
 
     // ------------------------------------------------------------------ talking to the server
@@ -160,12 +160,13 @@ public final class ItemEditorScreen extends AdminScreenBase {
             }, s -> s.get()) {
                 @Override protected void renderWidget(GuiGraphics g, int mx, int my, float dt) { tab(g, each, getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused()); }
             });
-            help.add(button, each.label, each == Tab.PRISM ? "Raises the IVs of a Pokemon." : "Extra copies of a companion, the stars they light, and what each star gives.");
+            help.add(button, each.label, each == Tab.PRISM ? "Raises the IVs of a Pokemon." : each == Tab.REVIVE ? "Bring fallen companions back for a price, or refund them." : "Extra copies of a companion, the stars they light, and what each star gives.");
         }
         button(812, 20, 120, "Back", this::onClose);
         if (tab == Tab.PRISM ? prism == null : stars == null) return;
         if (tab == Tab.PRISM) prismLayout();
-        else starLayout();
+        else if (tab == Tab.STARS) starLayout();
+        else reviveLayout();
         button(660, 490, 124, "Undo changes", "Go back to what is saved on the server.", () -> {
             if (tab == Tab.PRISM) prism = PotentialPrismRules25.copySettings(savedPrism);
             else stars = copy(settings.stars);
@@ -243,6 +244,25 @@ public final class ItemEditorScreen extends AdminScreenBase {
         }
     }
 
+    private void reviveLayout() {
+        toggle(34, 428, 0, "Companions can be revived", "Off shows a Refund button instead of Revive.", () -> stars.revive, () -> { stars.revive = !stars.revive; init(); });
+        label(46, 1, 308, "Price of a revival", "What a player pays each time. 0 makes it free.");
+        box(364, row(1) + 17, 90, "Price of a revival", "From 0 to " + StarRules.MOST_PRICE + ". 0 makes it free.", stars.price, 0, StarRules.MOST_PRICE, value -> stars.price = value);
+        label(46, 2, 308, "Currency", "Used for the price and for refunds.");
+        button(344, row(2) + 17, 110, StarRules.currencyName(stars.currency), "Click to change between Wishlight, Wishprism and Wishstone.", () -> {
+            stars.currency = StarRules.CURRENCIES.get((StarRules.CURRENCIES.indexOf(stars.currency) + 1) % StarRules.CURRENCIES.size());
+            init();
+        });
+        label(46, 3, 308, "Refund", "Paid for a fallen companion while reviving is off.");
+        box(364, row(3) + 17, 90, "Refund", "From 0 to " + StarRules.MOST_PRICE + ". 0 gives no refund.", stars.payback, 0, StarRules.MOST_PRICE, value -> stars.payback = value);
+    }
+
+    private static final String[][] FACTS = {
+            {"Which companions", "Those whose own mod cannot bring them back. Gacha Waifus, Touhou maids and WaifuCraft totems keep their own way."},
+            {"What comes back", "The same companion with name, stats, affection and gear. While reviving is on, nothing drops when one falls."},
+            {"Who is refunded", "Only companions won from the gacha, once for each one won. Eggs from elsewhere or bought with a Universal Star are not."},
+            {"The stars", "Each player has one companion of a kind with the stars. The Constellations page lets the player give them to another."}};
+
     // ------------------------------------------------------------------ rows
 
     private void label(int x, int index, int width, String name, String about) { labels.add(new Label(x, row(index), width, name, about)); }
@@ -299,6 +319,20 @@ public final class ItemEditorScreen extends AdminScreenBase {
         if (tab == Tab.PRISM) {
             panel(g, 26, 444, "What one use does", NeonSkin.Tone.VIOLET, true);
             panel(g, 486, 446, "Limit and shop", NeonSkin.Tone.ICE, true);
+        } else if (tab == Tab.REVIVE) {
+            panel(g, 26, 444, "Rules", NeonSkin.Tone.MINT, false);
+            for (int i = 0; i < 4; i++) NeonSkin.rule(g, 46, row(i), 404);
+            panel(g, 486, 446, "How it works", NeonSkin.Tone.ICE, false);
+            int y = TOP + 42;
+            for (var fact : FACTS) {
+                NeonSkin.bigHeading(g, fact[0], 506, y, 1.1f);
+                y += 16;
+                for (var line : font.split(Component.literal(fact[1]), 406)) {
+                    g.drawString(font, line, 506, y, NeonSkin.LABEL, false);
+                    y += 11;
+                }
+                y += 15;
+            }
         } else {
             panel(g, 26, 324, "Rules", NeonSkin.Tone.MINT, true);
             panel(g, 366, 566, "What each star gives", NeonSkin.Tone.GOLD, false);

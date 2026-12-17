@@ -1,0 +1,99 @@
+package com.cobbleserverutils.client;
+
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix4f;
+
+/** One side of a card, drawn flat into its own picture so that it can then be turned in perspective. */
+final class CardFace {
+    private TextureTarget target;
+    private boolean painted;
+
+    boolean painted() { return painted; }
+
+    /**
+     * Draws the side in units of 168 x 240. The picture is laid over the window's lower left corner, so that everything
+     * which clips by the window's own pixels, such as the Pokemon previews, still clips in the right place.
+     */
+    void paint(GuiGraphics g, int height, String mask, Runnable drawing) {
+        int outline = PrismArt.get(mask);
+        if (outline == 0) return;
+        int width = Math.round(height * .7f);
+        var window = Minecraft.getInstance().getWindow();
+        double gui = window.getGuiScale();
+        g.flush();
+        int bound = GlStateManager.getBoundFramebuffer();
+        int[] view = {GlStateManager.Viewport.x(), GlStateManager.Viewport.y(), GlStateManager.Viewport.width(), GlStateManager.Viewport.height()};
+        var pose = g.pose();
+        pose.pushPose();
+        RenderSystem.backupProjectionMatrix();
+        float fade = ResonanceArt.fade;
+        ResonanceArt.fade = 1;
+        try {
+            if (target == null) target = new TextureTarget(width, height, true, Minecraft.ON_OSX);
+            else if (target.width != width || target.height != height) target.resize(width, height, Minecraft.ON_OSX);
+            target.setClearColor(0, 0, 0, 1);
+            target.clear(Minecraft.ON_OSX);
+            target.bindWrite(true);
+            var flat = new Matrix4f(RenderSystem.getProjectionMatrix());
+            flat.m00((float) (2 * gui / width)).m30(-1).m11((float) (-2 * gui / height)).m31((float) (1 + 2d * (window.getHeight() - height) / height));
+            RenderSystem.setProjectionMatrix(flat, VertexSorting.ORTHOGRAPHIC_Z);
+            pose.last().pose().identity();
+            pose.last().normal().identity();
+            pose.translate(0, (window.getHeight() - height) / gui, 0);
+            pose.scale((float) (height / gui / 240), (float) (height / gui / 240), 1);
+            drawing.run();
+            g.flush();
+            // Makes the card solid, then wipes away what the mask shows to be outside its rounded outline. The mask has to
+            // be of the outside, as the game's shader skips the faint parts of a texture.
+            PrismPen.begin(g, 1, false);
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            PrismPen.across(-1, -1, 170, 242, 0xffffffff, 0xffffffff);
+            PrismPen.end();
+            ResonanceArt.begin(g, outline);
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            ResonanceArt.corner(0, 0, 0, 0, 0xffffff, 1, false);
+            ResonanceArt.corner(0, 240, 0, 1, 0xffffff, 1, false);
+            ResonanceArt.corner(168, 240, 1, 1, 0xffffff, 1, false);
+            ResonanceArt.corner(168, 0, 1, 0, 0xffffff, 1, false);
+            ResonanceArt.end();
+            GlStateManager._bindTexture(target.getColorTextureId());
+            PrismArt.smooth();
+            painted = true;
+        } finally {
+            ResonanceArt.fade = fade;
+            RenderSystem.restoreProjectionMatrix();
+            pose.popPose();
+            GlStateManager._glBindFramebuffer(0x8D40, bound);
+            GlStateManager._viewport(view[0], view[1], view[2], view[3]);
+        }
+    }
+
+    /**
+     * Shows the side around the pose's origin. width is how wide it looks while turning; depth is how much farther its
+     * right edge is than its left, as a share of the viewing distance.
+     */
+    void show(GuiGraphics g, double width, double height, double depth, double alpha) {
+        if (!painted || alpha <= 0) return;
+        int steps = Math.abs(depth) < 1e-4 ? 1 : 48;
+        ResonanceArt.begin(g, target.getColorTextureId());
+        for (int i = 0; i < steps; i++) {
+            double a = i / (double) steps - .5, b = (i + 1d) / steps - .5, k = 1 / (1 + a * depth), l = 1 / (1 + b * depth);
+            ResonanceArt.corner((float) (a * width * k), (float) (-height * k / 2), (float) (a + .5), 1, 0xffffff, (float) alpha, false);
+            ResonanceArt.corner((float) (a * width * k), (float) (height * k / 2), (float) (a + .5), 0, 0xffffff, (float) alpha, false);
+            ResonanceArt.corner((float) (b * width * l), (float) (height * l / 2), (float) (b + .5), 0, 0xffffff, (float) alpha, false);
+            ResonanceArt.corner((float) (b * width * l), (float) (-height * l / 2), (float) (b + .5), 1, 0xffffff, (float) alpha, false);
+        }
+        ResonanceArt.end();
+    }
+
+    void close() {
+        if (target != null) target.destroyBuffers();
+        target = null;
+        painted = false;
+    }
+}

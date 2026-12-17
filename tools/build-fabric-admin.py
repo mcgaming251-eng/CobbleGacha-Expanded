@@ -256,7 +256,7 @@ def build(args):
             language.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/lang/en_us.json").read_text(encoding="utf-8")).items() if "wish_machine" in k or "raspberry_pi_pico_board" in k or "star_fragment" in k or "star_goggles" in k or "universal_star" in k or k.startswith("subtitles.cobbleserverutils.machine.")})
             updated["assets/cobbleserverutils/lang/en_us.json"] = json.dumps(language).encode()
             sounds=json.loads(before.read("assets/cobbleserverutils/sounds.json"))
-            sounds.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/sounds.json").read_text(encoding="utf-8")).items() if k.startswith("machine.")})
+            sounds.update({k:v for k,v in json.loads((ROOT / "src/main/resources/assets/cobbleserverutils/sounds.json").read_text(encoding="utf-8")).items() if k.startswith(("machine.", "wish.pack_"))})
             updated["assets/cobbleserverutils/sounds.json"]=json.dumps(sounds).encode()
             updated.update(machine_files)
             updated["fabric.mod.json"] = json.dumps(metadata, indent=2).encode()

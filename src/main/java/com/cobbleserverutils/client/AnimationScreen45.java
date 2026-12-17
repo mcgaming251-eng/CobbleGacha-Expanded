@@ -57,7 +57,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
             case "COSMIC" -> "A meteor falls to Earth with every reward in its wake, and each one rises from the crater it leaves. Includes 2x Auto, Skip and a results grid.";
             case "FORGE" -> "A forge reveal made for item banners.";
             case "CONSTELLATION" -> "A star-chart reveal made for companion banners.";
-            default -> "A foil pack tears open and deals five cards. The pack colour follows the best reward.";
+            default -> "A printed foil pack tears open and its cards fly out, then turn over one by one. The pack matches the best reward. Pokemon get a foil card for their types with their IVs.";
         };
     }
 
@@ -72,6 +72,8 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
 
     /** Whether the choice plays in the shared showcase: the Astral Loom, or Cosmic Capture. */
     private boolean astral() { return selected.equals(AstralLoom.ID) || selected.equals(AstralLoom.COSMIC) && !CosmicStage.unavailable; }
+
+    private boolean anyTier() { return astral() || selected.equals("PACK"); }
 
     public static void open() {
         var client = net.minecraft.client.Minecraft.getInstance();
@@ -89,6 +91,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float dt) {}
 
     void replay() {
+        PackStage.close();
         PackOpening45.stop(audio);
         AstralLoom.stopPreview();
         audio.cues = 0;
@@ -97,13 +100,14 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
 
     private void choose(String animation) {
         selected = animation;
-        // Card packs have no Common variant; the showcases do.
-        if (!astral() && tier == 0) tier = 1;
+        // The older packs have no Common variant; the others do.
+        if (!anyTier() && tier == 0) tier = 1;
         replay();
     }
 
     @Override
     public void onClose() {
+        PackStage.close();
         PackOpening45.stop(audio);
         AstralLoom.stopPreview();
         net.minecraft.client.Minecraft.getInstance().setScreen(previous);
@@ -148,7 +152,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
         NeonSkin.button(g, 628, 18, 108, 24, sound ? "SOUND: ON" : "SOUND: OFF", sound ? NeonSkin.Tone.MINT : NeonSkin.Tone.ICE, true, hover);
         hits.add(new Hit(628, 18, 108, 24, () -> {
             sound = !sound;
-            if (!sound) { PackOpening45.stop(audio); AstralLoom.stopPreview(); }
+            if (!sound) { PackStage.close(); PackOpening45.stop(audio); AstralLoom.stopPreview(); }
         }));
         NeonSkin.rule(g, 24, 62, 712);
     }
@@ -196,6 +200,10 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
             AstralLoom.preview(g, SX, SY, SW, SH, t, tier, sound, sample(tier), selected);
             return;
         }
+        if (selected.equals("PACK")) {
+            card(g);
+            return;
+        }
         int packTier = Math.max(1, tier);
         var pose = g.pose();
         pose.pushPose();
@@ -205,13 +213,31 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
             pose.scale(SW / 640f, SH / 360f, 1);
             if (!selected.equals("COSMIC")) {
                 PackOpening45.render(g, Math.min(t, PackOpening45.duration(packTier) - .5), packTier, t >= 2.45, 5, null, selected);
-                if (sound && t < PackOpening45.duration(packTier)) PackOpening45.audio(audio, t, t >= 2.45, PackOpening45.variant(packTier));
+                if (sound && t < PackOpening45.duration(packTier)) {
+                    PackOpening45.audio(audio, t, t >= 2.45, packTier, 5, selected);
+                }
             } else {
                 Cosmic33.sky(g, t, 0, packTier);
                 Cosmic33.particles(g, t, packTier);
                 Cosmic33.descent(g, t, packTier, true);
                 Cosmic33.portal(g, t, 0, packTier);
             }
+        } finally {
+            g.flush();
+            g.disableScissor();
+            pose.popPose();
+        }
+    }
+
+    private void card(GuiGraphics g) {
+        var pose = g.pose();
+        PackStage.prepare(g, this, started, tier, sound, scale * SW / 640);
+        pose.pushPose();
+        BackgroundClip43.begin(g, SX, SY, SW, SH);
+        try {
+            pose.translate(SX, SY, 0);
+            pose.scale(SW / 640f, SH / 360f, 1);
+            PackStage.preview(g);
         } finally {
             g.flush();
             g.disableScissor();
@@ -231,7 +257,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
 
     /** Rarity chips choose which reward colour the preview shows. */
     private void rarities(GuiGraphics g, int ax, int ay) {
-        int first = astral() ? 0 : 1, count = 5 - first, gap = 6;
+        int first = anyTier() ? 0 : 1, count = 5 - first, gap = 6;
         int w = (SW - gap * (count - 1)) / count, y = SY + SH + 12;
         for (int i = 0; i < count; i++) {
             int value = first + i, x = SX + i * (w + gap);
@@ -269,3 +295,4 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
         hits.add(new Hit(x, y, w, h, run));
     }
 }
+

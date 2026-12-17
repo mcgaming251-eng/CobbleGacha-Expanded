@@ -27,6 +27,17 @@ class StarRulesTest {
         var rich = new StarRules();
         rich.refund = StarRules.MAX_REFUND + 1;
         assertThrows(IllegalArgumentException.class, () -> StarRules.validate(rich));
+        for (int price : new int[] {-1, StarRules.MOST_PRICE + 1}) {
+            var odd = new StarRules();
+            odd.price = price;
+            assertThrows(IllegalArgumentException.class, () -> StarRules.validate(odd));
+            var refund = new StarRules();
+            refund.payback = price;
+            assertThrows(IllegalArgumentException.class, () -> StarRules.validate(refund));
+        }
+        var coins = new StarRules();
+        coins.currency = "DIAMONDS";
+        assertThrows(IllegalArgumentException.class, () -> StarRules.validate(coins));
         var old = new com.google.gson.Gson().fromJson("{\"cooldownMs\":700}", ServerSettings.Data.class);
         assertDoesNotThrow(() -> ServerSettings.validate(old));
     }

@@ -57,7 +57,7 @@ public final class WishAudio63 {
     }
 
     /** Also called by name from PackOpening45 and DeckAudio48. Music keeps the level set in sounds.json. */
-    private static Object play(String name, boolean music, float volume) {
+    static Object play(String name, boolean music, float volume) {
         float level = music ? GachaOptions.volume(GachaOptions.Volume.WISH_MUSIC) : volume * GachaOptions.volume(GachaOptions.Volume.EFFECTS);
         var sound = new SimpleSoundInstance(ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "wish." + name), music ? SoundSource.MUSIC : SoundSource.MASTER,
                 level, 1, RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
@@ -65,7 +65,11 @@ public final class WishAudio63 {
         return sound;
     }
 
-    private static void stop(Object sound) {
+    static Object packMusic() {
+        return play("pack_groove", true, 1);
+    }
+
+    static void stop(Object sound) {
         if (sound instanceof SoundInstance instance) Minecraft.getInstance().getSoundManager().stop(instance);
     }
 
@@ -74,3 +78,4 @@ public final class WishAudio63 {
         warned = true;
     }
 }
+

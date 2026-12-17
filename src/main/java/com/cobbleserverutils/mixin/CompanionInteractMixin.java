@@ -18,6 +18,10 @@ abstract class CompanionInteractMixin {
     @Inject(method = "interactOn", at = @At("HEAD"), cancellable = true, remap = false)
     private void cobblegacha$star(Entity entity, InteractionHand hand, CallbackInfoReturnable<InteractionResult> callback) {
         var player = (Player) (Object) this;
+        if (player instanceof ServerPlayer server && Constellations.clicked(server, entity)) {
+            callback.setReturnValue(InteractionResult.SUCCESS);
+            return;
+        }
         var stack = player.getItemInHand(hand);
         if (!(stack.getItem() instanceof StarItem) || player.isSpectator() || Constellations.key(entity) == null) return;
         if (player instanceof ServerPlayer server) Constellations.use(server, entity, stack);

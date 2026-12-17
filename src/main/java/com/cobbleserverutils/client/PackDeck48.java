@@ -33,13 +33,17 @@ public final class PackDeck48 {
 
  public static boolean render(Object owner,net.minecraft.client.gui.GuiGraphics g,int mx,int my){if(!active(owner))return false;Session s=session(owner);net.minecraft.client.gui.screens.Screen screen=(net.minecraft.client.gui.screens.Screen)owner;s.scale=Math.min(screen.width/960d,screen.height/540d);s.ox=(screen.width-960*s.scale)/2;s.oy=(screen.height-540*s.scale)/2;
   g.fill(0,0,screen.width,screen.height,0xff050d1b);var pose=g.pose();pose.pushPose();try{pose.translate(s.ox,s.oy,0);pose.scale((float)s.scale,(float)s.scale,1);long now=System.nanoTime();double t=now/1e9;
-   var bg=g.pose();bg.pushPose();bg.scale(1.5f,1.5f,1);PackScene46.background(g,t,PackOpening45.color(PackOpening45.variant(s.cards.stream().mapToInt(c->c.rarity).max().orElse(0))));g.flush();bg.popPose();
+   var bg=g.pose();bg.pushPose();bg.scale(1.5f,1.5f,1);boolean comic=PackOpening45.stickerPack(owner); if(comic){PackOpening45.sprite(g,"pop_stage",320,180,662,374,1,0xffffff,0);PackOpening45.sprite(g,"light_01",320,168,400,350,.45,0x87caff,0);}else PackScene46.background(g,t,PackOpening45.color(PackOpening45.variant(s.cards.stream().mapToInt(c->c.rarity).max().orElse(0))));g.flush();bg.popPose();
    title(g,"PACK DISCOVERIES",480,32,0xfff0e4bd);text(g,"YOUR "+s.cards.size()+" REWARD"+(s.cards.size()==1?"":"S"),480,58,0xffa7c9dc);
    s.deck.tick(now);int current=s.deck.index;Card top=s.cards.get(current);int color=PackClient46.rarityColor(top.rarity);
+   if(comic&&!NeonSkin.still()){
+    double impact=Math.sin(Math.PI*Math.clamp((s.deck.flip(now)-.34)/.58,0,1));
+    if(impact>.01)PackOpening45.sprite(g,"pop_bang",480,252,448+impact*56,408,impact*.86,0xffffff,-.1);
+   }
    // Back-to-front deck: only the top card can flip or advance.
    for(int depth=Math.min(3,s.cards.size()-current-1);depth>=1;depth--){int dx=depth*6;CelestialSkin31.texture(g,PackCard47.texture(s.cards.get(current+depth).rarity,false,false),368+dx,92-depth*3,224,320,1,0xffffff,depth*.012f);}
    double sliding=s.deck.slide(now),ease=Cosmic33.smooth(sliding);var cardPose=g.pose();cardPose.pushPose();cardPose.translate((float)(-ease*330),(float)(ease*40),0);cardPose.mulPose(new org.joml.Quaternionf().rotationZ((float)(-ease*.10)));drawCard(g,owner,top,new int[]{368,92,224,320},current,now);g.flush();cardPose.popPose();
-   double flip=s.deck.flip(now);if(flip>.35&&flip<1){double burst=(flip-.35)/.65;for(int i=0;i<18+top.rarity*6;i++){double angle=i*2.399963,r=120+burst*140;PackOpening45.sprite(g,i%3==0?"star_04":"spark_01",480+Math.cos(angle)*r,250+Math.sin(angle)*r*.8,4+(1-burst)*8,4+(1-burst)*8,(1-burst)*.65,color,angle);}}
+   double flip=s.deck.flip(now);if(flip>.35&&flip<1&&(!comic||!NeonSkin.still())){double burst=(flip-.35)/.65;for(int i=0;i<18+top.rarity*6;i++){double angle=i*2.399963,r=120+burst*140;PackOpening45.sprite(g,i%3==0?"star_04":"spark_01",480+Math.cos(angle)*r,250+Math.sin(angle)*r*.8,4+(1-burst)*8,4+(1-burst)*8,(1-burst)*.65,color,angle);}}
    text(g,"CARD "+(current+1)+" / "+s.cards.size(),480,435,0xffa5bdcf);
    text(g,s.deck.flipped==0?"CLICK THE TOP CARD TO REVEAL":current+1==s.cards.size()?"CLICK CONTINUE TO RETURN TO THE BANNER":"CLICK AGAIN TO MOVE TO THE NEXT CARD",480,451,0xff829eae);
    int ax=(int)((mx-s.ox)/s.scale),ay=(int)((my-s.oy)/s.scale);EditorSkin43.widget(g,350,468,260,40,s.deck.label(now),0xffd6bf86,s.deck.sliding==0,ax>=350&&ax<610&&ay>=468&&ay<508);

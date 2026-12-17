@@ -60,15 +60,21 @@ public final class ConstellationScreen extends Screen {
     public static void accept(MachineWire.View view) {
         var client = Minecraft.getInstance();
         if (view.stars == null || client.screen != null && !(client.screen instanceof ConstellationScreen)) return;
+        if (view.stars.choosing) {
+            client.setScreen(null);
+            return;
+        }
         if (client.screen == null) client.setScreen(new ConstellationScreen(null));
         ((ConstellationScreen) client.screen).update(view);
     }
 
-    private void send(String action, String companion) {
+    private void send(String action, String companion) { send(action, companion, 1); }
+    private void send(String action, String companion, int amount) {
         if (waiting()) return;
         var request = new MachineWire.Request();
         request.action = action;
         request.value = companion;
+        request.amount = amount;
         sent = Util.getMillis();
         MachineScreen.sender.accept(request);
     }
@@ -192,7 +198,7 @@ public final class ConstellationScreen extends Screen {
             }
             for (int s = 0; s < StarRules.STARS; s++)
                 star(g, s < entry.stars ? "lit" : "locked", LEFT + 34 + s * 15, y + 20, 15);
-            hits.add(new Hit(LEFT, y, LIST, ROW - 4, () -> { chosen = entry.id; star = -1; message = ""; lit = asked = 0; }));
+            hits.add(new Hit(LEFT, y, LIST, ROW - 4, () -> { chosen = entry.id; star = -1; message = ""; lit = asked = fated = 0; }));
         }
         if (shown.isEmpty() && !page.companions.isEmpty()) g.drawString(font, "Nobody by that name.", LEFT + 12, TOP + 12, CelestialKit.MUTED, false);
         button(g, LEFT, 468, 40, "<", CelestialKit.Tone.ICE, offset > 0, mx, my, () -> offset--);
@@ -324,6 +330,7 @@ public final class ConstellationScreen extends Screen {
 
         }
         AstralGfx.end();
+        fate(g, entry, mx, my);
         for (int i = 0; i < STARS.length; i++) {
             boolean on = i < entry.stars, hover = inside(mx, my, (int) x(i) - 22, (int) y(i) - 22, 44, 44);
             boolean arriving = i == entry.stars-1 && phase < 1f/3;
@@ -340,6 +347,38 @@ public final class ConstellationScreen extends Screen {
             g.drawString(font, label, Math.round(x(i) - font.width(label) / 2f) + (i < 3 ? -20 : 20), Math.round(y(i)) + 19, i < entry.stars ? GOLD : CelestialKit.MUTED, true);
         }
     }
+    /** Where she is, and the button that brings a fallen companion back. */
+    private void fate(GuiGraphics g, Constellations.Entry entry, int mx, int my) {
+        var rules = page.rules;
+        String money = StarRules.currencyName(rules.currency);
+        if (entry.fallen == 0) {
+            if (!entry.place.isEmpty()) CelestialKit.labelCentred(g, entry.place, MAP_X + MAP_W / 2f, MAP_Y + 33, 1, CelestialKit.MUTED);
+            return;
+        }
+        String who = NeonSkin.fit(font, entry.name, 150) + (entry.fallen == 1 ? " has fallen" : " and " + (entry.fallen - 1) + " more have fallen");
+        CelestialKit.labelCentred(g, who, MAP_X + MAP_W / 2f, MAP_Y + 33, 1, 0xffff8f9a);
+        int w = 224, x = MAP_X + (MAP_W - w) / 2, y = 464;
+        boolean sure = Util.getMillis() < fated;
+        if (rules.revive) {
+            boolean enough = page.balance >= entry.price;
+            String label = sure ? "Click again to revive" : "Revive: " + (entry.price == 0 ? "free" : entry.price + " " + money);
+            fateButton(g, x, y, w, label, CelestialKit.Tone.MINT, enough, mx, my, "STARS_REVIVE", entry.id, entry.price);
+            String have = enough ? "You have " + page.balance + " " + money + "." : "You need " + (entry.price - page.balance) + " more " + money + ".";
+            CelestialKit.labelCentred(g, have, MAP_X + MAP_W / 2f, y + 29, 1, enough ? CelestialKit.MUTED : 0xffff8f9a);
+        } else {
+            boolean worth = entry.payback > 0;
+            fateButton(g, x, y, w, !worth ? "No refund" : sure ? "Click again: gone for good" : "Refund: " + entry.payback + " " + money, CelestialKit.Tone.GOLD, worth, mx, my, "STARS_REFUND", entry.id, entry.payback);
+            CelestialKit.labelCentred(g, worth ? "Reviving is off on this server." : "Only companions won from the gacha are refunded.", MAP_X + MAP_W / 2f, y + 29, 1, CelestialKit.MUTED);
+        }
+    }
+    private long fated;
+    private void fateButton(GuiGraphics g, int x, int y, int w, String label, CelestialKit.Tone tone, boolean enabled, int mx, int my, String action, String id, int amount) {
+        button(g, x, y, w, label, tone, enabled && !waiting(), mx, my, () -> {
+            if (Util.getMillis() < fated) { fated = 0; send(action, id, amount); }
+            else fated = Util.getMillis() + 4000;
+        });
+    }
+
     private static float x(int star) { return MAP_X + STARS[star][0]; }
     private static float y(int star) { return MAP_Y + STARS[star][1]; }
 
@@ -396,16 +435,18 @@ public final class ConstellationScreen extends Screen {
         }
 
         boolean usable = rules.enabled && !waiting();
-        button(g, SIDE, 376, wide, full ? "EVERY STAR IS LIT" : "USE STAR FRAGMENT  (" + entry.fragments + ")", CelestialKit.Tone.MINT, usable && !full && entry.fragments > 0, mx, my, () -> send("STARS_FRAGMENT", entry.id));
-        button(g, SIDE, 408, wide, "USE UNIVERSAL STAR  (" + page.universal + ")", CelestialKit.Tone.GOLD, usable && !full && page.universal > 0, mx, my, () -> send("STARS_UNIVERSAL", entry.id));
+        int top = entry.nearby ? 370 : 376, step = entry.nearby ? 29 : 32;
+        button(g, SIDE, top, wide, full ? "EVERY STAR IS LIT" : "USE STAR FRAGMENT  (" + entry.fragments + ")", CelestialKit.Tone.MINT, usable && !full && entry.fragments > 0, mx, my, () -> send("STARS_FRAGMENT", entry.id));
+        button(g, SIDE, top + step, wide, "USE UNIVERSAL STAR  (" + page.universal + ")", CelestialKit.Tone.GOLD, usable && !full && page.universal > 0, mx, my, () -> send("STARS_UNIVERSAL", entry.id));
         boolean asking = Util.getMillis() < asked;
         boolean fragment = entry.fragments > 0, star = !fragment && page.universal > 0;
-        button(g, SIDE, 440, wide, asking ? "CLICK AGAIN TO CONFIRM" : star ? "TRADE UNIVERSAL STAR FOR SUMMON ITEM" : "TRADE FRAGMENT FOR SUMMON ITEM", CelestialKit.Tone.VIOLET, !waiting() && (fragment || star), mx, my, () -> {
+        button(g, SIDE, top + step * 2, wide, asking ? "CLICK AGAIN TO CONFIRM" : star ? "TRADE UNIVERSAL STAR FOR SUMMON ITEM" : "TRADE FRAGMENT FOR SUMMON ITEM", CelestialKit.Tone.VIOLET, !waiting() && (fragment || star), mx, my, () -> {
             if (Util.getMillis() < asked) { asked = 0; send("STARS_TOKEN", entry.id); }
             else asked = Util.getMillis() + 4000;
         });
-        String hint = !rules.enabled || !rules.duplicates ? "The summon item replaces a lost companion." : full && rules.refund > 0 ? "Another copy becomes " + rules.refund + " Wishlight." : "Another copy becomes a Star Fragment.";
-        g.drawString(font, NeonSkin.fit(font, hint, wide), SIDE + 4, 474, CelestialKit.MUTED, false);
+        if (entry.nearby) button(g, SIDE, top + step * 3, wide, "CHOOSE WHO HAS THE STARS", CelestialKit.Tone.ICE, usable, mx, my, () -> send("STARS_BIND", entry.id));
+        String hint = entry.nearby ? "Only one " + name(entry.id) + " has the stars." : !rules.enabled || !rules.duplicates ? "The summon item replaces a lost companion." : full && rules.refund > 0 ? "Another copy becomes " + rules.refund + " Wishlight." : "Another copy becomes a Star Fragment.";
+        g.drawString(font, NeonSkin.fit(font, hint, wide), SIDE + 4, entry.nearby ? 490 : 474, CelestialKit.MUTED, false);
     }
 
     private static String amount(int kind, int value) { return value == 0 ? "-" : "+" + value + (kind == 2 ? "" : "%"); }

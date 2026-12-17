@@ -166,6 +166,41 @@ public final class CompanionRewards {
         }
     }
 
+    /** Takes everything out of the pack an Evo Waifu companion carries. */
+    public static void emptyPack(LivingEntity entity) {
+        if (!evo(entity)) return;
+        try {
+            Class<?> type = entity.getClass();
+            while (!type.getSimpleName().equals("WaifuCompanionEntity")) type = type.getSuperclass();
+            var field = type.getDeclaredField("inventory");
+            field.setAccessible(true);
+            ((net.minecraft.world.Container) field.get(entity)).clearContent();
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            com.cobbleserverutils.ServerUtils.INSTANCE.getLOGGER().warn("Could not empty the pack of an Evo Waifu companion", failure);
+        }
+    }
+
+    private static final java.util.Map<String, Boolean> SUMMONED = new java.util.HashMap<>();
+    /** Whether this kind has a summon item, unlike the clones and blobs some of them call for help. */
+    public static boolean summoned(String key) {
+        if (SUMMONED.isEmpty()) for (var item : BuiltInRegistries.ITEM) {
+            var id = entityId(new ItemStack(item));
+            if (id != null) SUMMONED.put(id.toString(), true);
+        }
+        return SUMMONED.containsKey(key);
+    }
+    /** Whether the companion's own mod already brings her back: the capsule, the film, or a totem. */
+    public static boolean comesBack(String key) {
+        var id = ResourceLocation.parse(key);
+        return switch (id.getNamespace()) {
+            case "gachawaifus", "touhou_little_maid" -> true;
+            case "waifucraft" -> BuiltInRegistries.ITEM.containsKey(id.withPrefix("totem_"));
+            default -> false;
+        };
+    }
+    /** Whether that way makes a new companion that remembers nothing of the old one. Only a maid's film keeps it all. */
+    public static boolean forgets(String key) { return comesBack(key) && !key.startsWith("touhou_little_maid:"); }
+
     /** The same as giving her a cookie. */
     private static void tameEvo(TamableAnimal pet, ServerPlayer summoner) {
         pet.tame(summoner);
@@ -222,6 +257,15 @@ public final class CompanionRewards {
         if (data.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
         else stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
         return stack;
+    }
+
+    /** A plain summon item whose companion belongs to whoever uses it, for the providers that otherwise summon a stranger. */
+    public static ItemStack ownedCopy(ItemStack plain) {
+        var id = entityId(plain);
+        if (id == null || !id.getNamespace().equals(EVO) && !id.getNamespace().equals("touhou_little_maid")) return plain;
+        var own = new CompoundTag();
+        own.putBoolean("Own", true);
+        return configure(plain, own);
     }
 
     public static void apply(LivingEntity entity, CompoundTag settings) {

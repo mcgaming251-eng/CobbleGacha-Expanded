@@ -121,6 +121,8 @@ public final class AstralLoom {
     }
 
     private static String animation(Object owner) {
+        // A pack that is being opened stays one, even if the banner is changed meanwhile.
+        if (PackStage.active(owner)) return "PACK";
         try {
             int index = (Integer) WishHud30.get(owner, "cobbleBannerTest$selectedBanner");
             var settings = WishClient27.state.backgroundIndices.get(index);

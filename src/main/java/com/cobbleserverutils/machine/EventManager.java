@@ -22,7 +22,7 @@ public final class EventManager {
     private static EventStore store;private static MinecraftServer server;private static long nextTick;private static String failure="";
     private EventManager(){}
     public static void attach(MinecraftServer running){server=running;store=null;failure="";nextTick=0;try{library();if(store.runtime()!=null&&store.runtime().phase.equals("APPLYING")){store.restore(false);refresh();}}catch(Exception ex){failure=ex.getMessage();log(ex);}
-        ServerSettings.reload();ActivityLog.tidy(running);ServerBackups.start(running);}
+        ServerSettings.reload();Constellations.started(running);ActivityLog.tidy(running);ServerBackups.start(running);}
     public static void detach(){server=null;store=null;PacketWatch.clear();Constellations.forget();ActivityLog.finish();}
     static MinecraftServer running(){if(server==null)throw new IllegalStateException("Event/simulator service is not attached to a running server");return server;}
     private static EventStore library()throws Exception{if(store==null)store=new EventStore(Path.of("config/cobblegacha"),Clock.systemUTC());return store;}

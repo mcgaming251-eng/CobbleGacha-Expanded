@@ -13,6 +13,13 @@ public final class StarRules {
     public boolean enabled = true, duplicates = true, players, perks = true;
     /** Wishlight for another copy of a companion whose stars are all lit. */
     public int refund = 25;
+    /** Whether the fallen may be brought back, what that costs, and what they are worth when it is off. */
+    public boolean revive = true;
+    public int price = 100, payback = 50;
+    public String currency = "WISHLIGHT";
+    public static final int MOST_PRICE = 1_000_000;
+    public static final List<String> CURRENCIES = List.of("WISHLIGHT", "WISHPRISM", "WISHSTONE");
+    public static String currencyName(String id) { return id.charAt(0) + id.substring(1).toLowerCase(java.util.Locale.ROOT); }
     public List<int[]> stars = defaults();
 
     private static List<int[]> defaults() {
@@ -37,6 +44,9 @@ public final class StarRules {
     static void validate(StarRules rules) {
         if (rules == null || rules.stars == null || rules.stars.size() != STARS) throw new IllegalArgumentException("The constellation settings need six stars.");
         if (rules.refund < 0 || rules.refund > MAX_REFUND) throw new IllegalArgumentException("Wishlight for extra copies must be between 0 and " + MAX_REFUND + ".");
+        if (rules.price < 0 || rules.price > MOST_PRICE) throw new IllegalArgumentException("The price of a revival must be between 0 and " + MOST_PRICE + ".");
+        if (rules.payback < 0 || rules.payback > MOST_PRICE) throw new IllegalArgumentException("The refund must be between 0 and " + MOST_PRICE + ".");
+        if (rules.currency == null || !CURRENCIES.contains(rules.currency)) throw new IllegalArgumentException("Choose Wishlight, Wishprism or Wishstone for revivals.");
         for (int i = 0; i < STARS; i++) {
             int[] star = rules.stars.get(i);
             if (star == null || star.length != MOST.length) throw new IllegalArgumentException("Star " + (i + 1) + " is incomplete.");

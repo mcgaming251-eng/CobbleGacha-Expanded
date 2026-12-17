@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Full-screen continuation of the pack stage. Shows the actual granted rewards; never rolls prizes. */
 public final class PackReveal46 {
- public static boolean cinematic(Object owner,Object graphics,int mx,int my){if(AstralPull65.render(owner,graphics,mx,my))return true;return render(owner,(net.minecraft.client.gui.GuiGraphics)graphics,mx,my);}
+ public static boolean cinematic(Object owner,Object graphics,int mx,int my){if(PackStage.render(owner,(net.minecraft.client.gui.GuiGraphics)graphics,mx,my)||AstralPull65.render(owner,graphics,mx,my))return true;return render(owner,(net.minecraft.client.gui.GuiGraphics)graphics,mx,my);}
  static final Map<Object,Session> SESSIONS=new WeakHashMap<>();
  static final class Session {Object results;long reveal;List<Card> cards=new ArrayList<>();int page;double scale,ox,oy;}
  static final class Card {Object tier;PokemonCardSupport.Parsed parsed;String description;int rarity;long start;boolean announced;}
@@ -22,9 +22,9 @@ public final class PackReveal46 {
  public static int[] bounds(int count,int slot){int cols=Math.min(5,Math.max(1,count)),w=cols==1?224:168,h=cols==1?320:240,gap=14,left=(960-cols*w-(cols-1)*gap)/2;return new int[]{left+slot*(w+gap),cols==1?98:130,w,h};}
  static double progress(Card card,long now){return card.start==0?0:Math.max(0,Math.min(1,(now-card.start)/560_000_000d));}
  static boolean complete(Session s,long now){return s.cards.stream().allMatch(c->c.start!=0&&progress(c,now)>=1);}
- public static boolean click(Object owner,double px,double py,int button){return PackDeck48.click(owner,px,py,button)||CosmicResults51.click(owner,px,py,button);}
+ public static boolean click(Object owner,double px,double py,int button){return PackStage.click(owner,px,py,button)||PackDeck48.click(owner,px,py,button)||CosmicResults51.click(owner,px,py,button);}
 
- public static boolean render(Object owner,net.minecraft.client.gui.GuiGraphics g,int mx,int my){return PackDeck48.render(owner,g,mx,my)||CosmicResults51.render(owner,g,mx,my);}
+ public static boolean render(Object owner,net.minecraft.client.gui.GuiGraphics g,int mx,int my){return !PackStage.active(owner)&&(PackDeck48.render(owner,g,mx,my)||CosmicResults51.render(owner,g,mx,my));}
 
  static void drawCard(net.minecraft.client.gui.GuiGraphics g,Object owner,Card c,int[] box,int index,long now){int x=box[0],y=box[1],w=box[2],h=box[3];double progress=progress(c,now);boolean front=progress>=.5&&c.start!=0;var p=g.pose();p.pushPose();try{
   p.translate(x+w/2f,y+h/2f,0);p.scale((float)(progress==0||progress==1?1:Math.max(.025,Math.abs(Math.cos(Math.PI*progress)))),1,1);p.translate(-w/2f,-h/2f,0);p.scale(w/168f,h/240f,1);

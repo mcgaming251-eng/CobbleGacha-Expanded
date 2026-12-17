@@ -151,6 +151,7 @@
       }
     ]
   },
+  "wish.pack_groove": {"sounds":[{"name":"cobbleserverutils:wishpack/groove","stream":true,"volume":0.68}]},
   "wish.pack_music48": {
     "sounds": [
       {
@@ -211,5 +212,20 @@
         "stream": false
       }
     ]
-  }
+  },
+  "wish.pack_pop_drop": {"sounds":[{"name":"cobbleserverutils:wishpack/drop","stream":false}]},
+  "wish.pack_pop_rattle0": {"sounds":[{"name":"cobbleserverutils:wishpack/rattle0","stream":false}]},
+  "wish.pack_pop_rattle1": {"sounds":[{"name":"cobbleserverutils:wishpack/rattle1","stream":false}]},
+  "wish.pack_pop_wind": {"sounds":[{"name":"cobbleserverutils:wishpack/wind","stream":false}]},
+  "wish.pack_pop_rip": {"sounds":[{"name":"cobbleserverutils:wishpack/rip","stream":false}]},
+  "wish.pack_pop_burst": {"sounds":[{"name":"cobbleserverutils:wishpack/burst","stream":false}]},
+  "wish.pack_pop_pop0": {"sounds":[{"name":"cobbleserverutils:wishpack/pop0","stream":false}]},
+  "wish.pack_pop_pop1": {"sounds":[{"name":"cobbleserverutils:wishpack/pop1","stream":false}]},
+  "wish.pack_pop_pop2": {"sounds":[{"name":"cobbleserverutils:wishpack/pop2","stream":false}]},
+  "wish.pack_pop_pop3": {"sounds":[{"name":"cobbleserverutils:wishpack/pop3","stream":false}]},
+  "wish.pack_pop_pop4": {"sounds":[{"name":"cobbleserverutils:wishpack/pop4","stream":false}]},
+  "wish.pack_pop_chord0": {"sounds":[{"name":"cobbleserverutils:wishpack/chord0","stream":false}]},
+  "wish.pack_pop_chord1": {"sounds":[{"name":"cobbleserverutils:wishpack/chord1","stream":false}]},
+  "wish.pack_pop_chord2": {"sounds":[{"name":"cobbleserverutils:wishpack/chord2","stream":false}]},
+  "wish.pack_pop_chord3": {"sounds":[{"name":"cobbleserverutils:wishpack/chord3","stream":false}]}
 }

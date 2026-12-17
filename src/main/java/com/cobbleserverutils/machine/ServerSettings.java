@@ -168,6 +168,10 @@ public final class ServerSettings {
         toggled(out, "Star damage against players", a.stars.players, b.stars.players);
         toggled(out, "Star healing and rescue", a.stars.perks, b.stars.perks);
         changed(out, "Wishlight for extra copies", a.stars.refund, b.stars.refund);
+        toggled(out, "Companion revival", a.stars.revive, b.stars.revive);
+        changed(out, "Revival price", a.stars.price, b.stars.price);
+        changed(out, "Refund for the fallen", a.stars.payback, b.stars.payback);
+        if (!a.stars.currency.equals(b.stars.currency)) out.add("Revival currency " + StarRules.currencyName(a.stars.currency) + " to " + StarRules.currencyName(b.stars.currency));
         for (int i = 0; i < StarRules.STARS; i++) for (int k = 0; k < StarRules.MOST.length; k++)
             changed(out, "C" + (i + 1) + " " + StarRules.NAMES.get(k), a.stars.stars.get(i)[k], b.stars.stars.get(i)[k]);
         return String.join(", ", out);

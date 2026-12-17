@@ -176,6 +176,16 @@ public final class PacketWatch {
         if (action.isEmpty() || LOOKS.contains(action) || action.startsWith("SIM_") || action.startsWith("SETTINGS_") || action.startsWith("LOG_")) return null;
         if (action.equals("PLAY")) return new Asked("PULL", "Play a wish machine", "machine_view", System.currentTimeMillis());
         if (action.equals("COLLECT")) return new Asked("PULL", "Collect a wish machine prize", "machine_view", System.currentTimeMillis());
+        if (action.startsWith("STARS_")) {
+            String text = switch (action) {
+                case "STARS_TOKEN" -> "Trade for a summon item";
+                case "STARS_REVIVE" -> "Revive a companion";
+                case "STARS_REFUND" -> "Refund a fallen companion";
+                // Lighting and moving stars write their own lines.
+                default -> null;
+            };
+            return text == null ? null : new Asked("REWARD", text, "machine_view", System.currentTimeMillis());
+        }
         return admin(switch (action) {
             case "GACHA_PROFILE_SAVE" -> "Change gacha mode to " + value;
             case "SCHEDULE_STOP" -> "Stop banner " + string(r, "query");
