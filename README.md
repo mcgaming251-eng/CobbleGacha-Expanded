@@ -1,54 +1,123 @@
-# CobbleGacha Expanded - NeoForge
+# CobbleGacha Expanded
 
-See the [3.1 admin preview guide](ADMIN-PREVIEW.md) for the optional web panel and PostgreSQL wallet storage.
+A gacha mod for Minecraft 1.21.1 on **NeoForge** and **Fabric**. Players collect wishes, spend them on banners and win items, Pokémon or companions. Server owners can change almost everything in game, without editing files.
 
-Development version: 3.1-admin-preview.15. Baseline: NeoForge 3.0 and Fabric Alpha59.
-Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.265, Cobblemon NeoForge 1.8.0, Kotlin for Forge 5.10.0.
+**Status: 5.0.0 alpha.** It is being tested on both loaders. Back up your world before you install or update it.
 
-## Install for testing
+## Requirements
 
-Use a separate NeoForge test instance and a new world or backup copy. Put the test JAR in both client and server mods folders for multiplayer, alongside the NeoForge build of Cobblemon and Kotlin for Forge. Remove the Fabric CobbleGacha JAR from this test instance. Connector, Fabric API and Forgified Fabric API are not required by this port. Press G to open the menu. OP level 2 unlocks the editor and administrative actions.
+| | NeoForge | Fabric |
+| --- | --- | --- |
+| Minecraft | 1.21.1 | 1.21.1 |
+| Java | 21 | 21 |
+| Loader | NeoForge 21.1.265 or newer | Fabric Loader with Fabric API |
+| Also needed | Kotlin for Forge 5.10 or newer | Fabric Language Kotlin 1.13.6 or newer |
+| Cobblemon (optional) | 1.8 | 1.7.3 to 1.8 |
 
-Existing item IDs, wallet fields and consolidated config paths are retained. Cross-loader world migration has not been validated: do not use your only copy of an existing world. Mod settings live under config/cobblegacha; player/world data remains with the world.
+## Install
 
-## Included systems
+1. Download the jar for your loader. The NeoForge and Fabric jars are not interchangeable.
+2. Put it in the `mods` folder together with the mods above. On a server, every player needs the same version too.
+3. Start the game and press **G**, or type `/gacha`.
+4. The first time, an operator picks what the gacha is about: **Items**, **Cobblemon**, **Waifu** or **Mixed**.
 
-Native registration and networking now connect the Alpha59 systems: all four wish types, 160 Wishstone conversion, shops, Potential Prism, pity sharing, history, rankings/admin banks, quests and rewards, schedules, chest loot and simulation, uploaded backgrounds, banner editors, legacy/new menus, cosmic and five-card pack animations. Existing models, textures, fonts, music, sound effects and bundled defaults are retained. Optional RCT hooks compile against native NeoForge dependencies but have not been tested with RCT installed.
+## Gacha modes
 
-The native boundary uses NeoForge deferred registries, event buses, payload handlers, item renderer hooks and a global loot modifier. No historical CobbleGacha JAR, Fabric runtime or game API stub is used to build or run it.
+| Mode | Rewards |
+| --- | --- |
+| Items | Items from Minecraft and other mods |
+| Cobblemon | Pokémon and items |
+| Waifu | Companions from supported companion mods, and items |
+| Mixed | All of these together |
 
-## Verified and still to test
+Banners, quests and cards follow the mode, and banners that do not fit it wait until it changes.
 
-The complete source builds; nine regression tests pass. A dedicated server starts with real Cobblemon. A separate native client connected and displayed the modern gacha menu, animated Pokemon previews, admin permission gating and the quest board. A cosmic single pull delivered its item, displayed its item texture, spent one wish and updated pity/Wishlight. A pack pull spent five wishes, granted five rewards including a Pokemon and displayed the stacked card flip reveal. Automated real-server chest simulations verify that draft rewards apply once across nested Cobblemon tables and do not alter the player inventory.
+## Features
 
-Release 3.0 uses the tested native port with updated release branding. Exhaustive editor transactions, every quest objective, optional integrations, uploaded-image transfer, singleplayer, cross-loader migration and the full GUI-scale/resolution matrix are not covered by the recorded development checks. See PORTING-STATUS.md and validation/native-test-1.json for exact evidence and limitations.
+**For players**
+- Banners with four kinds of wishes, pity and a 50/50 for featured rewards.
+- Three showcase animations: Cosmic Capture, Astral Loom and Card Opening.
+- A Card Gallery that fills up as you collect. Every legendary and every Pokémon of a region has a reward of its own.
+- Constellations, which make a companion stronger when you win her again.
+- Daily, weekly, monthly and event quests, daily rewards, a shop and rankings.
+- 20 gacha machines to place in the world, which players can also run themselves.
+- Settings for graphics, animations, music and sound.
 
-## Build and continue development
+**For server owners**
+- In-game editors for banners, rewards, quests, shops, schedules, events and chest loot.
+- Nearly 100 ready-made banners that match the mods you have installed.
+- A banner simulator that shows the odds without spending anything.
+- Separate permissions for moderators, with or without LuckPerms.
+- An optional web panel, and optional PostgreSQL storage for wallets shared between servers.
 
-Install JDK 21. On Windows, open PowerShell in this repository and run:
+## Supported mods
+
+None of these are required.
+
+- **Pokémon:** Cobblemon, Mega Showdown and many add-ons. See the [list of banner sets](BANNER-SETS.md).
+- **Companions:** Gacha Odyssey, WaifuCraft, Touhou Little Maid and Evo Waifu Companions.
+- **Others:** Armourer's Workshop for skins, and FTB Quests.
+- Hooks for Radical Cobblemon Trainers are included but have had little testing.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/gacha` | Opens the menu |
+| `/gachabanner editor` | Opens the banner editor |
+| `/cobblegacha events` | Opens the event manager |
+| `/cobblegacha simulate` | Opens the banner simulator |
+| `/cobblegacha permissions` | Gives players access to single editors |
+
+Operators of level 2 and players with the right permission can use the editors.
+
+## Guides
+
+- [Default banners](BANNER-SETS.md)
+- [Card collection and its rewards](CARD-COLLECTION.md)
+- [Quests](QUESTS.md)
+- [Gacha machines](MACHINE-FUNCTIONALITY.md)
+- [Events and simulator](EVENTS-AND-SIMULATION.md)
+- [Permissions](PERMISSIONS.md)
+- [Web panel and shared wallets](ADMIN-PREVIEW.md)
+
+## Where things are saved
+
+- Settings: `config/cobblegacha`
+- Wallets, collections and other player data: in the world folder
+
+Back up both before you update. Moving a world from one loader to the other has not been tested.
+
+## Known limits
+
+- Large servers with many players at once have not been tested yet.
+- Upgrading from much older versions has had little testing, so try it on a copy of your world first.
+
+## Building
+
+You need JDK 21. On Windows, run this in the project folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/Get-BuildDependencies.ps1
 .\gradlew.bat build
 ```
 
-The dependency helper downloads the exact official Modrinth files and verifies their SHA-256 hashes against `migration/dependencies.json`. Third-party dependency JARs are not stored in this repository. RCT is a compile-only integration dependency; it is not required to play the mod. Gradle downloads the remaining NeoForge/Kotlin dependencies. The result is in `build/libs`.
+The first command downloads the pinned dependencies and checks them against `migration/dependencies.json`. The second one runs the unit tests and puts the NeoForge jar in `build/libs`.
 
-On other operating systems, download these three files into `vendor/` with the local filenames below (or run the helper with PowerShell 7), then run `chmod +x gradlew` and `./gradlew build`:
+On Linux or macOS, run the first script with PowerShell 7, then `chmod +x gradlew` and `./gradlew build`. Without PowerShell, download these files into `vendor/` yourself:
 
-| Local filename | Official download |
+| Save as | Download |
 | --- | --- |
 | `cobblemon-neoforge-1.8.0.jar` | [Cobblemon NeoForge 1.8.0](https://cdn.modrinth.com/data/MdwFAVRL/versions/2oL01rSF/Cobblemon-neoforge-1.8.0%2B1.21.1.jar) |
 | `rctapi-neoforge-1.21.1-0.15.2-beta.jar` | [RCT API 0.15.2](https://cdn.modrinth.com/data/CBfM2yw7/versions/zpphgptV/rctapi-neoforge-1.21.1-0.15.2-beta.jar) |
 | `rctmod-neoforge-1.21.1-0.18.1-beta.jar` | [RCT Mod 0.18.1](https://cdn.modrinth.com/data/lRwTUnD7/versions/qyxrdzND/rctmod-neoforge-1.21.1-0.18.1-beta.jar) |
 
-Only src/main/java and src/main/resources are production inputs. src/test contains regression checks. The migration directory records provenance and dependency hashes; it is excluded from the build. No baseline binary, remapper or decompiler is needed for ordinary builds.
+The Fabric jar is made from the same code by `tools/build-fabric-admin.py`. It also needs the older Fabric Alpha59 source tree, which is not in this repository.
 
-For isolated development use `gradlew.bat runServer` (`run/`) and `gradlew.bat runClient` (`run-client/`). Configure the development server to bind to 127.0.0.1 and use a separate port before launching it. Never point development runs at an installed instance or original worlds. Stop all test processes when finished.
+To try changes, use `gradlew.bat runClient` and `gradlew.bat runServer`. They keep their files in `run-client` and `run`, away from your own game.
 
-## Source version
+## Credits and license
 
-This tree contains the NeoForge 3.1 admin preview and the build overlay for Fabric Alpha59. The original NeoForge release source is tagged `3.0`. The historical `validation/native-test-1.json` records the original native port test build's name, checksum and checks. See [ADMIN-PREVIEW.md](ADMIN-PREVIEW.md) for preview setup and the Fabric build steps.
+CobbleGacha Expanded is a heavily changed fork of [CobblemonServerUtils](https://github.com/viniciusmorenorogato-crypto/CobblemonServerUtils) by **vinic**. It keeps the internal mod id `cobbleserverutils`, so existing worlds and settings keep working.
 
-MPL-2.0 and retained asset license/credit files apply. Original item namespace: cobbleserverutils.
-
+The code is released under the [MPL-2.0](LICENSE). The original parts stay under the MIT license. See [NOTICE.md](NOTICE.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for details. Pokémon, Minecraft and other names and characters belong to their owners, and this is not an official product of any of them.

@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import zipfile
 
-VERSION = "4.2.6"
+VERSION = "5.0.0-alpha.82"
 BASELINE_HASH = "6a113e9de0dd0c79ca50a7bcd274835f0989cf60c9982036bdd45335a69188b2"
 BASELINE_NAME = "CobbleGacha-Expanded-2.1.0-alpha.59+mc1.21.1.jar"
 ROOT = Path(__file__).resolve().parents[1]

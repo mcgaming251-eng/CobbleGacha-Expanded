@@ -7,7 +7,7 @@ modId="cobbleserverutils"
 version="${mod_version}"
 displayName="CobbleGacha Expanded"
 authors="vinic, CobbleGacha Expanded contributors"
-description='''CobbleGacha Expanded for Minecraft 1.21.1 NeoForge, with banners, wishes, shops, quests, rankings, chest loot, two reveal animations, and optional server admin tools.'''
+description='''CobbleGacha Expanded for Minecraft 1.21.1 NeoForge, with banners, wishes, shops, quests, rankings, chest loot, three showcase animations, card collections, and optional server admin tools.'''
 
 [[mixins]]
 config="cobbleserverutils.mixins.json"

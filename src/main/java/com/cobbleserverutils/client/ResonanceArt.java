@@ -45,14 +45,39 @@ final class ResonanceArt {
         return ready;
     }
 
+    /** The large backgrounds are kept as JPEG, which is a tenth of the size. The game itself only reads PNG. */
+    private static final Set<String> PHOTOS = Set.of("city", "lake", "sakura");
+
+    private static NativeImage photo(java.io.InputStream stream) throws java.io.IOException {
+        byte[] bytes = stream.readAllBytes();
+        var raw = org.lwjgl.system.MemoryUtil.memAlloc(bytes.length);
+        try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            raw.put(bytes).flip();
+            var w = stack.mallocInt(1);
+            var h = stack.mallocInt(1);
+            var pixels = org.lwjgl.stb.STBImage.stbi_load_from_memory(raw, w, h, stack.mallocInt(1), 4);
+            if (pixels == null) throw new java.io.IOException(org.lwjgl.stb.STBImage.stbi_failure_reason());
+            try {
+                var image = new NativeImage(w.get(0), h.get(0), false);
+                var colours = pixels.order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+                for (int y = 0, at = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) image.setPixelRGBA(x, y, colours.get(at++));
+                return image;
+            } finally {
+                org.lwjgl.stb.STBImage.stbi_image_free(pixels);
+            }
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(raw);
+        }
+    }
+
     static void preload(String... names) { for (String name : names) get(name); }
 
     private static void read(String name) {
         var client = Minecraft.getInstance();
-        var file = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "resonance/" + name + ".png");
+        var file = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "resonance/" + name + (PHOTOS.contains(name) ? ".jpg" : ".png"));
         Util.backgroundExecutor().execute(() -> {
             try (var stream = client.getResourceManager().open(file)) {
-                NativeImage image = NativeImage.read(NativeImage.Format.RGBA, stream);
+                NativeImage image = PHOTOS.contains(name) ? photo(stream) : NativeImage.read(NativeImage.Format.RGBA, stream);
                 multiply(image);
                 client.execute(() -> {
                     try {
