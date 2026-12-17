@@ -2,6 +2,11 @@ package com.cobbleserverutils.client;
 
 import static com.cobbleserverutils.client.ResonanceKit.*;
 
+import com.cobbleserverutils.economy.WishKind27;
+import com.cobbleserverutils.machine.MachineWire;
+import com.cobbleserverutils.machine.client.CollectionScreen;
+import com.cobbleserverutils.machine.client.MachineScreen;
+import com.cobbleserverutils.mode.CardCollection;
 import com.cobbleserverutils.mode.CompanionRewards;
 import com.cobbleserverutils.mode.GachaProfiles;
 import java.util.ArrayList;
@@ -27,10 +32,11 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * GPT's card gallery: every species as a foil card with its live model, the 171 designs, the companions that can be won,
- * and the player's favourites. It only looks things up; nothing here shows or changes what a player owns.
+ * and the player's favourites. Where the server has the collection switched on, cards are grey until the player has them,
+ * and one more page hands out the rewards.
  */
 public final class CardGallery extends Screen {
-    private enum Tab { POKEMON("Pokémon", "line_cards"), COMPANIONS("Companions", "line_heart"), DESIGNS("Designs", "line_frame"), FAVORITES("Favorites", "line_star");
+    private enum Tab { POKEMON("Pokémon", "line_cards"), COMPANIONS("Companions", "line_heart"), DESIGNS("Designs", "line_frame"), FAVORITES("Favorites", "line_star"), REWARDS("Rewards", "rewards");
         final String label, icon;
         Tab(String label, String icon) { this.label = label; this.icon = icon; }
     }
@@ -38,7 +44,11 @@ public final class CardGallery extends Screen {
         final String label;
         Sort(String label) { this.label = label; }
     }
-    private enum Open { NONE, TYPES, GENERATION, SORT, CARD }
+    private enum Show { ALL("All cards"), OWNED("Collected"), MISSING("Missing");
+        final String label;
+        Show(String label) { this.label = label; }
+    }
+    private enum Open { NONE, TYPES, GENERATION, SORT, SHOW, CARD }
 
     /** One card. stats, types and generation are only known for Pokemon, and from is the mod of a companion. */
     private static final class Card {
@@ -104,6 +114,12 @@ public final class CardGallery extends Screen {
     /** Kept while the game runs, as the place in a long list is easily lost. */
     private static Tab tab;
     private static Sort sort = Sort.FEATURED;
+    private static Show show = Show.ALL;
+    /** What the server last said about this player's collection. */
+    private static CardCollection.Page book;
+    private static Set<String> owned = Set.of(), beyond = Set.of();
+    private static String goal = "";
+    private static java.lang.ref.WeakReference<Object> server = new java.lang.ref.WeakReference<>(null);
     private static boolean dense;
     private static Set<String> favourites;
 
@@ -117,7 +133,9 @@ public final class CardGallery extends Screen {
     private int focus, page, generation;
     private Open open = Open.NONE;
     private EditBox search;
-    private boolean typing;
+    private boolean typing, asked;
+    private String said = "";
+    private long claiming;
     private Face hero;
     /** The large card chosen before, shown until the new one is painted. */
     private Face leaving;
@@ -139,6 +157,45 @@ public final class CardGallery extends Screen {
         client.setScreen(new CardGallery(client.screen));
     }
 
+    // ------------------------------------------------------------------ the collection
+
+    private static void ask(String action, String id) {
+        var request = new MachineWire.Request();
+        request.action = action;
+        request.id = id;
+        MachineScreen.sender.accept(request);
+    }
+
+    /** The server's answer, also after the settings were changed. */
+    public static void accept(MachineWire.View view) {
+        follow();
+        if (view.collection != null) {
+            book = view.collection;
+            owned = new HashSet<>(book.owned);
+            beyond = new HashSet<>(book.beyond);
+        }
+        if (!(Minecraft.getInstance().screen instanceof CardGallery gallery)) return;
+        gallery.said = view.message;
+        gallery.claiming = 0;
+        for (Face face : gallery.faces.values()) face.stale = true;
+        gallery.filter(false);
+        if (tab == Tab.REWARDS && !gallery.tabs().contains(tab)) gallery.go(gallery.tabs().getFirst());
+    }
+
+    /** Forgets the collection of a server that was left. */
+    private static void follow() {
+        Object connection = Minecraft.getInstance().getConnection();
+        if (server.get() == connection) return;
+        server = new java.lang.ref.WeakReference<>(connection);
+        book = null;
+        owned = beyond = Set.of();
+    }
+
+    private static boolean collecting() { return book != null && book.locked; }
+    private static boolean locked(Card card) { return collecting() && (card.pokemon() || card.companion()) && !owned.contains(card.key); }
+    private static boolean ready(CardCollection.Goal goal, CardCollection.Prize prize) { return !prize.claimed && goal.have >= prize.need; }
+    private static int ready(CardCollection.Goal goal) { return (int) goal.prizes.stream().filter(prize -> ready(goal, prize)).count(); }
+
     private static String pad(int number, int digits) { return String.format(Locale.ROOT, "%0" + digits + "d", number); }
 
     // ------------------------------------------------------------------ the cards
@@ -149,6 +206,7 @@ public final class CardGallery extends Screen {
         if (WishClient27.companionMode()) tabs.add(Tab.COMPANIONS);
         if (WishClient27.pokemonMode()) tabs.add(Tab.DESIGNS);
         tabs.add(Tab.FAVORITES);
+        if (book != null && book.rewards && !book.goals.isEmpty()) tabs.add(Tab.REWARDS);
         return tabs;
     }
 
@@ -161,6 +219,7 @@ public final class CardGallery extends Screen {
                 case POKEMON -> species();
                 case COMPANIONS -> companions();
                 case DESIGNS -> designs();
+                case REWARDS -> List.of();
                 case FAVORITES -> {
                     var every = new ArrayList<Card>();
                     for (Tab other : tabs()) if (other != Tab.FAVORITES) every.addAll(all(other));
@@ -251,6 +310,7 @@ public final class CardGallery extends Screen {
             case POWER -> Comparator.comparingInt(card -> -card.total());
         };
         found = all(tab).stream().filter(card -> {
+            if (filtering() && show != Show.ALL && locked(card) != (show == Show.MISSING)) return false;
             if (tab == Tab.FAVORITES && !loved(card) || generation != 0 && card.generation != generation || !card.types.containsAll(chosenTypes)) return false;
             String text = (card.name + " " + String.join(" ", card.types) + " " + card.scene() + " " + card.finish() + " " + card.from).toLowerCase(Locale.ROOT);
             for (String word : words) if (word.matches("\\d{1,6}") ? card.number != Integer.parseInt(word) : !text.contains(word)) return false;
@@ -261,8 +321,13 @@ public final class CardGallery extends Screen {
         turn(focus / per());
     }
 
+    /** Whether the list can be narrowed down to what the player has or lacks. */
+    private static boolean filtering() { return collecting() && (tab == Tab.POKEMON || tab == Tab.COMPANIONS); }
+
     private void go(Tab to) {
         tab = to;
+        show = Show.ALL;
+        said = "";
         chosenTypes.clear();
         generation = 0;
         if (to != Tab.POKEMON && sort != Sort.NAME || sort == Sort.POWER) sort = to == Tab.POKEMON ? Sort.FEATURED : Sort.NUMBER;
@@ -319,9 +384,12 @@ public final class CardGallery extends Screen {
         search.setValue(typed);
         search.setResponder(text -> filter(true));
         if (DESIGNS.isEmpty()) DESIGNS = PrismArt.lines("designs.txt").stream().map(line -> line.split("\\|", 2)).toList();
+        follow();
         if (!tabs().contains(tab)) go(tabs().getFirst());
         else filter(false);
         for (Face face : faces.values()) face.stale = true;
+        if (!asked) ask("COLLECTION_OPEN", "");
+        asked = true;
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -356,8 +424,11 @@ public final class CardGallery extends Screen {
             // What lies below an open list or card is not under the pointer.
             if (open != Open.NONE) mx = my = -9999;
             header();
-            unfold(opened, 1, this::stage);
-            unfold(opened, 2, this::album);
+            if (tab == Tab.REWARDS) unfold(opened, 1, this::rewards);
+            else {
+                unfold(opened, 1, this::stage);
+                unfold(opened, 2, this::album);
+            }
             footer();
             mx = px;
             my = py;
@@ -431,7 +502,7 @@ public final class CardGallery extends Screen {
 
         if (card != null) {
             float w = open == Open.CARD ? 330 : heroWidth(), x = open == Open.CARD ? wide() / 2 - 378 : .18f * wide() - w / 2, y = open == Open.CARD ? 215 : 140;
-            draw(graphics, card, hero, w / .7f, over(x, y, w, w / .7f) ? (mx - x) / w - .5f : 0, still);
+            draw(graphics, card, hero, w / .7f, over(x, y, w, w / .7f) ? (mx - x) / w - .5f : 0, still || locked(card));
         }
         if (leaving != null && (hero == null || hero.picture.painted())) {
             leaving.picture.close();
@@ -440,7 +511,7 @@ public final class CardGallery extends Screen {
         int painted = 0;
         for (Card other : here) {
             Face face = faces.get(other.key);
-            boolean moving = other == under && !still, due = face.paints < 2 || face.stale || face.size != pixels(cardH);
+            boolean moving = other == under && !still && !locked(other), due = face.paints < 2 || face.stale || face.size != pixels(cardH);
             if (!moving && (!due || painted >= 2)) continue;
             int slot = here.indexOf(other), before = face.paints;
             draw(graphics, other, face, cardH, moving ? (mx - cardX(slot)) / cardW - .5f : 0, !moving);
@@ -457,6 +528,7 @@ public final class CardGallery extends Screen {
         if (PrismArt.get("mask_front.png") == 0) return;
         face.lean = still ? 0 : face.lean + (across - face.lean) * (1 - (float) Math.exp(-step * 11));
         face.size = pixels(high);
+        face.picture.grey = locked(card);
         art.measure(graphics);
         double age = still ? 4 : (Util.getMillis() - face.born) / 1000d + (face == hero ? 0 : 3);
         face.picture.paint(graphics, face.size, "mask_front.png", () -> art.paintFront(graphics, face.size / 240f, age, face.lean, still, (face == hero ? 5000 : 6000) + Math.floorMod(card.key.hashCode(), 900)));
@@ -536,10 +608,13 @@ public final class CardGallery extends Screen {
         icon("wish_icon", 80, 55, 66);
         title("Card Gallery", 128, 73, 50, 0xfffff1d3);
         var tabs = tabs();
-        float w = 192, gap = 12, x = .6f * wide() - (tabs.size() * (w + gap) - gap) / 2;
+        // Between the title and the foil switch, as wide as they fit.
+        float gap = 12, begin = 128 + titleWidth("Card Gallery", 50) + 28, end = wide() - 48 - ResonanceKit.width("Foil effects", 18) - 34 - 28;
+        float w = Math.min(192, (end - begin + gap) / tabs.size() - gap), all = tabs.size() * (w + gap) - gap, x = Math.clamp(.6f * wide() - all / 2, begin, Math.max(begin, end - all));
+        int waiting = book == null ? 0 : book.goals.stream().mapToInt(CardGallery::ready).sum();
         long loved = lovedHere();
         for (Tab one : tabs) {
-            plate("gallery" + one, "tab", "tab_gold", x, 26, w, 57, one.icon, one == Tab.FAVORITES && loved > 0 ? one.label + "  " + loved : one.label, one == tab ? GOLD : INK, one == tab, true, () -> {
+            plate("gallery" + one, "tab", "tab_gold", x, 26, w, 57, one.icon, one == Tab.FAVORITES && loved > 0 ? one.label + "  " + loved : one == Tab.REWARDS && waiting > 0 ? one.label + "  " + waiting : one.label, one == tab ? GOLD : INK, one == tab, true, () -> {
                 go(one);
                 changed = Util.getMillis();
             });
@@ -584,7 +659,7 @@ public final class CardGallery extends Screen {
         float in = entered(changed, 0, 320), w = heroWidth(), x = cx - w / 2, y = 140 + 9 * (1 - in);
         if (open != Open.CARD) card(hero, x, y, w, -.24f * (1 - in), .5 + .5 * in);
         hit(x, 140, w, w / .7f, this::inspect);
-        String tag = (card.companion() ? card.from : (card.pokemon() ? "No. " + pad(card.number, 4) : "Design " + pad(card.number, 3))).toUpperCase(Locale.ROOT), finish = card.finish().toUpperCase(Locale.ROOT);
+        String tag = (card.companion() ? card.from : (card.pokemon() ? "No. " + pad(card.number, 4) : "Design " + pad(card.number, 3))).toUpperCase(Locale.ROOT), finish = locked(card) ? beyond.contains(card.key) ? "ON NO BANNER NOW" : "NOT COLLECTED" : card.finish().toUpperCase(Locale.ROOT);
         float size = 14, space = size * .18f, left = ResonanceText.width(ResonanceText.Face.BOLD, size, tag, space), wide = left + 30 + ResonanceText.width(ResonanceText.Face.BOLD, size, finish, space), at = cx - wide / 2;
         ResonanceText.draw(g, ResonanceText.Face.BOLD, tag, at, 722, size, 0xffe6cf9d, space);
         shapes(false);
@@ -634,7 +709,12 @@ public final class CardGallery extends Screen {
             return;
         }
         String kind = tab == Tab.POKEMON ? "species" : tab == Tab.COMPANIONS ? "companions" : tab == Tab.DESIGNS ? "designs" : "saved";
-        text(number(found.size()) + " " + kind, albumX(), 798, 18, 0xffc3d6ed);
+        String count = number(found.size()) + " " + kind;
+        if (filtering()) {
+            long have = all(tab).stream().filter(card -> !locked(card)).count();
+            count = number(have) + " of " + number(all(tab).size()) + " collected";
+        }
+        text(count, albumX(), 798, 18, 0xffc3d6ed);
         right(page * per() + 1 + " – " + Math.min(found.size(), (page + 1) * per()), albumEnd(), 798, 18, 0xffffe0a3);
         float cx = (albumX() + albumEnd()) / 2;
         centred("Page " + (page + 1) + " of " + pages(), cx, 798, 18, 0xffc3d6ed);
@@ -656,6 +736,14 @@ public final class CardGallery extends Screen {
             shapesEnd();
         }
         card(face, x, y, cardW, 0, 1);
+        if (locked(card) && face.picture.painted()) {
+            float r = dense ? 15 : 20, cx = x + cardW / 2, cy = y + cardH / 2;
+            shapes(false);
+            AstralGfx.disc(cx, cy, r, alpha(0x081327, .82), 32);
+            ring(cx, cy, r, .7f, alpha(0x8caace, .7));
+            shapesEnd();
+            ResonanceArt.draw(g, "locked", cx - r * .6f, cy - r * .6f, r * 1.2f, r * 1.2f, 0xc9dbee, .9f);
+        }
         if (on) {
             shapes(false);
             outline(x - 5, y - 5, cardW + 10, cardH + 10, 10, 2.2f, alpha(0xffe4a5, 1));
@@ -716,8 +804,8 @@ public final class CardGallery extends Screen {
     // ------------------------------------------------------------------ search and filters
 
     private static final float FY = 127, FH = 42;
-    private float typesX, generationX, sortX;
-    private static final float TYPES = 150, GENERATION = 182, SORT = 184;
+    private float typesX, generationX, sortX, showX;
+    private static final float TYPES = 134, GENERATION = 172, SORT = 168, SHOW = 134;
 
     private static void field(float x, float w, boolean lit) {
         rect(x, FY, w, FH, 0x0a1a33, .67);
@@ -757,6 +845,11 @@ public final class CardGallery extends Screen {
         at -= 10 + SORT;
         sortX = at;
         select("gallerySort", at, SORT, sort == Sort.NUMBER && tab == Tab.POKEMON ? "Pokédex order" : sort.label, Open.SORT);
+        if (filtering()) {
+            at -= 10 + SHOW;
+            showX = at;
+            select("galleryShow", at, SHOW, show.label, Open.SHOW);
+        }
         if (tab == Tab.POKEMON) {
             at -= 10 + GENERATION;
             generationX = at;
@@ -772,7 +865,7 @@ public final class CardGallery extends Screen {
         tinted("line_search", x + 23, FY + FH / 2, 21, FIELD);
         String value = search.getValue();
         float size = 16.5f, room = w - 92;
-        if (value.isEmpty() && !typing) text(fit(tab == Tab.POKEMON ? "Search name or number" : tab == Tab.COMPANIONS ? "Search companions" : tab == Tab.DESIGNS ? "Search designs" : "Search favorites", size, room), x + 44, FY + 27, size, 0xffaec3df);
+        if (value.isEmpty() && !typing) text(w < 270 ? "Search" : fit(tab == Tab.POKEMON ? "Search name or number" : tab == Tab.COMPANIONS ? "Search companions" : tab == Tab.DESIGNS ? "Search designs" : "Search favorites", size, room), x + 44, FY + 27, size, 0xffaec3df);
         else {
             // The part around the caret, when it is longer than the field.
             int cursor = Math.min(search.getCursorPosition(), value.length()), from = 0;
@@ -822,6 +915,7 @@ public final class CardGallery extends Screen {
         rect(0, FOOT, wide(), 72, 0x020817, .6);
         rule(FOOT);
         key("Esc", 48 + width("Esc", 14) + 24 + width("Return", 18), "Return", this::onClose, true);
+        if (tab == Tab.REWARDS) return;
         Card card = focused();
         boolean any = card != null;
         plate("galleryInspect", "tab", "tab_gold", wide() - 48 - 192, 838, 192, 54, null, "", GOLD, true, any, this::inspect);
@@ -833,6 +927,111 @@ public final class CardGallery extends Screen {
         ResonanceArt.fade = before;
         float x = key("S", wide() - 48 - 192 - 34, any && loved(card) ? "Unfavorite" : "Favorite", () -> favour(focused()), any);
         key("", x, "Select", () -> select(mx < x - width("Select", 18) - 40 ? focus - 1 : focus + 1), any);
+    }
+
+    // ------------------------------------------------------------------ the rewards
+
+    private void rewards() {
+        if (book == null || book.goals.isEmpty()) return;
+        var goals = book.goals;
+        var chosen = goals.stream().filter(one -> one.id.equals(goal)).findFirst().orElse(goals.getFirst());
+        float x = 48, w = Math.min(430, .3f * wide()), y = 140, high = Math.min(62, 660f / goals.size());
+        for (var one : goals) {
+            boolean on = one == chosen;
+            float heat = eased("goal" + one.id, over(x, y, w, high - 6) ? 1 : 0, .16f);
+            rect(x, y, w, high - 6, on ? 0x5a4326 : StatRadar.mix(0xff0e1d36, 0xff1c3a60, heat), on ? .85 : .8);
+            shapes(false);
+            edge(x, y, w, high - 6, 1.1f, on ? alpha(0xffdf90, .9) : alpha(0x8caace, .35 + .4 * heat));
+            shapesEnd();
+            float line = y + (high - 6) / 2;
+            text(one.name, x + 16, line - 3, 18, on ? 0xffffedae : INK);
+            right(number(one.have) + " / " + number(one.cards), x + w - 16, line - 3, 16, on ? 0xffffe0a3 : 0xffc3d6ed);
+            bar(x + 16, line + 9, w - 32, 5, one.have / (float) one.cards);
+            int open = ready(one);
+            if (open > 0) {
+                shapes(false);
+                AstralGfx.disc(x + w, y + 2, 11, alpha(0xffc24a, 1), 24);
+                shapesEnd();
+                centred(String.valueOf(open), x + w, y + 7, 14, 0xff2a1a06);
+            }
+            hit(x, y, w, high - 6, () -> {
+                goal = one.id;
+                said = "";
+            });
+            y += high;
+        }
+        float left = x + w + 56, end = wide() - 48, wide = end - left;
+        title(chosen.name, left, 186, 46, 0xffffffff);
+        var kind = WishKind27.parse(chosen.wish);
+        right(number(chosen.pulls) + " wishes in all", end, 182, 19, 0xffffe0a3);
+        text(chosen.id.equals("COMPANIONS") ? "Cards you win on banners are added by themselves." : "Species you win on banners are added by themselves.", left, 214, 17, 0xffaec6e2);
+        bar(left, 236, wide, 12, chosen.have / (float) chosen.cards);
+        shapes(false);
+        for (var prize : chosen.prizes) {
+            float at = left + wide * Math.min(1, prize.need / (float) chosen.cards);
+            AstralGfx.rect(at - 1, 232, at + 1, 252, alpha(chosen.have >= prize.need ? 0xfff5c5 : 0x8caace, .9));
+        }
+        shapesEnd();
+        float top = 274, row = 92;
+        for (var prize : chosen.prizes) {
+            boolean open = ready(chosen, prize);
+            rect(left, top, wide, row - 10, open ? 0x3a2d1c : 0x0e1d36, .82);
+            shapes(false);
+            edge(left, top, wide, row - 10, 1.1f, open ? alpha(0xffdf90, .95) : alpha(0x8caace, prize.claimed ? .2 : .4));
+            shapesEnd();
+            float before = ResonanceArt.fade, middle = top + (row - 10) / 2;
+            if (prize.claimed) ResonanceArt.fade = before * .5f;
+            title(prize.percent + "%", left + 22, middle + 11, 32, open ? 0xffffedae : 0xffffffff);
+            text(number(prize.need) + (prize.need == 1 ? " card" : " cards"), left + 116, middle + 6, 17, 0xffaec6e2);
+            float at = left + 226;
+            if (prize.pulls > 0) at = amount(at, middle, prize.pulls, () -> ResonanceMenu.wish(kind, 0, 0, 40));
+            if (prize.light > 0) at = amount(at, middle, prize.light, () -> icon("wishlight", 0, 0, 38));
+            if (prize.prism > 0) at = amount(at, middle, prize.prism, () -> icon("wishprism", 0, 0, 38));
+            var id = prize.item.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(prize.item);
+            if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+                var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+                amount(at, middle, prize.count, () -> {
+                    g.pose().scale(2.3f, 2.3f, 1);
+                    g.renderItem(stack, -8, -8);
+                    g.flush();
+                });
+            }
+            ResonanceArt.fade = before;
+            if (prize.claimed) right("Claimed", end - 26, middle + 6, 18, 0xff9fe0b8);
+            else if (!open) right(number(prize.need - chosen.have) + " more to go", end - 26, middle + 6, 18, 0xffaec6e2);
+            else plate("prize" + prize.step, "tab", "tab_gold", end - 176, middle - 25, 156, 50, null, "Claim", GOLD, true, waited(), () -> claim(chosen.id));
+            top += row;
+        }
+        if (!said.isEmpty()) text(fit(said, 18, wide - 420), left, 800, 18, 0xffffe0a3);
+        float at = end;
+        if (goals.stream().mapToInt(CardGallery::ready).sum() > 1) plate("prizeAll", "tab", "tab_gold", at -= 196, 768, 196, 50, null, "Claim everything", GOLD, true, waited(), () -> claim(""));
+        if (book.admin) plate("prizeEdit", "tab", "tab_gold", at - 208, 768, 196, 50, null, "Edit rewards", INK, false, true, CollectionScreen::open);
+    }
+
+    private boolean waited() { return Util.getMillis() - claiming > 4000; }
+
+    private void claim(String id) {
+        claiming = Util.getMillis();
+        ask("COLLECTION_CLAIM", id);
+    }
+
+    /** A picture and how many of it, returning where the next one goes. */
+    private static float amount(float x, float middle, int many, Runnable picture) {
+        g.pose().pushPose();
+        g.pose().translate(x + 22, middle, 0);
+        picture.run();
+        g.pose().popPose();
+        String label = "×" + number(many);
+        text(label, x + 50, middle + 7, 20, INK);
+        return x + 50 + width(label, 20) + 30;
+    }
+
+    private static void bar(float x, float y, float w, float h, float share) {
+        rect(x, y, w, h, 0x061022, .9);
+        if (share <= 0) return;
+        shapes(false);
+        AstralGfx.hgrad(x, y, x + Math.max(h, w * Math.min(1, share)), y + h, alpha(0x4fb8ff, .95), alpha(share >= 1 ? 0xffd87a : 0x8ff0e0, 1));
+        shapesEnd();
     }
 
     // ------------------------------------------------------------------ what opens over the page
@@ -860,6 +1059,7 @@ public final class CardGallery extends Screen {
                     }
                     list(sortX, SORT, choices.stream().map(one -> one == Sort.NUMBER && tab == Tab.POKEMON ? "Pokédex order" : one.label).toList(), choices.indexOf(sort), at -> sort = choices.get(at));
                 }
+                case SHOW -> list(showX, SHOW, Arrays.stream(Show.values()).map(one -> one.label).toList(), show.ordinal(), at -> show = Show.values()[at]);
                 default -> dialog();
             }
         } finally {
@@ -963,7 +1163,9 @@ public final class CardGallery extends Screen {
         if (card.pokemon()) {
             if (card.generation > 0) rows.add(new String[] {"Generation", ROMAN[card.generation]});
             rows.add(new String[] {"Base stat total", String.valueOf(card.total())});
-        } else if (!card.companion()) rows.add(new String[] {"Matching species", String.valueOf(all(Tab.POKEMON).stream().filter(one -> one.design.equals(card.design)).count())});
+        }
+        if (collecting() && (card.pokemon() || card.companion())) rows.add(new String[] {"Collection", !locked(card) ? "Collected" : beyond.contains(card.key) ? "On no banner now" : "Not collected yet"});
+        if (!card.pokemon() && !card.companion()) rows.add(new String[] {"Matching species", String.valueOf(all(Tab.POKEMON).stream().filter(one -> one.design.equals(card.design)).count())});
         float line = at + 148;
         for (String[] row : rows) {
             text(row[0], left, line, 17.5f, 0xffa5b7d5);

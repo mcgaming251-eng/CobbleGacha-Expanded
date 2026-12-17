@@ -144,6 +144,12 @@ public final class WishHud30 {
   for(ModelRegion model:u.models)if(model.contains(a,b)){u.draggedModel=model.key;break;}
   return true;
  }
+ /** The wheel over the banners. */
+ public static boolean scroll(Object owner,double x,double y,double turned){
+  if(!active(owner))return false;
+  var screen=(net.minecraft.client.gui.screens.Screen)owner;var layout=ResonanceKit.Page.of(screen.width,screen.height);
+  return ResonanceMenu.scroll(ui(owner),(y-layout.y())/layout.scale(),turned);
+ }
  public static boolean dragPreview(Object owner,int button,double deltaX){
   var u=states.get(owner);
   if(button!=0||u==null||u.draggedModel==null||!active(owner))return false;

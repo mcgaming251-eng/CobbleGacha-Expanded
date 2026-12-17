@@ -23,7 +23,7 @@ public final class PacketWatch {
     private static final Set<String> LOOKS = Set.of("REFRESH", "CLOSE", "SECTION", "PAGE", "SEARCH", "PICKER_GROUPS", "EXPAND_GROUP", "UNLOCK", "OP_UNLOCK",
             "PREVIEW_POKEMON", "POKEMON_OPTIONS", "MANAGER_LIST", "EVENT_LIST", "EVENT_PREVIEW", "SCHEDULE_OPEN", "SCHEDULE_CAPTURE", "SCHEDULE_PRESET_LOAD",
             "SCHEDULE_PRESET_PREVIEW", "BANNER_OPEN", "BANNER_HELD", "BANNER_FEATURED", "BANNER_STATUS", "REWARD_STATS", "GACHA_PROFILE_OPEN",
-            "GOGGLES_LOOK", "STARS_OPEN", "BANNER_SETS_OPEN");
+            "GOGGLES_LOOK", "STARS_OPEN", "BANNER_SETS_OPEN", "COLLECTION_OPEN", "COLLECTION_SETTINGS");
     private static final Map<UUID, Counter> COUNTERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Asked>> WAITING = new ConcurrentHashMap<>();
 
@@ -195,6 +195,7 @@ public final class PacketWatch {
         return admin(switch (action) {
             case "GACHA_PROFILE_SAVE" -> "Change gacha mode to " + value;
             case "BANNER_SETS_SAVE" -> "Choose default banners" + (value.equals("AUTO") ? ": automatic" : "");
+            case "COLLECTION_SAVE" -> "Change card collection settings";
             case "BANNER_SETS_RESTORE" -> "Restore default banners: " + value;
             case "SCHEDULE_STOP" -> "Stop banner " + string(r, "query");
             case "SCHEDULE_APPLY" -> "Change the banner schedule";

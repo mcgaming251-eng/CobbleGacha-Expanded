@@ -36,7 +36,7 @@ public final class BannerArt extends AbstractTexture {
 
     private BannerArt(String name) {
         this.name = name;
-        file = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "textures/gui/banners/" + name + ".png");
+        file = ResourceLocation.fromNamespaceAndPath("cobbleserverutils", "textures/gui/" + (name.equals("standard") ? "banner_standard" : "banners/" + name) + ".png");
     }
 
     /** Once the game is running. Calling it again does nothing. */

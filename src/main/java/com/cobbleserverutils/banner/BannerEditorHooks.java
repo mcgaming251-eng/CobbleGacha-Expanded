@@ -1468,6 +1468,9 @@ public final class BannerEditorHooks {
             case "starlightfusion" -> "STARLIGHT FUSION";
             case "mega_showdown" -> "MEGA SHOWDOWN";
             case "zamega" -> "ZA MEGA";
+            case "cobblemon_project_fusion" -> "PROJECT FUSION";
+            case "cobblemonpokefusion" -> "POKE FUSION";
+            case "cob_fusion" -> "BRECHER'S FUSION";
             case "mr_lively_mons" -> "LIVELY MONS";
             case "cobblemon_alatia" -> "ALATIA";
             default -> var0.replace('_', ' ').replace('-', ' ').toUpperCase(Locale.ROOT);

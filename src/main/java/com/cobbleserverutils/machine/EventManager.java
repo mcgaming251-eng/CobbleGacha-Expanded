@@ -68,7 +68,7 @@ public final class EventManager {
     }
     public static void tick(MinecraftServer running){
         BannerReminders.tick(running);
-        if(server!=running)attach(running);ServerBackups.tick(running);com.cobbleserverutils.mode.BannerSets.tick(running);long now=System.currentTimeMillis();if(now<nextTick||!failure.isEmpty())return;nextTick=now+1000;
+        if(server!=running)attach(running);ServerBackups.tick(running);com.cobbleserverutils.mode.BannerSets.tick(running);com.cobbleserverutils.mode.CardCollection.tick(running);long now=System.currentTimeMillis();if(now<nextTick||!failure.isEmpty())return;nextTick=now+1000;
         try{
             var s=library();var j=s.runtime();if(j!=null){if(j.phase.equals("ACTIVE")&&now>=j.endsAt){s.restore(false);refresh();}return;}
             for(String dueId:s.dueIds(now)){var e=s.get(dueId);long end=Math.addExact(e.startsAt,e.durationMs);if(end<=now){s.mark(e.id,"SKIPPED","Server was offline for the entire event window");continue;}try{scope(e);validateFiles(e);start(e,e.revision,end);}catch(Exception ex){s.mark(e.id,"FAILED",ex.getMessage());log(ex);}break;}

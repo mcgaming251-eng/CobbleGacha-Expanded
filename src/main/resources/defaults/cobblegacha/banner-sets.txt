@@ -436,6 +436,64 @@ ultra :fusion_injector~2 %porygonz %gengar %alakazam
 legendary !:fusion_injector~5 !%mewtwo %mew %ditto
 
 # ======================================================================================================================
+= project_fusion | cobblemon_project_fusion | Secrets of Helix Hollow | COSMIC | Deep below the world, where the stone itself is learning to combine.
+
++ helix_hollow | Helix Hollow | #6CF0C0 | 7d | cave 04201e 0e4a48 2a1450 6cf0c0 d08aff
+common :splicestone~16-32 :splicestone_bricks~16-32 :raw_chimerite~2-4 c:dusk_ball~4-8 glow_berries~8-16 %zubat
+rare :nucleotide~4-8 :chimerite_ingot~2-4 :helix_bloom~2-4 %carbink %geodude %sableye %noibat
+epic :genomite~2-4 :dna_helix~1-2 :chimerite_block :mutagenic_terrain~4-8 %omanyte %excadrill
+ultra :shining_mutagenic_terrain~4-8 :golden_helix :morph_crystal %noivern %omastar
+legendary !:golden_helix~3 !%diancie :morph_crystal~2 %regirock
+
++ chimerite_forge | Chimerite Forge | #FF8AD8 | 7d | arms 260a2a 5c1c50 0c2c40 ff8ad8 7cf0e0
+common :chimerite_nugget~8-16 :raw_chimerite~2-4 :cobbled_splicestone~16-32 iron_ingot~4-8 c:exp_candy_s~2-4
+rare :chimerite_ingot~2-4 :chimerite_shovel :chimerite_hoe diamond~1-2 %honedge %tinkatink
+epic :chimerite_upgrade_smithing_template :chimerite_boots :chimerite_helmet :chimerite_pickaxe :chimerite_axe %doublade
+ultra :chimerite_chestplate :chimerite_leggings :chimerite_sword %aegislash %tinkaton
+legendary !:chimerite_block~4 !%zacian %zamazenta :chimerite_upgrade_smithing_template~3
+
++ two_hearts_one_body | Two Hearts, One Body | #8AB8FF | 7d | lab 081a40 2c4a9c 4c1440 8ab8ff ff9ac0
+common :nucleotide~2-4 :genetic_fluid_bucket glass~8-16 c:repeat_ball~4-8 c:exp_candy_m~1-2
+rare :fusion_ball~2-4 :dna_helix :fluid_tank~1-2 %plusle %minun %ditto %tandemaus
+epic :fusion_ball~4-8 :fusion_dex :genetics_encyclopedia :shining_fluid_bucket %doduo %magneton %weezing
+ultra :mutation_chamber :golden_helix %dodrio %hydreigon %exeggutor
+legendary !:fuser !%mewtwo %mew :golden_helix~2 %necrozma
+
+# ======================================================================================================================
+= poke_fusion | cobblemonpokefusion | The Three Pedestals | COSMIC | Place the right partners on the right pedestals, and something ancient answers.
+
++ trinity_of_wings | Trinity of Wings | #FFC86A | 7d | wing 0c2c5c 5c4a1c 5c140c 9ad8ff ff9a4a
+common c:electric_gem~1-2 c:ice_gem~1-2 c:fire_gem~1-2 feather~8-16 c:quick_ball~2-4
+rare :input_pedestal %pidgey %spearow %fletchling %rookidee %emolga
+epic :input_pedestal~2 :output_pedestal %pidgeot %talonflame %corviknight
+ultra :input_pedestal~3 :output_pedestal %dragonite %aerodactyl
+legendary !%zapdos !%articuno !%moltres :fusion_chamber %lugia
+
++ the_first_dragon | The First Dragon | #D8E0FF | 7d | shard 3c0a0c 2a3050 08080c ff7a6a 9ac8ff
+common c:dragon_gem~1-2 c:ice_gem~1-2 c:ultra_ball~4-8 c:exp_candy_m~1-2 packed_ice~8-16
+rare %axew %deino %druddigon %cubchoo c:dragon_scale c:never_melt_ice
+epic :input_pedestal~2 %fraxure %zweilous %beartic %cryogonal
+ultra :output_pedestal :input_pedestal~3 %haxorus %hydreigon %volcarona
+legendary !%kyurem !%reshiram !%zekrom :fusion_chamber %genesect
+
+# ======================================================================================================================
+= brecher_fusion | cob_fusion | The Soul Refinery | COSMIC | A quiet station at the edge of town, where spirits are tempered into something stronger.
+
++ soul_refinery | Soul Refinery | #A8F0E8 | 7d | eclipse 06141c 124048 180c34 a8f0e8 c89aff
+common :small_pokemon_soul~2-4 soul_lantern~2-4 soul_sand~8-16 c:dusk_ball~4-8 candle~4-8
+rare :medium_pokemon_soul~1-3 :iron_fusion_catalyst :dna_essence~2-4 %litwick %gastly %phantump %yamask
+epic :large_pokemon_soul~1-2 :gold_fusion_catalyst :ensouled_ingot~1-2 %lampent %haunter %dusclops
+ultra :giant_pokemon_soul :corrupted_fusion_catalyst %chandelure %gengar %dusknoir %spiritomb
+legendary !:fusion_station !%marshadow :giant_pokemon_soul~3 %giratina
+
++ thousand_coin_wish | The Thousand-Coin Wish | #FFE070 | 7d | facets 4a2c08 a8741c 3c1430 ffe070 fff6c8
+common gold_nugget~16-32 :small_pokemon_soul~2-4 c:nest_ball~4-8 c:exp_candy_s~2-4 bell
+rare :medium_pokemon_soul~1-2 gold_ingot~4-8 %meowth %sableye %nosepass %pawniard
+epic :gold_fusion_catalyst~2 gold_block~1-2 :large_pokemon_soul %persian %bisharp
+ultra :golden_gimmighoul :gold_fusion_catalyst~3 enchanted_golden_apple %gholdengo
+legendary !:golden_gimmighoul~3 !%gholdengo %hooh :giant_pokemon_soul~2
+
+# ======================================================================================================================
 = lost_lore | lost_lore | Tales from the Archive | COSMIC | Half-remembered stories: the clones, the shadow army, the crystal tower and the explorers' guild.
 
 + clones_of_new_island | Clones of New Island | #9AB8FF | 7d | lab 0a1034 3a3c8c 2c0a3c 9ab8ff e8a8ff

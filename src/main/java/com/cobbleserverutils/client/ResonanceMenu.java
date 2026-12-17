@@ -37,7 +37,9 @@ final class ResonanceMenu {
         long hubAt, pageAt = -10_000, changed = -10_000, dialogAt;
         String page = "";
         /** The banner being shown, the one before it, and the first one on the strip (-1 to bring the chosen one into view). */
-        int banner = Integer.MIN_VALUE, before = Integer.MIN_VALUE, first = -1;
+        int banner = Integer.MIN_VALUE, before = Integer.MIN_VALUE, first = -1, strip;
+        /** Where the strip is on its way to the first one. */
+        float slide = -1;
         List<Object> leaving = List.of();
         /** Open over everything else: a multi wish to confirm, or what the daily reward gave. */
         String dialog = "";
@@ -263,6 +265,14 @@ final class ResonanceMenu {
         GachaOptions.click();
     }
 
+    /** The wheel over the strip looks along it without choosing another banner. */
+    static boolean scroll(WishHud30.Ui u, double y, double turned) {
+        var s = u.resonance;
+        if (s.hub || !s.dialog.isEmpty() || s.strip == 0 || turned == 0 || y < 20 || y > 125) return false;
+        s.first = Math.clamp(Math.max(0, s.first) - (int) Math.signum(turned), 0, s.strip);
+        return true;
+    }
+
     private static void choose(Object owner, WishHud30.Ui u, int id) {
         WishHud30.set(owner, "cobbleBannerTest$selectedBanner", id);
         u.viewedWish = null;
@@ -327,41 +337,55 @@ final class ResonanceMenu {
         button("menu", edge, 45, 131, 46, "menu", "Menu", false, true, () -> hub(u, true));
         var ids = WishHud30.order();
         if (ids.isEmpty()) return;
-        float start = nav + 37, x = start;
+        float start = nav + 37;
         int room = Math.max(1, (int) ((wallet - 165 - start) / 142)), at = Math.max(0, ids.indexOf(selected)), last = Math.max(0, ids.size() - room);
         boolean more = ids.size() > room;
         if (s.first < 0) {
-            int first = -1 - s.first;
-            s.first = at < first ? at : at >= first + room ? at - room + 1 : first;
+            // With one more beside it, so that there is something to see of what comes next.
+            int first = -1 - s.first, beside = room > 2 ? 1 : 0;
+            s.first = at < first + beside ? at - beside : at >= first + room - beside ? at - room + 1 + beside : first;
         }
         s.first = Math.clamp(s.first, 0, last);
+        // The strip glides to its place. From far away it starts closer by instead of racing past everything.
+        if (still() || s.slide < 0) s.slide = s.first;
+        s.slide = Math.clamp(s.slide, s.first - 3f, s.first + 3f);
+        s.slide += (s.first - s.slide) * (1 - (float) Math.exp(-step * 9));
+        if (Math.abs(s.first - s.slide) < .004f) s.slide = s.first;
+        boolean gliding = s.slide != s.first;
+        int from = Math.max(0, (int) Math.floor(s.slide)), to = Math.min(ids.size(), (int) Math.ceil(s.slide) + room);
+        float x = start + (from - s.slide) * 142;
+        if (gliding) BackgroundClip43.begin(g, Math.round(start), 20, room * 142 + 17, 96);
         int pointed = Integer.MIN_VALUE;
         float pointedAt = 0;
-        for (int i = 0; i < room && s.first + i < ids.size(); i++) {
-            int id = ids.get(s.first + i);
+        float before = ResonanceArt.fade;
+        for (int i = from; i < to; i++) {
+            int id = ids.get(i);
             Object banner = WishHud30.banners().get(id);
             if (banner == null) continue;
             List<Object> featured = GachaOptions.Switch.CARD_MODELS.on() ? Gallery32.featured(WishHud30.pool(id)) : List.of();
             float open = eased("tab" + id, id == s.pointed && featured.size() > 1 ? 1 : 0, .3f), w = 159 + Math.max(0, featured.size() - 1) * 55 * open, down = (my - 27) / 82;
-            boolean hover = down >= 0 && down < 1 && mx >= x + 17 * (1 - down) && mx < x + w - 17 * down;
-            tab(banner, id, featured, x, w, open, id == selected, hover);
-            hit(x + 8, 27, w - 17, 82, () -> choose(owner, u, id));
+            boolean hover = !gliding && down >= 0 && down < 1 && mx >= x + 17 * (1 - down) && mx < x + w - 17 * down;
+            // Those on their way in or out are there only in part.
+            float seen = Math.clamp(Math.min(1 - (s.slide - i), s.slide + room - i), 0, 1);
+            ResonanceArt.fade = before * seen;
+            if (seen > .02f) tab(banner, id, featured, x, w, open, id == selected, hover);
+            ResonanceArt.fade = before;
+            if (seen > .5f) hit(x + 8, 27, w - 17, 82, () -> choose(owner, u, id));
             if (hover) {
                 pointed = id;
                 pointedAt = x + w / 2;
             }
             x += w - 17;
         }
+        if (gliding) {
+            g.flush();
+            g.disableScissor();
+            x = start + room * 142;
+        }
         s.pointed = pointed;
-        boolean back = more ? s.first > 0 : ids.size() > 1, on = more ? s.first < last : ids.size() > 1;
-        arrow("prev", nav + 14, back, () -> {
-            if (more) s.first = Math.max(0, s.first - room);
-            else step(owner, u, selected, -1);
-        });
-        arrow("next", x + 42, on, () -> {
-            if (more) s.first = Math.min(last, s.first + room);
-            else step(owner, u, selected, 1);
-        });
+        s.strip = more ? last : 0;
+        arrow("prev", nav + 14, ids.size() > 1, () -> step(owner, u, selected, -1));
+        arrow("next", x + 42, ids.size() > 1, () -> step(owner, u, selected, 1));
         if (more) centred((at + 1) + " / " + ids.size(), x + 42, 108, 13, MUTED);
         if (pointedAt > 0) {
             String name = ResonanceText.clean(WishHud30.str(WishHud30.banners().get(pointed), "name"));
@@ -396,14 +420,14 @@ final class ResonanceMenu {
 
     private static Shot shot(Object banner) {
         var saved = shot(WishClient27.state.backgrounds == null ? null : WishClient27.state.backgrounds.get(WishHud30.str(banner, "id")));
-        if (saved != null) return saved;
         String texture = WishHud30.str(banner, "texture");
+        if (saved != null && !(STANDARD.equals(saved.view().asset) && !texture.startsWith(Backgrounds39.TOKEN))) return saved;
         try {
             var view = new Backgrounds39.View();
             if (texture.startsWith(Backgrounds39.TOKEN)) view = Backgrounds39.fromToken(texture);
             else view.asset = texture;
             var picture = picture(view.asset);
-            return picture == null ? null : new Shot(picture, view);
+            return picture == null ? saved : new Shot(picture, view);
         } catch (RuntimeException unreadable) {
             return null;
         }

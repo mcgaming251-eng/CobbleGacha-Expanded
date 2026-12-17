@@ -226,7 +226,7 @@ def build(args):
         # Both loaders draw wishes with the shared WishModels; its files replace the first animated wish.
         resource_dir = ROOT / "src/main/resources"
         wish_dir = resource_dir / "assets/cobbleserverutils"
-        for file in (*wish_dir.glob("wish/*.bin"), *wish_dir.glob("textures/item/wish_flat_*.png"), wish_dir / "textures/misc/wish_glow.png", *wish_dir.glob("textures/gui/banners/*.png"),
+        for file in (*wish_dir.glob("wish/*.bin"), *wish_dir.glob("textures/item/wish_flat_*.png"), wish_dir / "textures/misc/wish_glow.png", wish_dir / "textures/gui/banner_standard.png", *wish_dir.glob("textures/gui/banners/*.png"),
                      *(wish_dir / f"models/item/{name}.json" for name in ("desejo_de_arceus", "solar_wish", "lunar_wish", "verdant_wish"))):
             updated[file.relative_to(resource_dir).as_posix()] = file.read_bytes()
         retired = re.compile(r"assets/cobbleserverutils/(models/item/wish_motion/|textures/item/(wish_orbit_palette|wish_cosmic_|wish_flat_|desejo_de_arceus))|com/cobbleserverutils/client/AnimatedWishClient")

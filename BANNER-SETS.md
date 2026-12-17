@@ -20,6 +20,9 @@ The first time, the old banner file is kept as `config/cobblegacha/cobbleserveru
 | Navas ZA Megas | Lights of Lumiose | Lumiose Nights, Rogue Mega Hunt |
 | Starlight Fusion | The Starlit Court | The Starlit Court, Throne of Fusion |
 | Fusionmon | The Fusion Lab | Fusion Lab 151 |
+| Project Fusion | Secrets of Helix Hollow | Helix Hollow, Chimerite Forge, Two Hearts, One Body |
+| Poke Fusion | The Three Pedestals | Trinity of Wings, The First Dragon |
+| Brecher's Fusion | The Soul Refinery | Soul Refinery, The Thousand-Coin Wish |
 | Lost Lore | Tales from the Archive | Clones of New Island, Shadow Protocol, Crystal Tower, Explorers' Guild |
 | Legendary Monuments | Pilgrimage of Monuments | The Sealed Chambers, Wings and Bells, Chains of Creation, The Old Sea Map |
 | Ultraspace | Beyond the Wormhole | Wormhole Drift, Void Bloom |

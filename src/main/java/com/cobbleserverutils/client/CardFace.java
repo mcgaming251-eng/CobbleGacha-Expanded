@@ -7,11 +7,15 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL33;
 
 /** One side of a card, drawn flat into its own picture so that it can then be turned in perspective. */
 final class CardFace {
     private TextureTarget target;
     private boolean painted;
+    /** Shown without its colours, for a card the player does not have. */
+    boolean grey;
 
     boolean painted() { return painted; }
 
@@ -63,6 +67,9 @@ final class CardFace {
             ResonanceArt.end();
             GlStateManager._bindTexture(target.getColorTextureId());
             PrismArt.smooth();
+            // The card's green stands in for all three colours, which comes closest to how bright they look.
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_R, grey ? GL11.GL_GREEN : GL11.GL_RED);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_B, grey ? GL11.GL_GREEN : GL11.GL_BLUE);
             painted = true;
         } finally {
             ResonanceArt.fade = fade;
@@ -79,14 +86,14 @@ final class CardFace {
      */
     void show(GuiGraphics g, double width, double height, double depth, double alpha) {
         if (!painted || alpha <= 0) return;
-        int steps = Math.abs(depth) < 1e-4 ? 1 : 48;
+        int steps = Math.abs(depth) < 1e-4 ? 1 : 48, tint = grey ? 0x7f8aa0 : 0xffffff;
         ResonanceArt.begin(g, target.getColorTextureId());
         for (int i = 0; i < steps; i++) {
             double a = i / (double) steps - .5, b = (i + 1d) / steps - .5, k = 1 / (1 + a * depth), l = 1 / (1 + b * depth);
-            ResonanceArt.corner((float) (a * width * k), (float) (-height * k / 2), (float) (a + .5), 1, 0xffffff, (float) alpha, false);
-            ResonanceArt.corner((float) (a * width * k), (float) (height * k / 2), (float) (a + .5), 0, 0xffffff, (float) alpha, false);
-            ResonanceArt.corner((float) (b * width * l), (float) (height * l / 2), (float) (b + .5), 0, 0xffffff, (float) alpha, false);
-            ResonanceArt.corner((float) (b * width * l), (float) (-height * l / 2), (float) (b + .5), 1, 0xffffff, (float) alpha, false);
+            ResonanceArt.corner((float) (a * width * k), (float) (-height * k / 2), (float) (a + .5), 1, tint, (float) alpha, false);
+            ResonanceArt.corner((float) (a * width * k), (float) (height * k / 2), (float) (a + .5), 0, tint, (float) alpha, false);
+            ResonanceArt.corner((float) (b * width * l), (float) (height * l / 2), (float) (b + .5), 0, tint, (float) alpha, false);
+            ResonanceArt.corner((float) (b * width * l), (float) (-height * l / 2), (float) (b + .5), 1, tint, (float) alpha, false);
         }
         ResonanceArt.end();
     }

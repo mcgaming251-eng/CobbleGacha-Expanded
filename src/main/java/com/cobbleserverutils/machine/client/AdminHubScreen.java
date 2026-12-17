@@ -37,7 +37,7 @@ public final class AdminHubScreen extends AdminScreenBase {
             new Tool("banks_and_rankings", "Economy", "Banks & rankings", "Review player wish balances and rankings. Changes need a reason.", NeonSkin.Tone.MINT, () -> com.cobbleserverutils.client.BankScreen52.open(true)),
             new Tool("machine_directory", "Machines", "Machine directory", "Find placed machines by owner or location, then pause or visit them.", NeonSkin.Tone.ICE, MachineScreen::openManager),
             new Tool("gacha_setup", "Setup", "Gacha setup", "Choose the reward mode: Item, Cobblemon, Waifu or Mixed.", NeonSkin.Tone.VIOLET, GachaProfileScreen::open),
-            new Tool("server_settings", "Server", "Server settings", "Announcements, pull cooldown, spam limit, history and backups.", NeonSkin.Tone.MINT, ServerSettingsScreen::openSettings),
+            new Tool("server_settings", "Server", "Server settings", "Announcements, limits, backups and the card collection.", NeonSkin.Tone.MINT, ServerSettingsScreen::openSettings),
             new Tool("activity_log", "Records", "Activity log", "See who pulled, bought, claimed or changed what, and when.", NeonSkin.Tone.GOLD, ServerSettingsScreen::openLog),
         };
         for (int i = 0; i < tools.length; i++) {

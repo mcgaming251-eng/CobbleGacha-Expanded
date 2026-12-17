@@ -177,6 +177,10 @@ public final class GachaScreen extends Screen {
         return WishHud30.dragPreview(this, button, deltaX) || super.mouseDragged(x, y, button, deltaX, deltaY);
     }
 
+    @Override public boolean mouseScrolled(double x, double y, double across, double down) {
+        return WishHud30.scroll(this, x, y, down) || super.mouseScrolled(x, y, across, down);
+    }
+
     @Override public boolean mouseReleased(double x, double y, int button) {
         return WishHud30.releasePreview(this, button) || super.mouseReleased(x, y, button);
     }

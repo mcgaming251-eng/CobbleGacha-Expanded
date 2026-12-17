@@ -157,6 +157,7 @@ public final class ServerSettingsScreen extends AdminScreenBase {
         searchBox = null;
         button(26, 76, 150, (logTab ? "" : "> ") + "Settings", "Announcements, limits and storage.", () -> show(false));
         button(184, 76, 150, (logTab ? "> " : "") + "Activity log", "Pulls, purchases, rewards and changes made by administrators.", () -> show(true));
+        button(342, 76, 150, "Card collection", "Whether gallery cards are locked until players have them, and the rewards for collecting them.", CollectionScreen::open);
         button(812, 20, 120, "Back", this::onClose);
         if (logTab) logLayout();
         else if (draft != null) {
@@ -173,6 +174,13 @@ public final class ServerSettingsScreen extends AdminScreenBase {
         load();
     }
 
+    static void toggle(GuiGraphics g, boolean on, int x, int y) {
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(on ? ON : OFF, x, y, 30, 18, 1f, 7f, 30, 18, 32, 32);
+        g.flush();
+    }
+
     private void switches(List<Switch> options, int width, String more) {
         for (int i = 0; i < options.size(); i++) {
             var option = options.get(i);
@@ -183,10 +191,7 @@ public final class ServerSettingsScreen extends AdminScreenBase {
                     boolean on = option.get.test(draft);
                     if (isHoveredOrFocused()) NeonSkin.row(g, getX(), getY() + 2, getWidth(), getHeight() - 2, NeonSkin.Tone.MINT, true);
                     labels(g, option.name, option.about, getX() + 12, getY(), getWidth() - 70);
-                    g.flush();
-                    com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-                    g.blit(on ? ON : OFF, getX() + getWidth() - 46, getY() + 20, 30, 18, 1f, 7f, 30, 18, 32, 32);
-                    g.flush();
+                    toggle(g, on, getX() + getWidth() - 46, getY() + 20);
                 }
             });
             help.add(row, option.name, option.about + more);

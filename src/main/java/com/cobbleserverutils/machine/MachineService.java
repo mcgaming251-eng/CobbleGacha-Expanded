@@ -45,7 +45,7 @@ public final class MachineService {
     public static void request(ServerPlayer p,String json) {
         MachineWire.Request global;try{global=MachineWire.JSON.fromJson(json,MachineWire.Request.class);}catch(Exception ex){return;}
         if(global==null||global.action==null)return;
-        if(RewardStats.handle(p,global)||ServerSettings.handle(p,global)||Constellations.handle(p,global)||Goggles.handle(p,global)||ActivityLog.handle(p,global)||com.cobbleserverutils.mode.GachaProfiles.handle(p,global)||com.cobbleserverutils.mode.BannerSets.handle(p,global)||BannerSchedule.handle(p,global)||EventManager.handle(p,global)||BannerSimulation.handle(p,global)||MachineAdmin.handle(p,global)||BannerTuning.handle(p,global))return;
+        if(RewardStats.handle(p,global)||ServerSettings.handle(p,global)||Constellations.handle(p,global)||Goggles.handle(p,global)||ActivityLog.handle(p,global)||com.cobbleserverutils.mode.GachaProfiles.handle(p,global)||com.cobbleserverutils.mode.CardCollection.handle(p,global)||com.cobbleserverutils.mode.BannerSets.handle(p,global)||BannerSchedule.handle(p,global)||EventManager.handle(p,global)||BannerSimulation.handle(p,global)||MachineAdmin.handle(p,global)||BannerTuning.handle(p,global))return;
         Session s=SESSIONS.get(p);if(s==null)return;
         try {
             MachineWire.Request r=MachineWire.JSON.fromJson(json,MachineWire.Request.class);

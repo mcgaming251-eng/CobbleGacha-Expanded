@@ -119,7 +119,7 @@ public final class GachaProfiles {
         lines.add(key + "permanent=true");
         lines.add(key + "mode=" + mode.name());
         lines.add(key + "customPools=true");
-        lines.add(key + "texture=cobbleserverutils:textures/gui/banner_standard.png");
+        lines.add(key + "texture=cobbleserverutils:textures/gui/banners/" + id + ".png");
         lines.add(key + "animation=PACK");
         lines.add(key + "items.common=minecraft:bread,minecraft:iron_ingot");
         lines.add(key + "items.rare=minecraft:gold_ingot,minecraft:emerald");

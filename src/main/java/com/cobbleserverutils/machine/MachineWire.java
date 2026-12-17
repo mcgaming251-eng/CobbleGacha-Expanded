@@ -24,6 +24,7 @@ public final class MachineWire {
         public SchedulePlan.Draft schedule;
         public int[] counters;
         public ServerSettings.Data settings;
+        public com.cobbleserverutils.mode.CollectionRules.Data collection;
     }
     public static final class PokemonDraft {
         public String species="",form="",nature="",ability="",gender="",heldItem="";
@@ -62,6 +63,7 @@ public final class MachineWire {
         public List<Mod> mods=new ArrayList<>();
         public ServerSettings.Data settings;
         public Constellations.Page stars;
+        public com.cobbleserverutils.mode.CardCollection.Page collection;
         public Goggles.Stats goggles;
         public BannerCheck.Facts banner;
         public List<BannerSet> sets=new ArrayList<>();public boolean automatic,shared;

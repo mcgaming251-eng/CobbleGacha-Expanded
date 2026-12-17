@@ -17,7 +17,7 @@ import net.minecraft.world.item.Items;
 
 /** Which of the mod's own banner sets this server uses. */
 public final class BannerSetsScreen extends AdminScreenBase {
-    private static final int LEFT = 26, TOP = 72, COLUMNS = 3, CELL_W = 182, CELL_H = 49, STEP_X = 187, STEP_Y = 55, TICK = 17;
+    private static final int LEFT = 26, TOP = 72, COLUMNS = 3, CELL_W = 182, CELL_H = 46, STEP_X = 187, STEP_Y = 51, TICK = 17;
     private static final int PANEL_X = 594, PANEL_W = 340, PANEL_H = 386, ART_X = PANEL_X + 12, ART_W = PANEL_W - 24, ART_H = ART_W * 26 / 119;
 
     private MachineWire.View view;
@@ -219,11 +219,11 @@ public final class BannerSetsScreen extends AdminScreenBase {
         if (row == null) return;
         boolean ticked = on.contains(set.id()), chosen = selected.equals(set.id());
         NeonSkin.row(g, x, y, CELL_W, CELL_H, ticked ? NeonSkin.Tone.MINT : NeonSkin.Tone.ICE, chosen || hover && row.available);
-        logo(g, set.mod(), modName(set), x + 9, y + 9, 31);
+        logo(g, set.mod(), modName(set), x + 9, y + 7, 31);
         int room = CELL_W - 48 - TICK - 16;
-        fitted(g, modName(set), x + 48, y + 11, row.available ? room : room + TICK + 8, NeonSkin.BODY);
+        fitted(g, modName(set), x + 48, y + 10, row.available ? room : room + TICK + 8, NeonSkin.BODY);
         String under = !row.available ? "Not installed" : !row.fits ? "Off in this mode" : set.title();
-        fitted(g, under, x + 48, y + 27, room, row.available && !row.fits ? NeonSkin.Tone.GOLD.color : NeonSkin.LABEL);
+        fitted(g, under, x + 48, y + 26, room, row.available && !row.fits ? NeonSkin.Tone.GOLD.color : NeonSkin.LABEL);
         if (!row.available) {
             g.pose().pushPose();
             // The block on the vanilla card and item logos are drawn in front of plain shapes.

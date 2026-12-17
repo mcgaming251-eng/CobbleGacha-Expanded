@@ -54,6 +54,10 @@ class BannerScenes {
         add("treasures_of_ruin", "wing", 0x600e20, 0x462137, 0x0d092e, 0xff9655, 0xa192ff);
         add("truth_ideals", "helix", 0x070e35, 0x3c3d81, 0x942307, 0x6f97ff, 0xff8931);
         add("wings_of_kanto", "iris", 0xb17217, 0x554a80, 0x003581, 0xffed68, 0x6bdcff);
+        // The banner that is always there, new ones without a picture, and the two collections the gacha modes make.
+        add("standard", "isles", 0x0b1d48, 0x3c58a8, 0x5a2a6e, 0xffe0a0, 0x9ae4ff);
+        add("companion_collection", "petals", 0x2c0e44, 0x8a3c80, 0x14305c, 0xffb4dc, 0xffe8b4);
+        add("supply_collection", "cave", 0x160c34, 0x40286c, 0x0c3048, 0xc89aff, 0x7ce8ff);
         BannerSetScenes.addAll();
     }
 

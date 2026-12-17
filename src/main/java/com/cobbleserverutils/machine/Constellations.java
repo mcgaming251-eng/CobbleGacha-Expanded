@@ -156,6 +156,8 @@ public final class Constellations {
                     companion.discard();
                     return;
                 }
+                if (com.cobbleserverutils.mode.CardCollection.rules().outsideCompanions && companion.getOwner() instanceof ServerPlayer here)
+                    com.cobbleserverutils.mode.CardCollection.companion(here, key, false);
                 if (carries(companion, key, owner, profile) && rules.enabled) stars = Math.clamp(profile.stars.getOrDefault(key, 0), 0, StarRules.STARS);
             }
         }
@@ -639,6 +641,13 @@ public final class Constellations {
         return loaded;
     }
 
+    /** The companions a player has won, without the looks they were dressed in. */
+    public static List<String> owned(ServerPlayer player) {
+        var found = new TreeSet<String>();
+        for (String one : profile(player.server, player.getUUID()).owned) found.add(one.indexOf('#') < 0 ? one : one.substring(0, one.indexOf('#')));
+        return List.copyOf(found);
+    }
+
     private static boolean keep(MinecraftServer server, UUID player, Profile profile) {
         if (profile.broken) return false;
         profile.ledger.tidy(server.overworld().getGameTime());
@@ -661,6 +670,7 @@ public final class Constellations {
     /** Gives companions from a banner. Further copies of one the player already has become star fragments. */
     public static void give(ServerPlayer player, ItemStack reward, int count) {
         var id = CompanionRewards.entityId(reward);
+        if (id != null) com.cobbleserverutils.mode.CardCollection.companion(player, id.toString(), true);
         if (id != null) com.cobbleserverutils.quest.QuestGoals.countLater(player, "PULL_COMPANION", Map.of("COMPANION", id.toString()), count);
         var profile = id == null ? null : profile(player.server, player.getUUID());
         if (profile == null || profile.broken || !rules.enabled) {

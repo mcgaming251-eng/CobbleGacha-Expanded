@@ -109,6 +109,8 @@ public final class BannerTestRuntime {
                ),
                160
             );
+            // Collections made by the mod have art of their own now, also when they were saved with the shared one.
+            if (var12.endsWith("gui/banner_standard.png") && (var8.equals("companion_collection") || var8.equals("supply_collection"))) var12 = "cobbleserverutils:textures/gui/banners/" + var8 + ".png";
             long var13 = parseDuration(var0.getProperty(var9 + "defaultDuration", var10 ? "0" : "1d"), var10 ? 0L : 86400000L);
             Set var15 = parseAllow(var0.getProperty(var9 + "pokemon", ""));
             int var16 = parseColor(var0.getProperty(var9 + "accent", var10 ? "#FFC928" : "#D28BFF"), var10 ? -14040 : -2978817);
@@ -783,6 +785,7 @@ public final class BannerTestRuntime {
    }
 
    public static void recordPokemonAward(Object var0, Object var1) {
+      if (var0 instanceof net.minecraft.server.level.ServerPlayer player) com.cobbleserverutils.mode.CardCollection.pokemon(player, fullSpeciesId(var1), true);
    }
 
    public static List<?> filterPoolForBanner(List<?> var0, int var1) {

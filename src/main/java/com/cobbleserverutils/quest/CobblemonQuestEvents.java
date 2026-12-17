@@ -33,6 +33,7 @@ final class CobblemonQuestEvents {
    }
 
    private static void record(ServerPlayer player, String objective, Pokemon pokemon, int amount) {
+      if (!objective.equals("LEVEL_UP")) com.cobbleserverutils.mode.CardCollection.raised(player, pokemon);
       QuestTestService67.record(player, objective, definition -> pokemon != null && matchesCapture(definition, pokemon), amount);
    }
 
