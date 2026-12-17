@@ -40,13 +40,14 @@ public final class CollectionScreen extends AdminScreenBase {
             new Part("Companions", "All companions of the installed mods.", d -> d.companions),
             new Part("Whole Pokédex", "Every species, also those of add-ons.", d -> d.pokemon),
             new Part("Legendaries", "Legendary and mythical Pokémon, each with a reward of its own.", d -> null),
-            new Part("Each generation", "The same rewards for each of the nine generations.", d -> d.generations));
+            new Part("Regions", "Every Pokémon from Kanto to Paldea, each with a reward of its own.", d -> null));
     private static final List<Cell> CELLS = List.of(
             new Cell("Cards in %", "How much of this collection a player needs for the reward. 0 switches the row off.", 0, 100, s -> s.percent, (s, v) -> s.percent = v),
             new Cell("Pulls", "How many pulls the reward gives.", 0, CollectionRules.MOST_PULLS, s -> s.pulls, (s, v) -> s.pulls = v),
             new Cell("Wishlight", "Extra Wishlight.", 0, CollectionRules.MOST_EXTRA, s -> s.light, (s, v) -> s.light = v),
             new Cell("Wishprism", "Extra Wishprism.", 0, CollectionRules.MOST_EXTRA, s -> s.prism, (s, v) -> s.prism = v));
 
+    /** From here on, every card has a reward of its own: first the legendaries, then the regions. */
     private static final int SINGLES = 2;
 
     private CollectionRules.Data saved, draft;
@@ -93,13 +94,14 @@ public final class CollectionScreen extends AdminScreenBase {
     private String here() {
         String[] ids = {"COMPANIONS", "POKEMON", "LEGENDARIES", "GEN"};
         var shown = goals.stream().filter(goal -> goal.id.startsWith(ids[part])).toList();
-        if (part == SINGLES) return shown.isEmpty() ? "" : "Saved settings: " + shown.getFirst().cards + " of them can be had on this server, for " + shown.getFirst().pulls + " pulls together.";
+        if (part >= SINGLES) return shown.isEmpty() ? "" : "Saved settings: " + shown.stream().mapToInt(goal -> goal.cards).sum() + " of them can be had on this server, for " + shown.stream().mapToInt(goal -> goal.pulls).sum() + " pulls together.";
         if (!draft.scale || shown.isEmpty()) return "";
         int least = shown.stream().mapToInt(goal -> goal.pulls).min().orElse(0), most = shown.stream().mapToInt(goal -> goal.pulls).max().orElse(0);
         if (least >= PARTS.get(part).get.apply(saved).pulls) return "";
         return "Saved settings give " + (least == most ? "" + most : least + " to " + most) + " pulls on this server, because it does not have every card. See \"Scale with cards\".";
     }
 
+    private CollectionRules.Each each() { return part == SINGLES ? draft.legendary : draft.species; }
     private static CollectionRules.Data copy(CollectionRules.Data data) { return MachineWire.JSON.fromJson(MachineWire.JSON.toJson(data), CollectionRules.Data.class); }
     private CollectionRules.Track track() { return PARTS.get(part).get.apply(draft); }
 
@@ -130,7 +132,7 @@ public final class CollectionScreen extends AdminScreenBase {
                 init();
             });
         }
-        if (part == SINGLES) {
+        if (part >= SINGLES) {
             singles();
             foot();
             return;
@@ -174,10 +176,12 @@ public final class CollectionScreen extends AdminScreenBase {
         foot();
     }
 
-    /** One reward for every legendary, so there is one row of boxes instead of a table. */
+    /** One reward for every card, so there is one row of boxes instead of a table. */
     private void singles() {
-        var each = draft.legendary;
-        button(306, BOX + 9, 124, each.on ? "Rewards: on" : "Rewards: off", "Whether legendaries give rewards at all.", () -> {
+        var each = each();
+        boolean region = part > SINGLES;
+        String one = region ? "Pokémon" : "legendary";
+        button(306, BOX + 9, 124, each.on ? "Rewards: on" : "Rewards: off", "Whether " + (region ? "the Pokémon of the regions" : "legendaries") + " give rewards at all.", () -> {
             each.on = !each.on;
             init();
         });
@@ -185,16 +189,16 @@ public final class CollectionScreen extends AdminScreenBase {
             each.wish = CollectionRules.WISHES.get((CollectionRules.WISHES.indexOf(each.wish) + 1) % CollectionRules.WISHES.size());
             init();
         });
-        number(842, BOX + 9, 72, "Pulls at most", "Once a player has claimed this many, the remaining legendaries give no more pulls.", 0, CollectionRules.MOST_PULLS, each.most, value -> each.most = value);
-        number(COLUMN[1], TABLE, 76, "Pulls", "How many pulls each legendary gives.", 0, CollectionRules.MOST_PULLS, each.pulls, value -> each.pulls = value);
-        number(COLUMN[2], TABLE, 76, "Wishlight", "Extra Wishlight for each legendary.", 0, CollectionRules.MOST_EXTRA, each.light, value -> each.light = value);
-        number(COLUMN[3], TABLE, 76, "Wishprism", "Extra Wishprism for each legendary.", 0, CollectionRules.MOST_EXTRA, each.prism, value -> each.prism = value);
+        number(842, BOX + 9, 72, region ? "Pulls at most for a region" : "Pulls at most", "Once a player has claimed this many" + (region ? " in a region, its remaining Pokémon" : ", the remaining legendaries") + " give no more pulls.", 0, CollectionRules.MOST_PULLS, each.most, value -> each.most = value);
+        number(COLUMN[1], TABLE, 76, "Pulls", "How many pulls each " + one + " gives.", 0, CollectionRules.MOST_PULLS, each.pulls, value -> each.pulls = value);
+        number(COLUMN[2], TABLE, 76, "Wishlight", "Extra Wishlight for each " + one + ".", 0, CollectionRules.MOST_EXTRA, each.light, value -> each.light = value);
+        number(COLUMN[3], TABLE, 76, "Wishprism", "Extra Wishprism for each " + one + ".", 0, CollectionRules.MOST_EXTRA, each.prism, value -> each.prism = value);
         var item = addRenderableWidget(NeonSkin.field(font, COLUMN[4] + 26, TABLE, 346, 23, Component.literal("Item")));
         item.setMaxLength(120);
         item.setHint(Component.literal("No item, or an id such as minecraft:diamond").withColor(NeonSkin.OFF & 0xffffff));
         item.setValue(each.item);
         item.setResponder(text -> each.item = text.strip());
-        help.add(item, "Item", "An item that comes with every legendary. Leave it empty for none.");
+        help.add(item, "Item", "An item that comes with every " + one + ". Leave it empty for none.");
         number(COLUMN[5], TABLE, 72, "Amount", "How many of the item.", 1, CollectionRules.MOST_ITEMS, each.count, value -> each.count = value);
     }
 
@@ -262,18 +266,18 @@ public final class CollectionScreen extends AdminScreenBase {
         g.drawString(font, "Choose which rewards to edit", 26, TRACK_Y - 12, NeonSkin.Tone.GOLD.color, false);
         NeonSkin.card(g, 26, BOX, 906, 252, NeonSkin.Tone.GOLD);
         NeonSkin.heading(g, "Rewards: " + PARTS.get(part).name, 44, BOX + 15, NeonSkin.Tone.GOLD.color);
-        boolean singles = part == SINGLES;
-        String sum = singles ? "Pulls at most" : "Pulls in all";
+        boolean singles = part >= SINGLES;
+        String sum = part > SINGLES ? "Pulls at most per region" : singles ? "Pulls at most" : "Pulls in all";
         g.drawString(font, sum, 834 - font.width(sum), BOX + 17, NeonSkin.LABEL, false);
         g.drawString(font, NeonSkin.fit(font, PARTS.get(part).about + (singles ? "" : " Each row below is one reward that a player can claim."), 870), 44, BOX + 39, NeonSkin.LABEL, false);
         // What a player needs stands apart from what the player gets for it.
         if (!singles) group(g, "Player needs", COLUMN[0], COLUMN[0] + 76, NeonSkin.Tone.ICE.color);
-        group(g, singles ? "Player gets for each legendary" : "Player gets", COLUMN[1], 914, NeonSkin.Tone.MINT.color);
+        group(g, singles ? part > SINGLES ? "Player gets for each Pokémon" : "Player gets for each legendary" : "Player gets", COLUMN[1], 914, NeonSkin.Tone.MINT.color);
         String[] heads = {"Cards in %", "Pulls", "Wishlight", "Wishprism", "Item", "Amount"};
         for (int i = singles ? 1 : 0; i < heads.length; i++) g.drawString(font, heads[i], COLUMN[i] + (i == 4 ? 26 : 0), TABLE - 11, NeonSkin.LABEL, false);
         if (singles) {
-            g.drawString(font, "Each legendary", 44, TABLE + 8, NeonSkin.BODY, false);
-            item(g, draft.legendary.item, TABLE);
+            g.drawString(font, part > SINGLES ? "Each one" : "Each legendary", 44, TABLE + 8, NeonSkin.BODY, false);
+            item(g, each().item, TABLE);
             g.drawString(font, NeonSkin.fit(font, here(), 870), 44, TABLE + ROW + 8, NeonSkin.Tone.GOLD.color, false);
             return;
         }

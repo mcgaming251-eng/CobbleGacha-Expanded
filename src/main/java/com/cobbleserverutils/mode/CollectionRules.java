@@ -21,8 +21,9 @@ public final class CollectionRules {
         public Track companions = track(300, new int[][] {{10, 5}, {25, 10}, {50, 20}, {75, 25}, {100, 40}});
         public Track pokemon = track(400, new int[][] {{10, 5}, {25, 10}, {50, 20}, {75, 25}, {100, 40}});
         /** Each legendary and mythical Pokemon has a reward of its own. */
-        public Each legendary = new Each();
-        public Track generations = track(40, new int[][] {{25, 10}, {50, 20}, {75, 30}, {100, 40}});
+        public Each legendary = new Each(2);
+        /** So has every Pokemon of a region. The most pulls are those of one region. */
+        public Each species = new Each(1);
     }
 
     /** One collection: the steps on the way that hand out its pulls. pulls is always their sum. */
@@ -45,7 +46,10 @@ public final class CollectionRules {
     public static final class Each {
         public boolean on = true;
         public String wish = "GACHA", item = "";
-        public int pulls = 2, most = 200, light, prism, count = 1;
+        public int pulls, most = 200, light, prism, count = 1;
+
+        Each() {}
+        Each(int pulls) { this.pulls = pulls; }
     }
 
     private CollectionRules() {}
@@ -64,11 +68,11 @@ public final class CollectionRules {
 
     /** Throws with the reason when something cannot be right. Adds the steps that are missing. */
     public static void validate(Data data) {
-        if (data == null || data.companions == null || data.pokemon == null || data.legendary == null || data.generations == null) throw new IllegalArgumentException("The collection settings are incomplete.");
+        if (data == null || data.companions == null || data.pokemon == null || data.legendary == null || data.species == null) throw new IllegalArgumentException("The collection settings are incomplete.");
         check("Companions", data.companions);
         check("Pokédex", data.pokemon);
         check("Legendaries", data.legendary);
-        check("Generations", data.generations);
+        check("Regions", data.species);
     }
 
     private static void check(String name, Each each) {

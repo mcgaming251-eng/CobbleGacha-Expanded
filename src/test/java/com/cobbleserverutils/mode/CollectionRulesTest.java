@@ -17,7 +17,11 @@ class CollectionRulesTest {
         assertTrue(data.locked && data.rewards && data.scale && !data.outsidePokemon && !data.outsideCompanions);
         assertEquals(300, data.companions.pulls);
         assertEquals(200, data.legendary.most);
-        for (var track : List.of(data.companions, data.pokemon, data.generations)) {
+        assertEquals(2, data.legendary.pulls);
+        assertEquals(1, data.species.pulls);
+        // No region has more Pokemon than its rewards can pay for.
+        assertEquals(1, CollectionRules.next(data.species, 155));
+        for (var track : List.of(data.companions, data.pokemon)) {
             assertEquals(CollectionRules.STEPS, track.steps.size());
             // No pull is lost or added by rounding, however small the collection is.
             for (int total : new int[] {0, 1, 7, 40, 133, 300, 9999}) {
@@ -93,10 +97,10 @@ class CollectionRulesTest {
         much.companions.steps.get(0).pulls = CollectionRules.MOST_PULLS;
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(much));
         var wish = usual();
-        wish.generations.wish = "NONE";
+        wish.species.wish = "NONE";
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(wish));
         var many = usual();
-        many.generations.steps.get(0).pulls = -1;
+        many.species.pulls = -1;
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(many));
         var unused = usual();
         unused.companions.steps.get(1).percent = 0;

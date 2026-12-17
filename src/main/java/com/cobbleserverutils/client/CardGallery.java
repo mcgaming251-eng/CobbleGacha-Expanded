@@ -185,6 +185,7 @@ public final class CardGallery extends Screen {
         follow();
         if (view.collection != null) {
             book = view.collection;
+            book.goals.forEach(CardCollection.Goal::unpack);
             owned = new HashSet<>(book.owned);
             beyond = new HashSet<>(book.beyond);
         }
@@ -997,7 +998,7 @@ public final class CardGallery extends Screen {
         title(chosen.name, left, 186, 46, 0xffffffff);
         var kind = WishKind27.parse(chosen.wish);
         right(number(chosen.pulls) + " wishes in all", end, 182, 19, 0xffffe0a3);
-        text(chosen.id.equals("COMPANIONS") ? "Cards you win on banners are added by themselves." : chosen.id.equals(CardCollection.LEGENDARIES) ? "Every legendary and mythical Pokémon has its own reward. Get its card, then claim it here." : "Species you win on banners are added by themselves.", left, 214, 17, 0xffaec6e2);
+        text(chosen.id.equals("COMPANIONS") ? "Cards you win on banners are added by themselves." : chosen.each != null ? "Every " + (chosen.id.equals(CardCollection.LEGENDARIES) ? "legendary and mythical Pokémon" : "Pokémon of " + chosen.name) + " has its own reward. Get its card, then claim it here." : "Species you win on banners are added by themselves.", left, 214, 17, 0xffaec6e2);
         bar(left, 236, wide, 12, chosen.have / (float) chosen.cards);
         shapes(false);
         for (var prize : chosen.prizes) if (prize.card.isEmpty()) {
@@ -1005,7 +1006,7 @@ public final class CardGallery extends Screen {
             AstralGfx.rect(at - 1, 232, at + 1, 252, alpha(chosen.have >= prize.need ? 0xfff5c5 : 0x8caace, .9));
         }
         shapesEnd();
-        boolean singles = chosen.id.equals(CardCollection.LEGENDARIES);
+        boolean singles = chosen.each != null;
         if (singles) singles(chosen, left, 274, wide, kind);
         else leaves = 1;
         float top = 274, row = 92;
