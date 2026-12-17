@@ -49,14 +49,13 @@ public final class GachaProfiles {
     }
 
     public static String animation(String requested) {
-        // The Astral Loom shows any reward type, so every mode may use it.
-        if ("ASTRAL".equals(requested)) return requested;
+        // The three showcases show any kind of reward, so every mode may use them.
+        if ("ASTRAL".equals(requested) || "COSMIC".equals(requested)) return requested;
         return switch (current()) {
-            case COBBLEMON -> usesPokemon() && "COSMIC".equals(requested) ? "COSMIC" : "PACK";
+            case COBBLEMON -> "PACK";
             case ITEM -> "FORGE".equals(requested) ? "FORGE" : "PACK";
             case WAIFU -> "CONSTELLATION".equals(requested) ? "CONSTELLATION" : "PACK";
-            case MIXED -> ("COSMIC".equals(requested) && usesPokemon()) || "FORGE".equals(requested)
-                    || "CONSTELLATION".equals(requested) ? requested : "PACK";
+            case MIXED -> "FORGE".equals(requested) || "CONSTELLATION".equals(requested) ? requested : "PACK";
         };
     }
 

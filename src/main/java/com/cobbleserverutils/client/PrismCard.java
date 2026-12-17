@@ -250,8 +250,6 @@ final class PrismCard {
         double offset = tilt * 230 + 75, beam = 84 + Math.sin(foil * 1.12 + number * .35) * 124 + m * 180;
         PrismPen.band(offset - 99, 0, offset + 8, 40, null, 0x00ffffff, 0x2c25396a, 0x33ffffff, 0xbbffffff, 0x22ffffff, 0x292b2455, 0x00ffffff);
         PrismPen.band(beam - 28, 0, beam + 26, 13, null, 0x00ffffff, 0x3260edf9, 0x77ffffff, 0x5affc6ec, 0x00ffffff);
-        double[] edges = {2.6, 30.9, 32.5, 137, 139, 146, 147, 208, 215, 237};
-        for (int k = 0; k < edges.length; k++) PrismPen.across(65 + 70 * Math.sin(foil * 1.42 + k * .73 + m * 3), edges[k], 38, .52, 0x00ffffff, 0xffffffff, 0x00ffffff);
         PrismPen.end();
 
         picture(g, "front/" + design + "_s.jpg", 14, 35, 140, 100, 1);

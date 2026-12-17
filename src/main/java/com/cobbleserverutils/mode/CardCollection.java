@@ -71,21 +71,45 @@ public final class CardCollection {
         /** Cards that nothing on this server gives at the moment. */
         public List<String> beyond = new ArrayList<>();
         public List<Goal> goals = new ArrayList<>();
+        /** The cards of each special group, such as the starters, by the group's label in Cobblemon. */
+        public Map<String, List<String>> groups = new LinkedHashMap<>();
         public CollectionRules.Data settings;
     }
     public static final class Goal {
         public String id = "", name = "", wish = "";
         public int have, cards, pulls;
         public List<Prize> prizes = new ArrayList<>();
+
+        public boolean ready(Prize prize) { return !prize.claimed && (prize.card.isEmpty() ? have >= prize.need : prize.has && !prize.empty()); }
     }
     public static final class Prize {
         public int step, percent, need, pulls, light, prism, count;
         public String item = "";
         public boolean claimed;
+        /** The card that gives this reward by itself, and whether the player has it. Empty when a number of cards is needed. */
+        public String card = "";
+        public boolean has;
+
+        public boolean empty() { return pulls == 0 && light == 0 && prism == 0 && item.isEmpty(); }
     }
 
     /** All cards of this server, and those of them that can be had. */
-    private record Cards(Map<String, Integer> pokemon, Set<String> companions, Set<String> within) {}
+    private record Cards(Map<String, Integer> pokemon, Set<String> legendaries, Set<String> companions, Set<String> within) {}
+
+    /** The collection whose cards each have a reward of their own. */
+    public static final String LEGENDARIES = "LEGENDARIES";
+    /** Cobblemon's labels for special species, and what players know them as. */
+    public static final Map<String, String> GROUPS = new LinkedHashMap<>();
+    static {
+        GROUPS.put("legendary", "Legendaries");
+        GROUPS.put("mythical", "Mythicals");
+        GROUPS.put("ultra_beast", "Ultra Beasts");
+        GROUPS.put("paradox", "Paradox");
+        GROUPS.put("powerhouse", "Powerhouses");
+        GROUPS.put("starter", "Starters");
+        GROUPS.put("fossil", "Fossils");
+        GROUPS.put("baby", "Babies");
+    }
 
     private static volatile CollectionRules.Data rules;
     private static final Map<UUID, Album> ALBUMS = new HashMap<>();
@@ -129,6 +153,11 @@ public final class CardCollection {
             } catch (IllegalArgumentException wrong) {
                 throw new IllegalArgumentException("\"" + step.item + "\" at " + step.percent + "% cannot be given: " + wrong.getMessage() + ".");
             }
+        }
+        if (!next.legendary.item.isEmpty()) try {
+            Economy67.prepareQuestReward(offer(next.legendary.item, next.legendary.count));
+        } catch (IllegalArgumentException wrong) {
+            throw new IllegalArgumentException("\"" + next.legendary.item + "\" for legendaries cannot be given: " + wrong.getMessage() + ".");
         }
         Files.createDirectories(FILE.getParent());
         Path pending = Files.createTempFile(FILE.getParent(), "collection-", ".tmp");
@@ -267,6 +296,33 @@ public final class CardCollection {
             return all;
         }
 
+        /** Those of the cards whose species is marked as legendary or mythical, also by addons, in the order of the Pokedex. */
+        static Set<String> legendaries(Set<String> cards) {
+            var found = new java.util.LinkedHashSet<String>();
+            com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getImplemented().stream().filter(Dex::legendary)
+                    .sorted(java.util.Comparator.comparingInt(species -> species.getNationalPokedexNumber() > 0 ? species.getNationalPokedexNumber() : Integer.MAX_VALUE))
+                    .map(species -> "p:" + species.getResourceIdentifier()).filter(cards::contains).forEach(found::add);
+            return found;
+        }
+
+        /** Only groups that this server has cards of. */
+        static Map<String, List<String>> groups(Set<String> cards) {
+            var groups = new LinkedHashMap<String, List<String>>();
+            for (String label : GROUPS.keySet()) {
+                var of = com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getImplemented().stream().filter(species -> species.getLabels().contains(label))
+                        .map(species -> "p:" + species.getResourceIdentifier()).filter(cards::contains).toList();
+                if (!of.isEmpty()) groups.put(label, of);
+            }
+            return groups;
+        }
+
+        static String name(String card) {
+            var species = com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByIdentifier(ResourceLocation.parse(card.substring(2)));
+            return species == null ? card.substring(2) : species.getName();
+        }
+
+        private static boolean legendary(com.cobblemon.mod.common.pokemon.Species species) { return species.getLabels().contains("legendary") || species.getLabels().contains("mythical"); }
+
         static Map<String, String> names() {
             var names = new HashMap<String, String>();
             for (var species : com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getImplemented())
@@ -335,7 +391,7 @@ public final class CardCollection {
         within.removeIf(card -> !pokemon.containsKey(card) && !companions.contains(card));
         seen = properties;
         seenMode = mode;
-        return cards = new Cards(pokemon, companions, within);
+        return cards = new Cards(pokemon, pokemon.isEmpty() ? Set.of() : Dex.legendaries(pokemon.keySet()), companions, within);
     }
 
     private static String entity(String item) {
@@ -361,6 +417,7 @@ public final class CardCollection {
         }
         if (!all.pokemon.isEmpty()) {
             goal(goals, player, album, "POKEMON", "Whole Pokédex", all.pokemon.keySet(), all.pokemon.size());
+            legendaries(goals, player, album, all.legendaries);
             String[] places = {"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"};
             for (int i = 1; i <= 9; i++) {
                 var of = new HashSet<String>();
@@ -396,25 +453,61 @@ public final class CardCollection {
             prize.prism = step.prism;
             prize.item = step.item;
             prize.count = step.count;
-            prize.claimed = Economy67.questClaimed(player, receipt(id, i));
+            prize.claimed = Economy67.questClaimed(player, receipt(id, prize));
             goal.prizes.add(prize);
         }
         goals.add(goal);
     }
 
-    private static String receipt(String goal, int step) { return "collection:" + goal + ":" + step; }
+    /** A reward for each of them, instead of some for a share of all. */
+    private static void legendaries(List<Goal> goals, ServerPlayer player, Album album, Set<String> of) {
+        var each = rules().legendary;
+        var goal = new Goal();
+        int claimed = 0;
+        for (String card : of) {
+            var prize = new Prize();
+            prize.card = card;
+            prize.has = album.cards.contains(card);
+            if (prize.has) goal.have++;
+            else if (!cards().within.contains(card)) continue;
+            goal.cards++;
+            prize.light = each.light;
+            prize.prism = each.prism;
+            prize.item = each.item;
+            prize.count = each.count;
+            prize.claimed = Economy67.questClaimed(player, receipt(LEGENDARIES, prize));
+            if (prize.claimed) claimed++;
+            goal.prizes.add(prize);
+        }
+        if (!each.on || goal.cards == 0) return;
+        for (var prize : goal.prizes) prize.pulls = prize.claimed ? each.pulls : CollectionRules.next(each, claimed);
+        goal.id = LEGENDARIES;
+        goal.name = "Legendaries";
+        goal.wish = each.wish;
+        goal.pulls = (int) Math.min(each.most, (long) goal.cards * each.pulls);
+        goals.add(goal);
+    }
 
+    private static String receipt(String goal, Prize prize) { return prize.card.isEmpty() ? "collection:" + goal + ":" + prize.step : "collection:LEGENDARY:" + prize.card.substring(2); }
+
+    /** which is empty for everything, a collection, or a collection and one of its cards with a / between them. */
     private static String claim(ServerPlayer player, Album album, String which) {
+        int slash = which.indexOf('/');
+        String only = slash < 0 ? "" : which.substring(slash + 1);
+        if (slash >= 0) which = which.substring(0, slash);
         int given = 0;
         var total = new LinkedHashMap<String, Integer>();
         String stopped = "";
         for (var goal : goals(player, album)) {
             if (!which.isEmpty() && !which.equals(goal.id)) continue;
+            int singles = 0, pulls = 0, claimed = (int) goal.prizes.stream().filter(prize -> prize.claimed).count();
+            var kind = WishKind27.parse(goal.wish);
+            String named = "";
             for (var prize : goal.prizes) {
-                if (prize.claimed || goal.have < prize.need) continue;
-                var kind = WishKind27.parse(goal.wish);
+                if (!prize.card.isEmpty()) prize.pulls = CollectionRules.next(rules().legendary, claimed);
+                if (!only.isEmpty() && !only.equals(prize.card) || !goal.ready(prize)) continue;
                 try {
-                    if (!Economy67.claimQuestTyped52(player, receipt(goal.id, prize.step), prize.pulls, prize.light, prize.prism, 0,
+                    if (!Economy67.claimQuestTyped52(player, receipt(goal.id, prize), prize.pulls, prize.light, prize.prism, 0,
                             prize.item.isEmpty() ? null : offer(prize.item, prize.count), kind)) continue;
                 } catch (IllegalArgumentException refused) {
                     stopped = refused.getMessage();
@@ -425,8 +518,15 @@ public final class CardCollection {
                 if (prize.light > 0) total.merge("Wishlight", prize.light, Integer::sum);
                 if (prize.prism > 0) total.merge("Wishprism", prize.prism, Integer::sum);
                 if (!prize.item.isEmpty()) total.merge(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(prize.item))).getHoverName().getString(), prize.count, Integer::sum);
-                ActivityLog.add(player.server, "REWARD", player.getGameProfile().getName(), "Card collection: " + goal.name + " " + prize.percent + "%", prize.pulls + " " + kind.label, -1);
+                if (prize.card.isEmpty()) ActivityLog.add(player.server, "REWARD", player.getGameProfile().getName(), "Card collection: " + goal.name + " " + prize.percent + "%", prize.pulls + " " + kind.label, -1);
+                else {
+                    claimed++;
+                    singles++;
+                    pulls += prize.pulls;
+                    named = Dex.name(prize.card);
+                }
             }
+            if (singles > 0) ActivityLog.add(player.server, "REWARD", player.getGameProfile().getName(), "Card collection: " + (singles == 1 ? named : singles + " legendaries"), pulls + " " + kind.label, -1);
         }
         if (given == 0) return stopped.isEmpty() ? "There is nothing to claim yet." : stopped;
         WishTypes27.sync(player);
@@ -448,9 +548,14 @@ public final class CardCollection {
             if (player == null || !rules().notify) continue;
             try {
                 var told = TOLD.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
-                for (var goal : goals(player, album(player))) for (var prize : goal.prizes)
-                    if (!prize.claimed && goal.have >= prize.need && told.add(receipt(goal.id, prize.step)))
+                for (var goal : goals(player, album(player))) {
+                    var fresh = goal.prizes.stream().filter(prize -> goal.ready(prize) && told.add(receipt(goal.id, prize))).toList();
+                    for (var prize : fresh) if (prize.card.isEmpty())
                         player.sendSystemMessage(Component.literal("Card collection: " + prize.percent + "% of " + goal.name + ". Claim your reward in the Card Gallery."));
+                    if (!fresh.isEmpty() && !fresh.getFirst().card.isEmpty()) player.sendSystemMessage(Component.literal(fresh.size() == 1
+                            ? "Card collection: " + Dex.name(fresh.getFirst().card) + ". Claim your reward in the Card Gallery."
+                            : "Card collection: " + fresh.size() + " legendary rewards are ready. Claim them in the Card Gallery."));
+                }
             } catch (RuntimeException failure) {
                 ServerUtils.INSTANCE.getLOGGER().warn("[CobbleGacha] Collection rewards could not be checked", failure);
             }
@@ -503,6 +608,7 @@ public final class CardCollection {
             }
         }
         page.goals = goals(player, album);
+        if (GachaProfiles.usesPokemon()) page.groups = Dex.groups(cards().pokemon.keySet());
         return page;
     }
 }

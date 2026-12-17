@@ -59,7 +59,7 @@ public final class BannerSets {
                 return;
             }
             var report = update(server, null);
-            ServerUtils.INSTANCE.getLOGGER().info("Default banners: {} added, {} updated, {} removed.", report.added.size(), report.updated.size(), report.removed.size());
+            ServerUtils.INSTANCE.getLOGGER().info("Default banners: {} added, {} updated, {} removed, {} given another animation.", report.added.size(), report.updated.size(), report.removed.size(), report.animated);
         } catch (Exception failure) {
             ServerUtils.INSTANCE.getLOGGER().error("The default banners could not be updated", failure);
         }
@@ -98,6 +98,7 @@ public final class BannerSets {
         lines.add("# Which default banners this server uses. Change them on the Default banners page in Server administration.");
         lines.add(AUTO + "=" + automatic(notes));
         lines.add(CHOSEN + "=" + notes.getProperty(CHOSEN, ""));
+        if (notes.containsKey(BannerSetPlan.MIXED)) lines.add(BannerSetPlan.MIXED + "=true");
         notes.stringPropertyNames().stream().filter(key -> key.startsWith(BannerSetPlan.GIVEN)).sorted().forEach(key -> lines.add(key + "=" + notes.getProperty(key)));
         write(NOTES, lines);
         return plan.report;

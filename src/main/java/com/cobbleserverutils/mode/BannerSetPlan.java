@@ -12,12 +12,13 @@ import java.util.function.Predicate;
  * left alone; the notes say which banners came from a set and how they looked then.
  */
 final class BannerSetPlan {
-    static final String GIVEN = "given.";
+    static final String GIVEN = "given.", MIXED = "animations.mixed";
 
     /** What happened to the banners, by name. */
     static final class Report {
         final List<String> added = new ArrayList<>(), updated = new ArrayList<>(), removed = new ArrayList<>(), kept = new ArrayList<>(), running = new ArrayList<>();
-        boolean changed() { return !added.isEmpty() || !updated.isEmpty() || !removed.isEmpty(); }
+        int animated;
+        boolean changed() { return animated > 0 || !added.isEmpty() || !updated.isEmpty() || !removed.isEmpty(); }
     }
 
     private final List<String> file;
@@ -48,7 +49,30 @@ final class BannerSetPlan {
         }
     }
 
+    /**
+     * All banners once came with the same animation. This spreads them over the showcases a single time, also the running
+     * and changed ones, as it touches nobody's odds. A showcase that somebody chose stays.
+     */
+    private void mix(List<BannerSetFile.Set> sets) {
+        if (notes.containsKey(MIXED)) return;
+        notes.setProperty(MIXED, "true");
+        for (var set : sets) for (var banner : set.banners()) {
+            var now = banners.get(banner.id());
+            String fresh = BannerSetFile.animation(set, banner.id());
+            if (now == null || !order.contains(banner.id()) || !notes.containsKey(GIVEN + banner.id()) && !BannerSetFile.known(banner.id())
+                    || !List.of("COSMIC", "FORGE", "CONSTELLATION").contains(now.getOrDefault("animation", "COSMIC")) || fresh.equals(now.get("animation"))) continue;
+            boolean untouched = untouched(banner.id());
+            String key = "banner." + banner.id() + ".animation=";
+            file.removeIf(line -> line.startsWith(key));
+            file.add(key + fresh);
+            now.put("animation", fresh);
+            if (untouched) notes.setProperty(GIVEN + banner.id(), BannerSetFile.print(now));
+            report.animated++;
+        }
+    }
+
     void run(List<BannerSetFile.Set> sets, Predicate<BannerSetFile.Set> wanted) {
+        mix(sets);
         for (var set : sets) {
             boolean want = wanted.test(set);
             for (var banner : set.banners()) {

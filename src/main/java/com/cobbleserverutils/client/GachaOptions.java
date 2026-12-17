@@ -20,7 +20,7 @@ public final class GachaOptions {
     public enum Track { OFF("Off"), SPACE_ARP("Space Arp"), REDSHIFT("Redshift"), JOURNEY("Journey"); final String label; Track(String label) { this.label = label; } }
 
     public enum Switch {
-        MENU_MOTION(true), CARD_MODELS(true), SHAKE(true), SKIP_OPENING(false), AUTO_PLAY(false), CONFIRM_MULTI(false), REMEMBER_BANNER(true), HIDE_OTHERS(false),
+        MENU_MOTION(true), WISH_ICONS(true), CARD_MODELS(true), SHAKE(true), SKIP_OPENING(false), AUTO_PLAY(false), CONFIRM_MULTI(false), REMEMBER_BANNER(true), HIDE_OTHERS(false),
         FIREFLIES(true), PARALLAX(true), NAMES(false);
         private final boolean normal; private boolean on;
         Switch(boolean normal) { this.normal = normal; on = Boolean.parseBoolean(UiStyle36.value(key(this), String.valueOf(normal))); }
@@ -100,6 +100,7 @@ public final class GachaOptions {
         quality(value);
         UiStyle36.wishFx(value == Quality.HIGH ? UiStyle36.WishFx.FULL : value == Quality.MEDIUM ? UiStyle36.WishFx.STATIC : UiStyle36.WishFx.FLAT);
         set(Switch.MENU_MOTION, value != Quality.LOW);
+        set(Switch.WISH_ICONS, value != Quality.LOW);
         set(Switch.CARD_MODELS, value != Quality.LOW);
     }
 

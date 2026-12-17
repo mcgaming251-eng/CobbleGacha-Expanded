@@ -38,6 +38,7 @@ public final class BannerSetFile {
         boolean pokemon(String id);
     }
 
+    private static final List<String> SHOWCASES = List.of("COSMIC", "PACK", "ASTRAL");
     private static List<Set> sets;
     private static Map<String, List<String>> older;
 
@@ -105,6 +106,14 @@ public final class BannerSetFile {
         return List.copyOf(found);
     }
 
+    /** The pull animation of a banner. In a mixed set neighbours never share one, and where a set starts differs as well. */
+    static String animation(Set set, String banner) {
+        if (!set.animation.equals("MIX")) return set.animation;
+        int at = 0;
+        while (at < set.banners.size() && !set.banners.get(at).id.equals(banner)) at++;
+        return SHOWCASES.get(Math.floorMod(set.id.hashCode() + at, SHOWCASES.size()));
+    }
+
     private static Reward reward(String text, String mod) {
         boolean featured = text.startsWith("!");
         if (featured) text = text.substring(1);
@@ -138,7 +147,7 @@ public final class BannerSetFile {
         lines.put("defaultDuration", banner.duration);
         lines.put("texture", "cobbleserverutils:textures/gui/banners/" + banner.id + ".png");
         lines.put("accent", banner.accent);
-        lines.put("animation", set.animation);
+        lines.put("animation", animation(set, banner.id));
         lines.put("customPools", "true");
         lines.put("rateUpMultiplier", "1.50");
         lines.put("fiftyFiftyTier", "legendary");

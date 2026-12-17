@@ -2,6 +2,7 @@
 # Read by com.cobbleserverutils.mode.BannerSets. What a server lacks is left out when a banner is installed.
 #
 #   = set | mod | title | pull animation | what it is about
+#       MIX spreads the banners over the three showcases: Cosmic Capture, Astral Loom and Card Opening.
 #   + banner | name | light | runs for | scene and its colours: left, middle, right, first light, second light
 #       Banners without a scene have their own in BannerScenes.
 #   rarity   rewards, split by spaces:
@@ -12,7 +13,7 @@
 #       mod:*_token every item that fits and is not named elsewhere in the banner
 
 # ======================================================================================================================
-= vanilla | minecraft | Overworld Odyssey | FORGE | A journey through Minecraft, from the first mine shaft to the End.
+= vanilla | minecraft | Overworld Odyssey | MIX | A journey through Minecraft, from the first mine shaft to the End.
 
 + miners_cache | Miner's Cache | #FFC56E | 3d | cave 1b1410 3a2a1e 0d1822 ffc56e 6fe3ff
 common coal~8-16 raw_copper~8-16 raw_iron~4-8 cobbled_deepslate~32-64 torch~16-32 rail~8-16
@@ -85,7 +86,7 @@ ultra music_disc_strad music_disc_ward music_disc_wait music_disc_11 music_disc_
 legendary !music_disc_pigstep music_disc_otherside music_disc_relic
 
 # ======================================================================================================================
-= cobblemon | cobblemon | Legends and Wanderers | COSMIC | Every region's legends, and everyday adventures from fossil digs to the Safari.
+= cobblemon | cobblemon | Legends and Wanderers | MIX | Every region's legends, and everyday adventures from fossil digs to the Safari.
 
 + fossil_expedition | Fossil Expedition | #E9B872 | 3d | sands 14303c 6a6250 3a2440 e9c892 8ff0e0
 common c:hard_stone c:tumblestone~4-8 c:black_tumblestone~4-8 c:sky_tumblestone~4-8 c:relic_coin~4-8 bone~4-8
@@ -354,7 +355,7 @@ ultra %dragonite %tyranitar %metagross %salamence %garchomp c:ability_patch
 legendary !%rayquaza !c:master_ball~2 %mewtwo %hydreigon
 
 # ======================================================================================================================
-= mega_showdown | mega_showdown | The Grand Showdown | COSMIC | Every way to power up in battle: Mega Evolution, Z-Moves, Dynamax and Terastal.
+= mega_showdown | mega_showdown | The Grand Showdown | MIX | Every way to power up in battle: Mega Evolution, Z-Moves, Dynamax and Terastal.
 
 + mega_awakening | Mega Awakening | #FF8FE0 | 7d | cave 2c0a44 8a2a88 0a2c5c ff8fe0 7fe8ff
 common c:exp_candy_s~2-4 c:ultra_ball~4-8 amethyst_shard~4-8 :mega_meteorid_block~2-4 c:full_heal~2-4
@@ -392,7 +393,7 @@ ultra :reveal_glass :prison_bottle :dna_splicer :zygarde_cube :rusted_sword :rus
 legendary !:reins_of_unity !:n_solarizer !:n_lunarizer :legend_plate :adamant_crystal :lustrous_globe :griseous_core
 
 # ======================================================================================================================
-= zamega | zamega | Lights of Lumiose | COSMIC | Neon nights in the city where Legends Z-A Mega Evolution was born.
+= zamega | zamega | Lights of Lumiose | MIX | Neon nights in the city where Legends Z-A Mega Evolution was born.
 
 + lumiose_nights | Lumiose Nights | #7CF0D0 | 7d | city 04122c 0c3c5c 2c0a44 7cf0d0 ffb0f0
 common c:lumiose_galette~2-4 c:luxury_ball~2-4 glowstone_dust~8-16 c:exp_candy_s~2-4 c:quick_ball~2-4
@@ -409,7 +410,7 @@ ultra :eelektrossite :baxcalibrite :glimmoranite :golurkite :golisopite :drampan
 legendary !%darkrai !:darkranite !:heatranite :magearnite :zeraorite %heatran %zeraora %magearna :floettite
 
 # ======================================================================================================================
-= starlightfusion | starlightfusion | The Starlit Court | COSMIC | A royal house of fusions, gathered around Gardevoir.
+= starlightfusion | starlightfusion | The Starlit Court | MIX | A royal house of fusions, gathered around Gardevoir.
 
 + starlit_court | The Starlit Court | #FFC4F0 | 7d | petals 1c0c3c 6c3a8c 0c2450 ffc4f0 a8d0ff
 common c:fairy_gem~1-2 c:psychic_gem~1-2 c:fairy_feather c:luxury_ball~2-4 pink_petals~8-16
@@ -426,7 +427,7 @@ ultra mega_showdown:splicer_armartina mega_showdown:splicer_giraruledge mega_sho
 legendary !mega_showdown:splicer_arcevoir !mega_showdown:splicer_miraiceus !mega_showdown:splicer_eternevoir %arceus %eternatus %necrozma
 
 # ======================================================================================================================
-= fusionmon | fusionmon | The Fusion Lab | COSMIC | Strange science after midnight. Handle the injectors with care.
+= fusionmon | fusionmon | The Fusion Lab | MIX | Strange science after midnight. Handle the injectors with care.
 
 + fusion_lab | Fusion Lab 151 | #7CFF9A | 7d | lab 04201c 0c5c44 14143c 7cff9a 8ad8ff
 common glass_bottle~4-8 redstone~8-16 slime_ball~4-8 c:repeat_ball~4-8 c:cell_battery c:exp_candy_s~2-4
@@ -436,7 +437,7 @@ ultra :fusion_injector~2 %porygonz %gengar %alakazam
 legendary !:fusion_injector~5 !%mewtwo %mew %ditto
 
 # ======================================================================================================================
-= project_fusion | cobblemon_project_fusion | Secrets of Helix Hollow | COSMIC | Deep below the world, where the stone itself is learning to combine.
+= project_fusion | cobblemon_project_fusion | Secrets of Helix Hollow | MIX | Deep below the world, where the stone itself is learning to combine.
 
 + helix_hollow | Helix Hollow | #6CF0C0 | 7d | cave 04201e 0e4a48 2a1450 6cf0c0 d08aff
 common :splicestone~16-32 :splicestone_bricks~16-32 :raw_chimerite~2-4 c:dusk_ball~4-8 glow_berries~8-16 %zubat
@@ -460,7 +461,7 @@ ultra :mutation_chamber :golden_helix %dodrio %hydreigon %exeggutor
 legendary !:fuser !%mewtwo %mew :golden_helix~2 %necrozma
 
 # ======================================================================================================================
-= poke_fusion | cobblemonpokefusion | The Three Pedestals | COSMIC | Place the right partners on the right pedestals, and something ancient answers.
+= poke_fusion | cobblemonpokefusion | The Three Pedestals | MIX | Place the right partners on the right pedestals, and something ancient answers.
 
 + trinity_of_wings | Trinity of Wings | #FFC86A | 7d | wing 0c2c5c 5c4a1c 5c140c 9ad8ff ff9a4a
 common c:electric_gem~1-2 c:ice_gem~1-2 c:fire_gem~1-2 feather~8-16 c:quick_ball~2-4
@@ -477,7 +478,7 @@ ultra :output_pedestal :input_pedestal~3 %haxorus %hydreigon %volcarona
 legendary !%kyurem !%reshiram !%zekrom :fusion_chamber %genesect
 
 # ======================================================================================================================
-= brecher_fusion | cob_fusion | The Soul Refinery | COSMIC | A quiet station at the edge of town, where spirits are tempered into something stronger.
+= brecher_fusion | cob_fusion | The Soul Refinery | MIX | A quiet station at the edge of town, where spirits are tempered into something stronger.
 
 + soul_refinery | Soul Refinery | #A8F0E8 | 7d | eclipse 06141c 124048 180c34 a8f0e8 c89aff
 common :small_pokemon_soul~2-4 soul_lantern~2-4 soul_sand~8-16 c:dusk_ball~4-8 candle~4-8
@@ -494,7 +495,7 @@ ultra :golden_gimmighoul :gold_fusion_catalyst~3 enchanted_golden_apple %gholden
 legendary !:golden_gimmighoul~3 !%gholdengo %hooh :giant_pokemon_soul~2
 
 # ======================================================================================================================
-= lost_lore | lost_lore | Tales from the Archive | COSMIC | Half-remembered stories: the clones, the shadow army, the crystal tower and the explorers' guild.
+= lost_lore | lost_lore | Tales from the Archive | MIX | Half-remembered stories: the clones, the shadow army, the crystal tower and the explorers' guild.
 
 + clones_of_new_island | Clones of New Island | #9AB8FF | 7d | lab 0a1034 3a3c8c 2c0a3c 9ab8ff e8a8ff
 common c:psychic_gem~1-2 c:repeat_ball~4-8 glass~8-16 c:exp_candy_s~2-4 c:black_apricorn~4-8
@@ -525,7 +526,7 @@ ultra :time_gear~2 :water_shuriken :project_star_kit :costume_box_lucario :costu
 legendary !%dialga@primal !:time_gear~5 %celebi %darkrai :ancient_light_ball
 
 # ======================================================================================================================
-= legendarymonuments | legendarymonuments | Pilgrimage of Monuments | COSMIC | Keys, relics and offerings for the shrines where legends sleep.
+= legendarymonuments | legendarymonuments | Pilgrimage of Monuments | MIX | Keys, relics and offerings for the shrines where legends sleep.
 
 + sealed_chambers | The Sealed Chambers | #7CE8FF | 7d | cave 14242c 4a6a7a 2c1a3c 7ce8ff ffc88a
 common stone_bricks~16-32 :golem_scrap~2-4 c:rock_gem~1-2 c:ice_gem~1-2 c:steel_gem~1-2
@@ -556,7 +557,7 @@ ultra :lightstone :darkstone :yveltal_cocoon :eternatus_cocoon :steed_pedestal
 legendary !:old_sea_map !:celestica_flute %mew %victini :medallion_of_renewal
 
 # ======================================================================================================================
-= ultraspace | ultraspace | Beyond the Wormhole | COSMIC | An expedition into Ultra Space, where familiar Pokémon look nothing like home.
+= ultraspace | ultraspace | Beyond the Wormhole | MIX | An expedition into Ultra Space, where familiar Pokémon look nothing like home.
 
 + wormhole_drift | Wormhole Drift | #9A7CFF | 7d | gates 08042c 3c1c8c 0c4c6c 9a7cff 5af0ff
 common :crystal_fragment~4-8 :ultra_stone~8-16 c:beast_ball~1-2 c:quick_ball~2-4 c:psychic_gem~1-2
@@ -573,7 +574,7 @@ ultra %espeon@ultraspace %umbreon@ultraspace %leafeon@ultraspace %glaceon@ultras
 legendary !%sylveon@ultraspace !%noivern@ultraspace %trevenant@ultraspace %rhyperior@ultraspace :void_chestplate
 
 # ======================================================================================================================
-= ashpikachu_reborn | ashpikachu_reborn | Journey of a Lifetime | COSMIC | One boy, one Pikachu and a very long road.
+= ashpikachu_reborn | ashpikachu_reborn | Journey of a Lifetime | MIX | One boy, one Pikachu and a very long road.
 
 + journey_of_a_lifetime | Journey of a Lifetime | #FFE14A | 7d | field 3c6cb0 d8a04a 2c7a4c ffe14a ff6a5a
 common c:poke_ball~6-12 c:potion~4-8 c:oran_berry~4-8 c:electric_gem~1-2 apple~4-8
@@ -583,7 +584,7 @@ ultra %snorlax %charizard %infernape %greninja %sceptile %lucario
 legendary !%cobblemon:ashpikachu %charizard %greninja %dragonite
 
 # ======================================================================================================================
-= rocket_mons | rocket_mons | Countdown | COSMIC | Ten, nine, eight. Everything on this banner wants to leave the ground.
+= rocket_mons | rocket_mons | Countdown | MIX | Ten, nine, eight. Everything on this banner wants to leave the ground.
 
 + countdown_to_launch | Countdown to Launch | #FF9A5A | 7d | launch 060a24 24305c 5c2410 ff9a5a a8dcff
 common firework_rocket~8-16 gunpowder~8-16 c:steel_gem~1-2 c:beast_ball~1-2 iron_ingot~4-8
@@ -593,7 +594,7 @@ ultra %metagross %magnezone %corviknight %starmie
 legendary !%celesteela@aptrumi %celesteela %metagross
 
 # ======================================================================================================================
-= z_atm_x_msd | z_atm_x_msd | All the Legends | COSMIC | The rare guests AllTheMons brings to life, each pair with a stage of its own.
+= z_atm_x_msd | z_atm_x_msd | All the Legends | MIX | The rare guests AllTheMons brings to life, each pair with a stage of its own.
 
 + ultra_beast_breach | Ultra Beast Breach | #5AF0E0 | 7d | gates 041c2c 0c5c6c 4c1c7c 5af0e0 ffe46a
 common c:beast_ball~2-4 c:bug_gem~1-2 c:steel_gem~1-2 ender_pearl~2-4 c:exp_candy_s~2-4
@@ -617,7 +618,7 @@ ultra %phione %meltan %diancie %magearna
 legendary !%shaymin !%manaphy %celebi %jirachi %victini %meloetta
 
 # ======================================================================================================================
-= alphacandy | alphacandy | The Alpha Confectionery | COSMIC | Sweets that make small things enormous, and enormous things small.
+= alphacandy | alphacandy | The Alpha Confectionery | MIX | Sweets that make small things enormous, and enormous things small.
 
 + alpha_confectionery | Alpha Confectionery | #FF7A8A | 3d | hearts 4c1018 b83c4c 2c1450 ff7a8a ffd88a
 common sugar~8-16 c:exp_candy_xs~4-8 c:exp_candy_s~2-4 cookie~8-16 c:sweet_heart~1-2
@@ -627,7 +628,7 @@ ultra :alpha_candy~2 :iota_candy~2 %snorlax %wailord %garchomp
 legendary !:alpha_advanced_candy !:iota_advanced_candy %alcremie %tyranitar
 
 # ======================================================================================================================
-= cobblemonarmory | cobblemonarmory | The Royal Armory | COSMIC | Knightly gear inspired by Pokémon, fresh from the forge.
+= cobblemonarmory | cobblemonarmory | The Royal Armory | MIX | Knightly gear inspired by Pokémon, fresh from the forge.
 
 + inferno_knights | Inferno Knights | #FF8A4A | 7d | lava 34080a 8c2410 1c0c1c ff8a4a ffe08a
 common :charizard_scales~2-3 :typhlosion_fur~2-3 coal~8-16 c:fire_gem~1-2 iron_ingot~4-8
@@ -651,7 +652,7 @@ ultra :vaporeon_armor_chestplate :jolteon_armor_chestplate :flareon_armor_chestp
 legendary !:sylveon_armor_chestplate !:shiny_eevee_armor_chestplate :shiny_umbreon_armor_chestplate :shiny_sylveon_armor_chestplate %sylveon
 
 # ======================================================================================================================
-= gachawaifus | gachawaifus | Crossroads of Worlds | CONSTELLATION | Four stages where heroines from very different stories share the spotlight.
+= gachawaifus | gachawaifus | Crossroads of Worlds | MIX | Four stages where heroines from very different stories share the spotlight.
 
 + neon_nights | Neon Nights | #FFD84A | 7d | city 0a0a14 34244c 0c2c44 ffd84a 5af0ff
 common redstone~8-16 iron_ingot~4-8 cooked_beef~4-8 firework_rocket~8-16 yellow_dye~4-8
@@ -682,7 +683,7 @@ ultra :chun_li_token :jill_valentine_token :monika_token :hornet_token :lucy_edg
 legendary !:hatsune_miku_token !:two_b_token !:makima_token :bayonetta_token :tifa_lockhart_token :ada_wong_token :lady_dimitrescu_token :reze_token :rias_gremory_token :esdeath_token :albedo_token :echidna_token
 
 # ======================================================================================================================
-= touhou_little_maid | touhou_little_maid | The Shrine Beyond the Border | CONSTELLATION | Tea, talismans and tiny maids at a shrine no map shows.
+= touhou_little_maid | touhou_little_maid | The Shrine Beyond the Border | MIX | Tea, talismans and tiny maids at a shrine no map shows.
 
 + border_shrine | The Border Shrine | #FF8A8A | 7d | shrine 2c0c1c 9c2c34 1c2450 ff8a8a ffe8b0
 common :power_point~2-4 red_wool~4-8 pink_petals~8-16 paper~8-16 cherry_log~8-16
@@ -699,7 +700,7 @@ ultra :ender_chest_backpack :garage_kit :ultramarine_orb_elixir :maid_beacon
 legendary !:maid_spawn_egg golden_apple~8 :maid_backpack_big
 
 # ======================================================================================================================
-= waifucraft | waifucraft | Hearts of the Overworld | CONSTELLATION | Friendly mobs, dangerous mobs and the totems of famous heroines.
+= waifucraft | waifucraft | Hearts of the Overworld | MIX | Friendly mobs, dangerous mobs and the totems of famous heroines.
 
 + meadow_hearts | Meadow Hearts | #A8F0A0 | 7d | hearts 24503c 8cb86c 5c3c6c a8f0a0 ffb8d8
 common :cotton_candy~2-4 :dango~2-4 :rice_balls~2-4 wheat~8-16 pink_petals~8-16
@@ -730,7 +731,7 @@ ultra :totem_monika :totem_teto :totem_marin :totem_nami :totem_asuna :totem_nez
 legendary !:totem_miku !:totem_makima !:totem_zero_two :totem_asuka :totem_rei :totem_reze :totem_rias
 
 # ======================================================================================================================
-= evowaifucompanion | evowaifucompanion | Two Moons | CONSTELLATION | Companions of the blossom moon, and those who answer to the other one.
+= evowaifucompanion | evowaifucompanion | Two Moons | MIX | Companions of the blossom moon, and those who answer to the other one.
 
 + blossom_moon | Blossom Moon | #FFB8D8 | 7d | shrine 2c1c4c b0688c 1c3c5c ffb8d8 fff0b8
 common pink_petals~8-16 cherry_log~8-16 paper~8-16 sweet_berries~8-16 honey_bottle~2-4
@@ -747,7 +748,7 @@ ultra :lamia_spawn_egg :oxydia_spawn_egg :damona_spawn_egg :demon_trident :tride
 legendary !:lilith_spawn_egg !:nerissa_spawn_egg :damona_spawn_egg :lamia_spawn_egg :oxydia_spawn_egg :fenrir_spawn_egg
 
 # ======================================================================================================================
-= armourers_workshop | armourers_workshop | The Atelier | CONSTELLATION | Paint, cloth and mannequins for anyone who would rather make the outfit.
+= armourers_workshop | armourers_workshop | The Atelier | MIX | Paint, cloth and mannequins for anyone who would rather make the outfit.
 
 + the_atelier | The Atelier | #8AE8E0 | 7d | facets 1c2c44 5c8c9c 6c3c5c 8ae8e0 ffc8a0
 common white_wool~8-16 leather~4-8 magenta_dye~4-8 cyan_dye~4-8 yellow_dye~4-8 :soap

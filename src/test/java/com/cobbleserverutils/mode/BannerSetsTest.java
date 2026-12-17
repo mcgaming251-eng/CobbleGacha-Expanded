@@ -35,6 +35,42 @@ class BannerSetsTest {
         }
     }
 
+    @Test void theThreeAnimationsAreSpreadEvenly() {
+        var count = new java.util.HashMap<String, Integer>();
+        for (var set : BannerSetFile.all()) {
+            String before = "";
+            for (var banner : set.banners()) {
+                String animation = BannerSetFile.animation(set, banner.id());
+                assertNotEquals(before, animation, banner.id());
+                count.merge(before = animation, 1, Integer::sum);
+            }
+        }
+        assertEquals(java.util.Set.of("COSMIC", "PACK", "ASTRAL"), count.keySet());
+        assertTrue(count.values().stream().allMatch(many -> many >= 25), count.toString());
+    }
+
+    @Test void olderBannersGetAnotherAnimationOnce() {
+        var file = fresh();
+        var notes = new Properties();
+        var all = List.of(set("vanilla"));
+        plan(file, notes).run(all, set -> true);
+        // As the version before wrote them: one is running, one was changed and one had its animation chosen.
+        notes.remove(BannerSetPlan.MIXED);
+        file.replaceAll(line -> line.matches("banner\\..*\\.animation=.*") ? line.substring(0, line.indexOf('=')) + "=FORGE" : line.equals("banner.lost_relics.name=Lost Relics") ? "banner.lost_relics.name=Mine" : line);
+        file.replaceAll(line -> line.equals("banner.miners_cache.animation=FORGE") ? "banner.miners_cache.animation=ASTRAL" : line);
+        for (var one : BannerSetFile.read(file).entrySet()) if (!one.getKey().equals("standard") && !one.getKey().equals("lost_relics")) notes.setProperty(BannerSetPlan.GIVEN + one.getKey(), BannerSetFile.print(one.getValue()));
+        var plan = new BannerSetPlan(file, notes, stock(""), id -> id.equals("harvest_moon"), id -> false);
+        plan.run(all, set -> true);
+        var now = BannerSetFile.read(file);
+        for (String id : List.of("harvest_moon", "lost_relics", "sunken_kingdom")) assertEquals(BannerSetFile.animation(set("vanilla"), id), now.get(id).get("animation"), id);
+        assertEquals("Mine", now.get("lost_relics").get("name"));
+        assertTrue(plan(file, notes).untouched("harvest_moon"));
+        // A choice made after that is kept.
+        file.replaceAll(line -> line.startsWith("banner.lost_relics.animation=") ? "banner.lost_relics.animation=FORGE" : line);
+        plan(file, notes).run(all, set -> true);
+        assertEquals("FORGE", BannerSetFile.read(file).get("lost_relics").get("animation"));
+    }
+
     @Test void givesOnceAndTakesBackWhatNobodyTouched() {
         var file = fresh();
         var notes = new Properties();

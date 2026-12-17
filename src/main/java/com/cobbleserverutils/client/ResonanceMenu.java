@@ -57,7 +57,7 @@ final class ResonanceMenu {
     /** Everything that must be there before the menu is shown for the first time. */
     private static final String[] PIECES = ("back banner_hover banner_off banner_on check clock close contract daily daily_disabled daily_ready daily_wait details editor fact "
             + "fill_epic fill_legendary fill_ultra folio history legendary epic ultra locked menu multi multi_disabled multi_hover multi_idle multi_pressed navlink next pity power prev rewards rotate "
-            + "seal star_lit settings shop quests rankings upcoming single_disabled single_hover single_idle single_pressed tab tab_gold tile track wake wish_icon wishstone wishlight wishprism compass jewel").split(" ");
+            + "seal star_lit settings shop quests rankings upcoming single_disabled single_hover single_idle single_pressed tab tab_gold tile track wake wish_orrery_gacha wish_orrery_solar wish_orrery_lunar wish_orrery_verdant wish_cosmic_gacha wish_cosmic_solar wish_cosmic_lunar wish_cosmic_verdant wishstone wishlight wishprism compass wish_icon wish_orrery_large wish_cosmic_large").split(" ");
     /** When the menu was first asked for and first shown, and the landscape in use. */
     private static long waiting, started;
     private static String shown = "";
@@ -283,24 +283,8 @@ final class ResonanceMenu {
 
     // ------------------------------------------------------------------ the header
 
-    /** A wish's picture: GPT's for the usual one, the item's own for the rest. */
-    static void wish(WishKind27 kind, float cx, float cy, float size) {
-        if (kind == WishKind27.GACHA) {
-            icon("wish_icon", cx, cy, size);
-            return;
-        }
-        g.flush();
-        g.pose().pushPose();
-        g.pose().translate(cx - size * .42f, cy - size * .42f, 0);
-        g.pose().scale(size * .84f / 16, size * .84f / 16, 1);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1, 1, 1, ResonanceArt.fade);
-        g.blit(WishModels.icon(kind), 0, 0, 0f, 0f, 16, 16, 16, 16);
-        g.flush();
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        g.pose().popPose();
-    }
+    /** A wish's own picture, in its kind and in the look of the gacha mode. */
+    static void wish(WishKind27 kind, float cx, float cy, float size) { WishModels.icon(g, kind, cx, cy, size, 0, 1, false); }
 
     /** The currencies and the close button; returns where they begin. */
     private static float wallet(Object owner, WishHud30.Ui u, Page p, float y) {
@@ -730,7 +714,7 @@ final class ResonanceMenu {
 
     private static void links(Object owner, WishHud30.Ui u, State s, GachaStateS2C state, Page p) {
         String page = u.page.equals(RewardStatsPage.PAGE) ? RewardStatsPage.back : u.page;
-        String[][] links = {{"WISH", "Wish", "wish_icon"}, {"DETAILS", "Details", "details"}, {"HISTORY", "History", "history"}, {"REWARDS", "Rewards", "rewards"}};
+        String[][] links = {{"WISH", "Wish", WishModels.picture(WishClient27.selected(owner))}, {"DETAILS", "Details", "details"}, {"HISTORY", "History", "history"}, {"REWARDS", "Rewards", "rewards"}};
         float x = p.edge();
         for (String[] link : links) {
             float w = buttonWidth(link[2], link[1], 125);
@@ -879,7 +863,7 @@ final class ResonanceMenu {
         wallet(owner, u, p, 59);
         button("return", edge, 36, 139, 46, "back", "Return", false, true, () -> hub(u, false));
 
-        // The compass turns once every two minutes around the floating jewel.
+        // The compass turns once every two minutes around the floating wish.
         float cx = p.fit() ? .24f * p.width() : 378, cy = 454, grow = still() ? 1 : .65f + .35f * ease((net.minecraft.Util.getMillis() - s.hubAt) / 900.0);
         shapes(false);
         AstralGfx.radial(cx, cy, 312 * grow, 312 * grow, 0x66ccff, .42f * in * before, new float[] {0, 1, .4f, .55f, .7f, .2f, 1, 0}, 60);
@@ -887,7 +871,7 @@ final class ResonanceMenu {
         float turn = still() ? 0 : (float) (time * 360 / 125 % 360) - 35 * (1 - in);
         ResonanceArt.turned(g, "compass", cx, cy, 624 * grow, 624 * grow, turn, in);
         double bob = still() ? 0 : .5 - .5 * Math.cos(time * Math.PI * 2 / 5);
-        ResonanceArt.turned(g, "jewel", cx, (float) (cy - 16 * bob), 306 * grow, 306 * grow, (float) (3 * bob), in);
+        WishModels.icon(g, WishKind27.GACHA, cx, (float) (cy - 16 * bob), 306 * grow, (float) (3 * bob), in, true);
 
         float left = p.fit() ? .48f * p.width() : 766, right = p.fit() ? p.width() - 16 : 1512;
         g.pose().pushPose();
@@ -916,32 +900,35 @@ final class ResonanceMenu {
             unfold(s.hubAt + 70, i, () -> tile(tile, x, y, w));
         }
 
-        // The shortcuts below them start a second line when the companions' page makes them too many.
-        float[] at = {left, 694};
-        if (Gallery32.admin()) shortcut(at, left, right, "Editor", "editor", () -> {
+        record Shortcut(String label, String icon, Runnable run) {}
+        var shortcuts = new ArrayList<Shortcut>();
+        if (Gallery32.admin()) shortcuts.add(new Shortcut("Editor", "editor", () -> {
             if (Gallery32.admin()) Minecraft.getInstance().player.connection.sendCommand("gachabanner editor");
-        });
-        shortcut(at, left, right, "History", "history", () -> go(u, "HISTORY"));
-        daily(owner, s, state, "hub", at[0], at[1], 196);
-        at[0] += 204;
-        if (WishClient27.companionMode()) shortcut(at, left, right, "Constellations", "star_lit", ConstellationScreen::open);
-        if (CardGallery.available()) shortcut(at, left, right, "Card Gallery", "gallery", CardGallery::open);
+        }));
+        shortcuts.add(new Shortcut("History", "history", () -> go(u, "HISTORY")));
+        shortcuts.add(new Shortcut("", "", null));
+        if (WishClient27.companionMode()) shortcuts.add(new Shortcut("Constellations", "star_lit", ConstellationScreen::open));
+        if (CardGallery.available()) shortcuts.add(new Shortcut("Card Gallery", "gallery", CardGallery::open));
+        // They share one line: when it gets tight, each gives up a little of the space around its name.
+        float end = p.width() - 16, all = -8;
+        for (var one : shortcuts) all += (one.run == null ? 196 : buttonWidth(one.icon, one.label, 100) - 8) + 8;
+        float less = Math.clamp((all - (end - left)) / shortcuts.size(), 0, 24), at = left, line = 694;
+        for (var one : shortcuts) {
+            float wide = (one.run == null ? 196 : buttonWidth(one.icon, one.label, 100) - 8) - less;
+            if (at + wide > end + 1) {
+                at = left;
+                line += 54;
+            }
+            if (one.run == null) daily(owner, s, state, "hub", at, line, wide);
+            else button("hub" + one.label, at, line, wide, 46, one.icon, one.label, false, true, one.run);
+            at += wide + 8;
+        }
     }
 
     private static void go(WishHud30.Ui u, String page) {
         u.page = page;
         u.poolPage = 0;
         hub(u, false);
-    }
-
-    private static void shortcut(float[] at, float left, float right, String label, String icon, Runnable run) {
-        float w = buttonWidth(icon, label, 100) - 8;
-        if (at[0] + w > right) {
-            at[0] = left;
-            at[1] += 54;
-        }
-        button("hub" + label, at[0], at[1], w, 46, icon, label, false, true, run);
-        at[0] += w + 8;
     }
 
     private static void tile(Tile tile, float x, float y, float w) {

@@ -12,6 +12,8 @@ import org.lwjgl.opengl.GL33;
 
 /** One side of a card, drawn flat into its own picture so that it can then be turned in perspective. */
 final class CardFace {
+    /** How much the shine leans, and how far it reaches to each side of its middle. */
+    static final double SLANT = .55, BEAM = 150;
     private TextureTarget target;
     private boolean painted;
     /** Shown without its colours, for a card the player does not have. */
@@ -96,6 +98,39 @@ final class CardFace {
             ResonanceArt.corner((float) (b * width * l), (float) (-height * l / 2), (float) (b + .5), 1, tint, (float) alpha, false);
         }
         ResonanceArt.end();
+    }
+
+    /**
+     * The part of a foil shine that crosses this card. The beam belongs to the page, so cards next to each other catch it
+     * as one: x and y say where the card's middle is on the page, and at how far the beam has come along its diagonal.
+     */
+    void shine(GuiGraphics g, double width, double height, double depth, double x, double y, double at, double alpha) {
+        double reach = width / 2 + height / 2 * SLANT + 20;
+        if (!painted || alpha <= 0 || at + BEAM < x + y * SLANT - reach || at - BEAM > x + y * SLANT + reach) return;
+        int picture = target.getColorTextureId(), columns = 30, rows = 42;
+        // White all over, so that only the card's outline is left of its picture.
+        GlStateManager._bindTexture(picture);
+        for (int part : new int[] {GL33.GL_TEXTURE_SWIZZLE_R, GL33.GL_TEXTURE_SWIZZLE_G, GL33.GL_TEXTURE_SWIZZLE_B}) GL11.glTexParameteri(GL11.GL_TEXTURE_2D, part, GL11.GL_ALPHA);
+        ResonanceArt.begin(g, picture);
+        // The game's shader skips whatever is see-through, so the light is added by the blending and stays solid itself.
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        for (int i = 0; i < columns; i++) for (int j = 0; j < rows; j++) {
+            double away = x + ((i + .5) / columns - .5) * width + (y + ((j + .5) / rows - .5) * height) * SLANT - at;
+            if (Math.abs(away) > BEAM + 12) continue;
+            for (int k = 0; k < 4; k++) {
+                double a = (i + (k == 1 || k == 2 ? 1d : 0)) / columns - .5, b = (j + (k > 1 ? 1d : 0)) / rows - .5, near = 1 / (1 + a * depth);
+                double px = a * width * near, py = b * height * near, d = (x + px + (y + py) * SLANT - at) / BEAM;
+                // A bright core with a faint rainbow on both sides of it, and a thin second streak behind.
+                double core = Math.exp(-d * d * 60), wide = Math.exp(-d * d * 5) - .0067, second = Math.exp(-(d + .62) * (d + .62) * 260);
+                int hue = PrismPen.at(Math.clamp((d + 1) / 2, 0, 1), 0xff8f7bff, 0xff63e6ff, 0xffffffff, 0xffffd9a0, 0xffff8fd0);
+                ResonanceArt.corner((float) px, (float) py, (float) (a + .5), (float) (.5 - b), PrismPen.mix(0xff000000, hue, Math.clamp(alpha * (core * .27 + wide * .15 + second * .15), 0, 1)) & 0xffffff, 1, false);
+            }
+        }
+        ResonanceArt.end();
+        GlStateManager._bindTexture(picture);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_R, grey ? GL11.GL_GREEN : GL11.GL_RED);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_G, GL11.GL_GREEN);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_B, grey ? GL11.GL_GREEN : GL11.GL_BLUE);
     }
 
     /** Deleting a picture makes the game draw to the bare window, which in the middle of a frame loses the rest of that frame. */

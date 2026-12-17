@@ -34,7 +34,8 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
 
     private static List<String> choices() {
         if (WishClient27.mixedMode()) return List.of("ASTRAL", "PACK", "COSMIC", "FORGE", "CONSTELLATION");
-        return List.of("ASTRAL", "PACK", WishClient27.alternateAnimation());
+        String own = WishClient27.alternateAnimation();
+        return own.equals("COSMIC") ? List.of("ASTRAL", "PACK", "COSMIC") : List.of("ASTRAL", "PACK", "COSMIC", own);
     }
 
     public static String availableAnimation(String animation) {

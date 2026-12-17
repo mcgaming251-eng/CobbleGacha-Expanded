@@ -16,6 +16,7 @@ class CollectionRulesTest {
         var data = usual();
         assertTrue(data.locked && data.rewards && data.scale && !data.outsidePokemon && !data.outsideCompanions);
         assertEquals(300, data.companions.pulls);
+        assertEquals(200, data.legendary.most);
         for (var track : List.of(data.companions, data.pokemon, data.generations)) {
             assertEquals(CollectionRules.STEPS, track.steps.size());
             // No pull is lost or added by rounding, however small the collection is.
@@ -37,6 +38,45 @@ class CollectionRulesTest {
         assertEquals(300, CollectionRules.total(data, data.companions, 138, 276));
     }
 
+    @Test void theFilesOfTheFirstVersionStillWork() {
+        var data = usual();
+        data.companions.pulls = 301;
+        int[] shares = {5, 10, 20, 25, 40};
+        for (int i = 0; i < shares.length; i++) {
+            data.companions.steps.get(i).pulls = 0;
+            data.companions.steps.get(i).share = shares[i];
+        }
+        CollectionRules.validate(data);
+        assertEquals(301, data.companions.pulls);
+        assertEquals(15, data.companions.steps.get(0).pulls);
+        assertNull(data.companions.steps.get(0).share);
+    }
+
+    @Test void aNewTotalIsSpreadOverTheRewards() {
+        var data = usual();
+        CollectionRules.spread(data.companions, 100);
+        CollectionRules.validate(data);
+        assertEquals(100, data.companions.pulls);
+        assertEquals(List.of(5, 10, 20, 25, 40), data.companions.steps.stream().map(step -> step.pulls).toList());
+        CollectionRules.spread(data.companions, 0);
+        CollectionRules.spread(data.companions, 7);
+        assertEquals(7, data.companions.steps.get(4).pulls);
+    }
+
+    @Test void legendariesStopAtTheirMost() {
+        var each = usual().legendary;
+        each.pulls = 3;
+        each.most = 10;
+        int sum = 0;
+        for (int claimed = 0; claimed < 97; claimed++) sum += CollectionRules.next(each, claimed);
+        assertEquals(10, sum);
+        assertEquals(1, CollectionRules.next(each, 3));
+        assertEquals(0, CollectionRules.next(each, 4));
+        var wrong = usual();
+        wrong.legendary.wish = "NONE";
+        assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(wrong));
+    }
+
     @Test void aStepAsksForWholeCards() {
         assertEquals(1, CollectionRules.need(10, 3));
         assertEquals(3, CollectionRules.need(25, 10));
@@ -49,14 +89,14 @@ class CollectionRulesTest {
         var order = usual();
         order.pokemon.steps.get(1).percent = 5;
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(order));
-        var shares = usual();
-        shares.companions.steps.get(0).share = 50;
-        assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(shares));
+        var much = usual();
+        much.companions.steps.get(0).pulls = CollectionRules.MOST_PULLS;
+        assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(much));
         var wish = usual();
         wish.generations.wish = "NONE";
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(wish));
         var many = usual();
-        many.generations.pulls = -1;
+        many.generations.steps.get(0).pulls = -1;
         assertThrows(IllegalArgumentException.class, () -> CollectionRules.validate(many));
         var unused = usual();
         unused.companions.steps.get(1).percent = 0;

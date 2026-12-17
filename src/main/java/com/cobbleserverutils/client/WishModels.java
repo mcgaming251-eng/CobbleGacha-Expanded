@@ -2,15 +2,20 @@ package com.cobbleserverutils.client;
 
 import com.cobbleserverutils.economy.WishKind27;
 import com.cobbleserverutils.economy.WishTypes27;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -20,6 +25,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
 
 /**
  * GPT's two wish models: the Cosmic Wish with its Pokemon holograms when the server plays Cobblemon gacha, and the Orrery in every other mode.
@@ -50,6 +56,100 @@ public final class WishModels {
 
     /** The flat picture of a wish, in the look of the server's gacha mode. */
     static ResourceLocation icon(WishKind27 kind) { return of("textures/item/wish_flat_" + (cosmic() ? "cosmic_" : "orrery_") + kind.name().toLowerCase(Locale.ROOT) + ".png"); }
+
+    /** The same wish as a large, smooth picture for the menu. */
+    static String picture(WishKind27 kind) { return "wish_" + (cosmic() ? "cosmic_" : "orrery_") + kind.name().toLowerCase(Locale.ROOT); }
+
+    /** The usual wish, large enough for the middle of the menu. */
+    static String large() { return cosmic() ? "wish_cosmic_large" : "wish_orrery_large"; }
+
+    // ------------------------------------------------------------------ moving icons
+
+    /** Small pictures serve all icons of a kind, the large one is for the middle of the menu. */
+    private static final int SMALL = 256, LARGE = 1024;
+    /** How much of an item's square the flat pictures show, and how much more the moving ones do, as the rings swing out. */
+    private static final float ORRERY = .857f, COSMIC = .903f, MORE = 1.3f;
+    private static final Map<String, Film> FILMS = new HashMap<>();
+    /** The moving picture is being painted, so the player's choice for wish items does not count. */
+    private static boolean filming, broken;
+
+    private static final class Film {
+        TextureTarget target;
+        long painted;
+    }
+
+    /**
+     * A wish in a menu, playing its animation. However many icons there are, its model is drawn once per frame, into a
+     * picture of its own that can then be faded, turned and made small smoothly.
+     */
+    static void icon(GuiGraphics g, WishKind27 kind, float cx, float cy, float size, float degrees, float strength, boolean large) {
+        if (GachaOptions.Switch.WISH_ICONS.on() && !ResonanceKit.still() && !broken) {
+            var film = FILMS.computeIfAbsent(kind + (cosmic() ? "c" : "o") + large, key -> new Film());
+            long now = System.nanoTime();
+            if (film.target == null || now - film.painted > 8_000_000) {
+                paint(g, kind, film, large ? LARGE : SMALL);
+                film.painted = now;
+            }
+            if (!broken) {
+                double turn = Math.toRadians(degrees), cos = Math.cos(turn), sin = Math.sin(turn), side = size * MORE / 2;
+                // The models are lit for the world, so their own light is added a second time, more so where they are tiny.
+                for (int pass = 0; pass < 2; pass++) {
+                    int own = pass == 0 ? 0xffffff : large ? 0x505050 : 0xb0b0b0;
+                    ResonanceArt.begin(g, film.target.getColorTextureId());
+                    if (pass == 1) RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+                    for (int i = 0; i < 4; i++) {
+                        double x = i < 2 ? -side : side, y = i == 0 || i == 3 ? -side : side;
+                        ResonanceArt.corner((float) (cx + x * cos - y * sin), (float) (cy + x * sin + y * cos), i < 2 ? 0 : 1, y < 0 ? 1 : 0, own, strength, false);
+                    }
+                    ResonanceArt.end();
+                }
+                return;
+            }
+        }
+        ResonanceArt.turned(g, large ? large() : picture(kind), cx, cy, size, size, degrees, strength);
+    }
+
+    private static void paint(GuiGraphics g, WishKind27 kind, Film film, int size) {
+        g.flush();
+        int bound = GlStateManager.getBoundFramebuffer();
+        int[] view = {GlStateManager.Viewport.x(), GlStateManager.Viewport.y(), GlStateManager.Viewport.width(), GlStateManager.Viewport.height()};
+        boolean cut = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        if (cut) GlStateManager._disableScissorTest();
+        var pose = g.pose();
+        pose.pushPose();
+        RenderSystem.backupProjectionMatrix();
+        filming = true;
+        try {
+            if (film.target == null) film.target = new TextureTarget(size, size, true, Minecraft.ON_OSX);
+            film.target.setClearColor(0, 0, 0, 0);
+            film.target.clear(Minecraft.ON_OSX);
+            film.target.bindWrite(true);
+            float wide = 16 * MORE * (cosmic() ? COSMIC : ORRERY);
+            var flat = new Matrix4f(RenderSystem.getProjectionMatrix());
+            flat.m00(2 / wide).m30(-1).m11(-2 / wide).m31(1);
+            RenderSystem.setProjectionMatrix(flat, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            pose.last().pose().identity();
+            pose.last().normal().identity();
+            pose.translate(wide / 2 - 8, wide / 2 - 8, 0);
+            g.renderItem(new ItemStack(WishTypes27.item(kind)), 0, 0);
+            g.flush();
+            GlStateManager._bindTexture(film.target.getColorTextureId());
+            PrismArt.smooth();
+        } catch (RuntimeException | LinkageError failure) {
+            broken = true;
+            System.err.println("[CobbleGacha] The moving wish icons are off: " + failure);
+        } finally {
+            filming = false;
+            RenderSystem.restoreProjectionMatrix();
+            pose.popPose();
+            GlStateManager._glBindFramebuffer(0x8D40, bound);
+            GlStateManager._viewport(view[0], view[1], view[2], view[3]);
+            if (cut) GlStateManager._enableScissorTest();
+        }
+    }
 
     // ------------------------------------------------------------------ the model files
 
@@ -110,9 +210,9 @@ public final class WishModels {
         try {
             poses.translate(.5, .5, .5);
             poses.last().normal().transform(UP.set(0, 1, 0));
-            if (fx == UiStyle36.WishFx.FLAT) flat(kind, poses, buffers, light, overlay);
+            if (fx == UiStyle36.WishFx.FLAT && !filming) flat(kind, poses, buffers, light, overlay);
             else {
-                boolean moving = fx == UiStyle36.WishFx.FULL;
+                boolean moving = fx == UiStyle36.WishFx.FULL || filming;
                 double seconds = (System.nanoTime() - START) * 1e-9;
                 if (cosmic()) cosmicWish(kind.ordinal(), poses, buffers, moving ? seconds : 2, moving, light, overlay);
                 else orrery(kind.ordinal(), poses, buffers, moving ? seconds : 0, light, overlay);

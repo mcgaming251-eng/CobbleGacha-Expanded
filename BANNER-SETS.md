@@ -10,6 +10,8 @@ The mod comes with one set of banners for each mod it supports. Choose the sets 
 
 Banners you changed are never updated or removed, banners you deleted stay deleted, and running or planned banners are left alone. **Restore this set** undoes your changes to a set and brings deleted banners back.
 
+The banners are spread over the three showcase animations: Cosmic Capture, Astral Loom and Card Opening. Choose another one for a banner in the banner editor.
+
 The first time, the old banner file is kept as `config/cobblegacha/cobbleserverutils-banners.before-sets.properties`. Servers that share their banners over a network only change when you press Save.
 
 | Mod | Set | Banners |

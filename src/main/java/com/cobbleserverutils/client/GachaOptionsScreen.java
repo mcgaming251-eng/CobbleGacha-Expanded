@@ -163,9 +163,10 @@ public final class GachaOptionsScreen extends Screen {
     private void graphics() {
         choice("Overall quality", GachaOptions.preset() == null ? "Your own mix. Pick one to set the next four." : "Sets the next four options at once.", Quality.values(), GachaOptions.preset(), GachaOptionsScreen::name, GachaOptions::preset);
         choice("Rendering detail", "Sharpness of the pull animations and of the models in this menu. Lower is faster.", Quality.values(), GachaOptions.quality(), GachaOptionsScreen::name, GachaOptions::quality);
-        choice("Wish items", "How Wishes look in your hand, inventory and menus.", UiStyle36.WishFx.values(), UiStyle36.wishFx(),
+        choice("Wish items", "How Wishes look in your hand and inventory.", UiStyle36.WishFx.values(), UiStyle36.wishFx(),
                 fx -> switch (fx) { case FULL -> "Animated 3D"; case STATIC -> "Still 3D"; case FLAT -> "2D"; }, UiStyle36::wishFx);
         toggle("Menu animations", "Drifting lights, ripples and moving details in the menus.", Switch.MENU_MOTION);
+        toggle("Animated wish icons", "The wishes in the menus play their animation. Off shows still pictures.", Switch.WISH_ICONS);
         toggle("Models on banner tabs", "Live 3D models in the strip of banners. Off is faster.", Switch.CARD_MODELS);
         toggle("Screen shake and flashes", "The shake and white flash when a Cosmic Capture meteor lands.", Switch.SHAKE);
     }
