@@ -29,6 +29,10 @@ public final class MachineService {
         SESSIONS.put(p,s);send(p,s,"");
     }
     public static String stack(ItemStack item,HolderLookup.Provider registries) {return item.save(registries).toString();}
+    static {
+        MachineLedger.inMode=r->r.kind==MachineLedger.Kind.POKEMON?com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
+            :com.cobbleserverutils.mode.GachaProfiles.usesCompanions()||!com.cobbleserverutils.mode.ModeRules.companionData(r.payload);
+    }
     public static ItemStack stack(String data,HolderLookup.Provider registries) {
         try{return ItemStack.parse(registries,TagParser.parseTag(data)).orElseThrow();}
         catch(Exception ex){throw new IllegalArgumentException("Stored item data is invalid",ex);}
@@ -41,7 +45,7 @@ public final class MachineService {
     public static void request(ServerPlayer p,String json) {
         MachineWire.Request global;try{global=MachineWire.JSON.fromJson(json,MachineWire.Request.class);}catch(Exception ex){return;}
         if(global==null||global.action==null)return;
-        if(RewardStats.handle(p,global)||ServerSettings.handle(p,global)||Constellations.handle(p,global)||Goggles.handle(p,global)||ActivityLog.handle(p,global)||com.cobbleserverutils.mode.GachaProfiles.handle(p,global)||BannerSchedule.handle(p,global)||EventManager.handle(p,global)||BannerSimulation.handle(p,global)||MachineAdmin.handle(p,global)||BannerTuning.handle(p,global))return;
+        if(RewardStats.handle(p,global)||ServerSettings.handle(p,global)||Constellations.handle(p,global)||Goggles.handle(p,global)||ActivityLog.handle(p,global)||com.cobbleserverutils.mode.GachaProfiles.handle(p,global)||com.cobbleserverutils.mode.BannerSets.handle(p,global)||BannerSchedule.handle(p,global)||EventManager.handle(p,global)||BannerSimulation.handle(p,global)||MachineAdmin.handle(p,global)||BannerTuning.handle(p,global))return;
         Session s=SESSIONS.get(p);if(s==null)return;
         try {
             MachineWire.Request r=MachineWire.JSON.fromJson(json,MachineWire.Request.class);
@@ -215,6 +219,8 @@ public final class MachineService {
         int left=l.paymentCount;
         for(int i=0;i<36 && left>0;i++){var s=p.getInventory().getItem(i);if(ItemStack.isSameItemSameComponents(s,payment)){int n=Math.min(left,s.getCount());s.shrink(n);left-=n;}}
         l.proceeds+=l.paymentCount;p.getInventory().setChanged();p.containerMenu.broadcastChanges();m.dispense();m.changed();
+        // Owners could play their own machine for free.
+        if(!p.getUUID().equals(l.owner))p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount(),()->com.cobbleserverutils.quest.QuestGoals.count(p,"PLAY_MACHINE",java.util.Map.of(),1)));
     }
     public static void collect(ServerPlayer p,MachineEntity m) {
         var l=m.ledger;var reward=l.collectible(p.getUUID(),com.cobbleserverutils.economy.ModPermissions.has(p,"machines.manage"),p.serverLevel().getGameTime());

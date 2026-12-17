@@ -231,6 +231,14 @@ def build(args):
             updated[file.relative_to(resource_dir).as_posix()] = file.read_bytes()
         retired = re.compile(r"assets/cobbleserverutils/(models/item/wish_motion/|textures/item/(wish_orbit_palette|wish_cosmic_|wish_flat_|desejo_de_arceus))|com/cobbleserverutils/client/AnimatedWishClient")
         updated = {name: data for name, data in updated.items() if not name.startswith("com/cobbleserverutils/client/AnimatedWishClient")}
+
+        def gone(name):
+            """Whether the baseline has a class or a menu picture of the old menus, which the shared sources no longer have."""
+            if name.startswith("com/cobbleserverutils/GachaScreen$"): return True
+            if name.startswith("com/cobbleserverutils/") and name.endswith(".class") and "/PokeVial" not in name:
+                source = ROOT / "src/main/java" / name[:-6]
+                return not any(Path(str(source)[:end] + ".java").is_file() for end in (len(str(source)), *(i for i, c in enumerate(str(source)) if c == "$")))
+            return name.startswith("assets/cobbleserverutils/textures/gui/") and not name.endswith("/") and not (resource_dir / name).is_file()
         with zipfile.ZipFile(original) as before, zipfile.ZipFile(jar_path, "w", zipfile.ZIP_DEFLATED) as after:
             metadata = json.loads(before.read("fabric.mod.json"))
             metadata["version"] = version
@@ -240,7 +248,7 @@ def build(args):
             mixin = "cobbleserverutils.mixins.json"
             mixin_config = json.loads(before.read(mixin))
             mixin_config["plugin"] = "com.cobbleserverutils.mixin.OptionalCobblemonMixins"
-            mixin_config["mixins"].extend(["CompanionUseMixin", "CompanionSpawnMixin", "CompanionTickMixin", "CompanionStarsMixin", "CompanionInteractMixin", "ServerPacketInMixin", "ServerPacketOutMixin"])
+            mixin_config["mixins"].extend(["CompanionUseMixin", "CompanionSpawnMixin", "CompanionTickMixin", "CompanionStarsMixin", "CompanionInteractMixin", "ServerPacketInMixin", "ServerPacketOutMixin", "QuestStatMixin"])
             mixin_config.setdefault("client", []).extend(["CompanionArmorRenderMixin", "CompanionArmorSlotMixin", "AstralScrollMixin", "MenuClickMixin"])
             updated[mixin] = json.dumps(mixin_config, indent=2).encode()
             plugin = "com/cobbleserverutils/mixin/OptionalCobblemonMixins.class"
@@ -250,8 +258,8 @@ def build(args):
                 data = json.loads(before.read(name))
                 data["fabric:load_conditions"] = [{"condition": "fabric:all_mods_loaded", "values": ["cobblemon"]}]
                 updated[name] = json.dumps(data, indent=2).encode()
-            item_defaults = ROOT / "src/main/resources/defaults/cobblegacha/item-banners.properties"
-            updated["defaults/cobblegacha/item-banners.properties"] = item_defaults.read_bytes()
+            for file in ("item-banners.properties", "banner-sets.txt", "older-banners.txt"):
+                updated["defaults/cobblegacha/" + file] = (ROOT / "src/main/resources/defaults/cobblegacha" / file).read_bytes()
             metadata["entrypoints"].setdefault("main", []).append("com.cobbleserverutils.machine.fabric.FabricMachines")
             metadata["entrypoints"]["client"] = [entry for entry in metadata["entrypoints"]["client"] if entry != "com.cobbleserverutils.client.AnimatedWishClient"]
             metadata["entrypoints"]["client"].append("com.cobbleserverutils.machine.fabric.FabricMachineClient")
@@ -265,7 +273,7 @@ def build(args):
             updated.update(machine_files)
             updated["fabric.mod.json"] = json.dumps(metadata, indent=2).encode()
             for item in before.infolist():
-                if item.filename not in updated and not retired.match(item.filename):
+                if item.filename not in updated and not retired.match(item.filename) and not gone(item.filename):
                     after.writestr(item, before.read(item))
             for name, data in sorted(updated.items()):
                 after.writestr(name, data)

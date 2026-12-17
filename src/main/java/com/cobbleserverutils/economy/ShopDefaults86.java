@@ -123,7 +123,7 @@ public final class ShopDefaults86 {
         // Live rate-ups are the headline Wishprism offers.
         for(Offer o:rotatingLimited())result.add(annotate(o,w,now));
         for(Offer o:base)if(o.currency.equals("WISHPRISM"))result.add(annotate(o,w,now));
-        if(custom!=null)for(Offer o:custom)result.add(annotate(copy(o),w,now));
+        if(custom!=null)for(Offer o:custom)if(!o.kind.equals("ITEM")||com.cobbleserverutils.mode.ModeRules.item(o.value))result.add(annotate(copy(o),w,now));
         return result;
     }
     private static Offer annotate(Offer o,Wallet w,long now){Offer c=copy(o);c.remaining=remaining(w,c,now);return c;}

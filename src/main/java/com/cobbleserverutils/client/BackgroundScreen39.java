@@ -355,7 +355,7 @@ public final class BackgroundScreen39 extends Screen implements NeonEditor {
     }
 
     private void picturePreview(GuiGraphics g) {
-        NeonSkin.heading(g, "In banner lists and the classic menu", SX, SY + 10);
+        NeonSkin.heading(g, "In banner lists", SX, SY + 10);
         if (ResonanceMenu.gone(settings.legacy.asset)) g.fill(SX, STRIP_Y, SX + SW, STRIP_Y + STRIP_H, 0xff0a1730);
         else BackgroundClient39.draw(g, settings.legacy, SX, STRIP_Y, SW, STRIP_H, true);
         frame(g, SX, STRIP_Y, SW, STRIP_H);

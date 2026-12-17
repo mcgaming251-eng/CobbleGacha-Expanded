@@ -71,7 +71,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     }
 
     /** Whether the choice plays in the shared showcase: the Astral Loom, or Cosmic Capture. */
-    private boolean astral() { return selected.equals(AstralLoom.ID) || selected.equals(AstralLoom.COSMIC) && !CosmicStage.unavailable; }
+    private boolean astral() { return selected.equals(AstralLoom.ID) || selected.equals(AstralLoom.COSMIC); }
 
     private boolean anyTier() { return astral() || selected.equals("PACK"); }
 
@@ -193,7 +193,7 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
     }
 
     private void playStage(GuiGraphics g) {
-                g.fill(SX, SY, SX + SW, SY + SH, 0xff050a16);
+        g.fill(SX, SY, SX + SW, SY + SH, 0xff050a16);
         double t = (System.nanoTime() - started) / 1e9;
         if (astral()) {
             if (t > (selected.equals(AstralLoom.COSMIC) ? 14 : 9.5)) { replay(); t = 0; }
@@ -211,17 +211,8 @@ public final class AnimationScreen45 extends net.minecraft.client.gui.screens.Sc
         try {
             pose.translate(SX, SY, 0);
             pose.scale(SW / 640f, SH / 360f, 1);
-            if (!selected.equals("COSMIC")) {
-                PackOpening45.render(g, Math.min(t, PackOpening45.duration(packTier) - .5), packTier, t >= 2.45, 5, null, selected);
-                if (sound && t < PackOpening45.duration(packTier)) {
-                    PackOpening45.audio(audio, t, t >= 2.45, packTier, 5, selected);
-                }
-            } else {
-                Cosmic33.sky(g, t, 0, packTier);
-                Cosmic33.particles(g, t, packTier);
-                Cosmic33.descent(g, t, packTier, true);
-                Cosmic33.portal(g, t, 0, packTier);
-            }
+            PackOpening45.render(g, Math.min(t, PackOpening45.duration(packTier) - .5), packTier, t >= 2.45, 5, null, selected);
+            if (sound && t < PackOpening45.duration(packTier)) PackOpening45.audio(audio, t, t >= 2.45, packTier, 5, selected);
         } finally {
             g.flush();
             g.disableScissor();

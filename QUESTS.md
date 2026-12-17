@@ -30,6 +30,9 @@ The quest board shows:
 - Reward icons
 - Claim state
 - Time remaining for the current quest cycle
+- How many quests of each group are finished, and a light on groups with a reward waiting
+
+Quests with a reward waiting come first and claimed ones last. **Claim all** takes every finished reward in all groups at once.
 
 For small goals of **10 or less**, progress notifications can appear for every increment.
 
@@ -42,50 +45,55 @@ For goals above **10**, HUD notifications are reduced to roughly:
 
 The server still records every valid action; only the on-screen notification frequency is reduced.
 
+## Quests For Each Gacha Mode
+
+The mod comes with four sets of ready-made quests, one for each gacha mode:
+
+| Mode | What its quests are about |
+| --- | --- |
+| **Item** | Building, crafting, mining, trading and exploring |
+| **Cobblemon** | Catching, training and battling Pokémon, plus gathering |
+| **Waifu** | Wishing, companions and their stars, and a home to share |
+| **Mixed** | A little of everything |
+
+Only the running mode's set is used. When an administrator changes the gacha mode, players get the other set right away, and their progress in the first one is kept until it resets.
+
+Every quest has a **Gacha mode** setting in the workshop. "Every mode" means it is used in each mode that can count it: Pokémon objectives need Cobblemon or Mixed, companion objectives need Waifu or Mixed.
+
+### Updating from an older version
+
+- Ready-made quests that were never changed become the Cobblemon set.
+- Quests that were changed or made by the administrator stay as they are, in every mode.
+- Deleted ready-made quests are not added again. **Budget and resets > Ready-made quests** can bring back missing ones.
+- The old file is kept next to the new one as `cobblegacha-quests.before-mode-presets.json`.
+
 ## Supported Quest Objectives
 
-The quest editor supports multiple objective families, including:
+| Group | Objectives | Filters |
+| --- | --- | --- |
+| Collection | Catch Pokémon, hatch eggs, revive fossils | Pokémon filters |
+| Training | Evolve Pokémon, gain levels | Pokémon filters |
+| Battles | Win Pokémon battles, win raids, defeat bosses | None |
+| Battles | Defeat mobs, defeat hostile mobs | Mob |
+| Adventure | Break blocks, harvest crops | Block |
+| Adventure | Mine ores, chop logs, quarry stone, dig soil, go fishing | None |
+| Adventure | Travel (in blocks) | Way: walk, run, swim, climb, ride, boat, minecart or glide |
+| Survival | Craft items (smelting counts), place blocks, eat food | Item |
+| Survival | Enchant items, trade with villagers, breed animals, play time (in minutes) | None |
+| Gacha | Make wishes | Rarity (this or better), banner |
+| Gacha | Wish companions, light stars | Companion |
+| Gacha | Play wish machines, claim daily rewards, buy in the Wish Exchange, finish other quests | None |
 
-- Catch Pokémon
-- Catch specific Pokémon species
-- Catch Pokémon of a specific type
-- Catch Pokémon with a specific label
-- Catch shiny Pokémon
-- Catch Pokémon within minimum / maximum level limits
-- Match Pokémon forms
-- Match Pokémon aspects
-- Win Pokémon battles
-- Hatch eggs
-- Revive fossils
-- Evolve Pokémon
-- Gain Pokémon levels
-- Break blocks
-- Mine ores
-- Chop logs
-- Quarry stone
-- Harvest crops
-- Defeat hostile mobs
+Bosses are the Ender Dragon, Wither, Warden and Elder Guardian, and any mob another mod puts in the `c:bosses` tag. Nothing done in creative mode counts for the Survival and Adventure objectives. Playing your own wish machine does not count.
 
-Several Pokémon conditions can be combined so a quest can require more than one property at the same time.
+## Quest Filters
 
-Example:
+Without filters, every time counts. With filters:
 
-> Catch 3 shiny Fire-type Pokémon above level 30.
+- For Pokémon objectives, **all** filters have to match. The filters are species, type, label, shiny, lowest level, highest level, form and aspect. Example: catch 3 shiny Fire-type Pokémon above level 30.
+- For all other objectives, different details all have to match, and of several filters on the same detail one is enough. Example: two block filters, oak log and birch log, count either of them.
 
-## Quest Conditions
-
-Capture-based quests can use filters such as:
-
-- Species
-- Type
-- Label
-- Shiny
-- Minimum level
-- Maximum level
-- Form
-- Aspect
-
-Conditions are evaluated server-side when progress is awarded.
+Filters are checked on the server when progress is awarded.
 
 ## Quest Rewards
 
@@ -152,6 +160,7 @@ Administrators can:
 - Edit quest IDs
 - Edit titles and descriptions
 - Change quest cycle
+- Choose the gacha mode a quest belongs to
 - Change progress target
 - Change selection weight
 - Configure objective conditions
@@ -159,6 +168,10 @@ Administrators can:
 - Configure active quest counts
 - Configure reset schedules
 - Configure Event date windows
+
+The list shows the quests of the running gacha mode. **This mode / All modes** above the list switches to every quest.
+
+A server can keep up to 256 quests.
 
 Changes remain in the editor draft until they are saved.
 

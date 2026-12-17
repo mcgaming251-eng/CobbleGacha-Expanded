@@ -24,10 +24,11 @@ public final class BannerTuning {
     private static long stamp=Long.MIN_VALUE;
     private static Path cachedPath;
     private static Path path(){try{var f=BannerTestRuntime.class.getDeclaredField("CONFIG_FILE");f.setAccessible(true);return (Path)f.get(null);}catch(Exception e){throw new IllegalStateException(e);}}
-    static synchronized Properties properties(){
-        try{Path file=path();long modified=Files.exists(file)?Files.getLastModifiedTime(file).to(java.util.concurrent.TimeUnit.NANOSECONDS)+Files.size(file):-1;
+    private static final Object FILE=new Object();
+    public static Properties properties(){
+        synchronized(FILE){try{Path file=path();long modified=Files.exists(file)?Files.getLastModifiedTime(file).to(java.util.concurrent.TimeUnit.NANOSECONDS)+Files.size(file):-1;
             if(!file.equals(cachedPath)||stamp!=modified){var next=new Properties();if(Files.exists(file))try(var reader=Files.newBufferedReader(file)){next.load(reader);}cached=next;stamp=modified;cachedPath=file;}return cached;
-        }catch(Exception e){throw new IllegalStateException("Cannot read banner overrides",e);}
+        }catch(Exception e){throw new IllegalStateException("Cannot read banner overrides",e);}}
     }
     public static Settings read(String id){
         if(BannerTestRuntime.byId(id)==null)throw new IllegalArgumentException("Save or select an existing banner first.");
@@ -42,10 +43,12 @@ public final class BannerTuning {
         out.pokemon=new ArrayList<>(BannerBalance.shopPokemon(BannerTestRuntime.byId(id).rateUpIds));
         validate(out);out.revision=revision(out);return out;
     }
+    /** The settings as pulls use them: rarities that hold only characters of another gacha mode count as switched off. */
+    public static Settings live(String id){var out=read(id);out.enabled=com.cobbleserverutils.mode.ModeRules.live(properties(),id,out.enabled,out.custom?out.weights:out.defaultWeights);return out;}
     private static String revision(Settings s){return Integer.toHexString(Objects.hash(s.custom,Arrays.hashCode(s.enabled),Arrays.hashCode(s.weights),Arrays.hashCode(s.tierPrices),s.prices,s.pokemon));}
     public static void validate(Settings s){BannerBalance.validate(s);}
     public static double[] percentages(double[] weights){return BannerBalance.percentages(weights);}
-    private static Settings current(){try{var f=BannerTestRuntime.class.getDeclaredField("SERVER_BANNER");f.setAccessible(true);Object index=((ThreadLocal<?>)f.get(null)).get();var b=BannerTestRuntime.byIndex(((Number)index).intValue());return b==null?new Settings():read(b.id);}catch(Exception e){throw new IllegalStateException("Banner rarity overrides are invalid",e);}}
+    private static Settings current(){try{var f=BannerTestRuntime.class.getDeclaredField("SERVER_BANNER");f.setAccessible(true);Object index=((ThreadLocal<?>)f.get(null)).get();var b=BannerTestRuntime.byIndex(((Number)index).intValue());return b==null?new Settings():live(b.id);}catch(Exception e){throw new IllegalStateException("Banner rarity overrides are invalid",e);}}
     public static boolean[] currentEnabled(){return current().enabled.clone();}
     public static double[] effectiveWeights(Settings s){
         double[] values=s.custom?s.weights:s.defaultWeights;
@@ -53,7 +56,7 @@ public final class BannerTuning {
     }
     public static double[] currentWeights(){var s=current();return !s.custom&&BannerTierRules.allEnabled(s.enabled)?null:effectiveWeights(s);}
     public static double poolChance(Object banner,int tier,double fallback){
-        try{String id=(String)banner.getClass().getField("id").get(banner);var s=read(id);if(!s.custom&&BannerTierRules.allEnabled(s.enabled))return fallback;int index=switch(tier){case 'C'->0;case 'R'->1;case 'E'->2;case 'U'->3;case 'L'->4;default->throw new IllegalArgumentException("Unknown tier");};return effectiveWeights(s)[index];}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        try{String id=(String)banner.getClass().getField("id").get(banner);var s=live(id);if(!s.custom&&BannerTierRules.allEnabled(s.enabled))return fallback;int index=switch(tier){case 'C'->0;case 'R'->1;case 'E'->2;case 'U'->3;case 'L'->4;default->throw new IllegalArgumentException("Unknown tier");};return effectiveWeights(s)[index];}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     public static double[] poolTier(Object banner,int tier,double portion,double total){double next=poolChance(banner,tier,total);return new double[]{total>0?portion*next/total:next,next};}
     public static int price(String banner,String species,int fallback){
@@ -112,7 +115,7 @@ public final class BannerTuning {
         var seen = new LinkedHashSet<String>();
         var config = properties();
         for (int tier = TIERS.length - 1; tier >= 0 && view.rows.size() < 6; tier--) {
-            for (String item : com.cobbleserverutils.banner.BannerItemStacks.splitItems(
+            for (String item : com.cobbleserverutils.mode.ModeRules.items(
                     config.getProperty("banner." + banner.id + ".items." + TIERS[tier], ""))) {
                 if (!seen.add(item) || !com.cobbleserverutils.banner.BannerItemStacks.featured(player, item)) continue;
                 var row = new MachineWire.Row();
@@ -145,7 +148,7 @@ public final class BannerTuning {
         for (int tier = TIERS.length - 1; tier >= 0; tier--) {
             String rarity = TIERS[tier];
             if (!Boolean.parseBoolean(config.getProperty(prefix + "rarityEnabled." + rarity, "true"))) continue;
-            for (String item : BannerItemStacks.splitItems(config.getProperty(prefix + "items." + rarity, ""))) {
+            for (String item : com.cobbleserverutils.mode.ModeRules.items(config.getProperty(prefix + "items." + rarity, ""))) {
                 if (!seen.add(item)) continue;
                 try {
                     BannerItemStacks.parse(item, registries);

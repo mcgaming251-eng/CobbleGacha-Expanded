@@ -36,23 +36,9 @@ public final class PackOpening45 {
   int variant=variant(tier);
   cue(s,1,t,.72,"arrive",.42f);cue(s,2,t,1.55,"foil",.36f);if(ready){cue(s,4,t,2.76,"tear",.52f);cue(s,8,t,3.34,"reveal_"+variant,.58f);cue(s,16,t,3.30,"cards",.38f);}}
  static double ease(double p){return Cosmic33.smooth(p);}
- public record Lid(double x,double y,double angle){}
- public static Lid lid(int variant,double open){double p=Math.max(0,Math.min(1,open));return switch(variant){case 1->new Lid(-p*80,-Math.sin(p*Math.PI/2)*75,-p*1.5);case 2->new Lid(0,-p*105,p*.28);case 3->new Lid(p*135,-p*65,p*2.1);default->new Lid(p*90,-p*38,p*.9);};}
- public record Deal(double x,double y,double angle,double alpha){}
- public static Deal deal(int variant,int index,int count,double fan){
-  double p=Math.max(0,Math.min(1,fan)),offset=index-(count-1)/2d,x=320+offset*66*p,y=163+Math.abs(offset)*6,angle=offset*.10*p,alpha=ease(p*2);
-  switch(variant){
-   case 1->{double orbit=offset*.8+(1-p)*Math.PI*2;x+=Math.sin(orbit)*(1-p)*100;y+=Math.cos(orbit)*(1-p)*45;angle+=(1-p)*.6;}
-   case 2->{double rise=ease((p-index*.045)/(1-index*.045));x=320+offset*66*rise;y-=(1-rise)*60;angle=offset*.10*rise;alpha=ease(rise*2);}
-   case 3->{x+=offset*20*(1-p);y-=Math.sin(p*Math.PI)*(45+Math.abs(offset)*10);angle+=(1-p)*offset*.4;}
-   default->y+=(1-p)*25;
-  }
-  return new Deal(x,y,angle,alpha);
- }
  static void sprite(net.minecraft.client.gui.GuiGraphics g,String name,double x,double y,double w,double h,double a,int rgb,double angle){CelestialSkin31.texture(g,name,(float)(x-w/2),(float)(y-h/2),(float)w,(float)h,(float)a,rgb,(float)angle);}
  static void label(net.minecraft.client.gui.GuiGraphics g,String text,int y,int color){g.drawCenteredString(WishHud30.font(),text,320,y,color);}
  static void render(net.minecraft.client.gui.GuiGraphics g,double t,int tier,boolean ready,int count,Object owner,String animation){
   ModeReveal.render(g,t,tier,ready,count,owner,"FORGE".equals(animation));
  }
- static void card(net.minecraft.client.gui.GuiGraphics g,double cx,double cy,int w,int h,double angle,int rgb,double alpha){if(alpha<=0)return;sprite(g,"pack45_card",cx,cy,w,h,alpha,rgb,angle);}
 }

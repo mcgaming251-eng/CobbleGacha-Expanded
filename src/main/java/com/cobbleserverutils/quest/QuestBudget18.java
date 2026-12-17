@@ -6,7 +6,7 @@ import java.util.Set;
 public final class QuestBudget18 {
    private static int slots(QuestView67.Editor var0, String var1, QuestView67.Cycle var2) {
       return var0.enabled && var2.enabled
-         ? (int)Math.min((long)var2.questsPerCycle, var0.quests.stream().filter(var1x -> var1x.enabled && var1.equals(var1x.cycle)).count())
+         ? (int)Math.min((long)var2.questsPerCycle, var0.quests.stream().filter(var1x -> var1x.enabled && var1.equals(var1x.cycle) && QuestCatalog12.inUse(var1x)).count())
          : 0;
    }
 

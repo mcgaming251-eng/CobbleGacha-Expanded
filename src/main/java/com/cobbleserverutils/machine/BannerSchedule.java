@@ -23,7 +23,7 @@ public final class BannerSchedule {
     public static synchronized View view()throws Exception{
         BannerTestRuntime.allBanners();AutoRotationHooks.tick();var v=new View();v.now=System.currentTimeMillis();var d=v.draft;d.enabled=AutoSchedulerSettings.isEnabled();d.catchUp=AutoSchedulerSettings.catchUp();d.slots=AutoSchedulerSettings.getActiveSlots();d.upcoming=AutoSchedulerSettings.getUpcomingCount();d.duration=AutoSchedulerSettings.getDurationMs();
         synchronized(SchedulePolicy.lock()){
-            for(var b:BannerTestRuntime.allBanners())if(!b.permanent){var row=new Banner();row.id=b.id;row.name=b.name;row.mode=SchedulePolicy.mode(b.id);row.texture=b.texture;v.banners.add(row);
+            for(var b:BannerTestRuntime.allBanners())if(!b.permanent){var row=new Banner();row.id=b.id;row.name=b.name+(com.cobbleserverutils.mode.ModeRules.fits(b.id)?"":" (other mode)");row.mode=SchedulePolicy.mode(b.id);row.texture=b.texture;v.banners.add(row);
                 Long start=SchedulePolicy.map("scheduleStarts").get(b.id);if(start!=null&&start>v.now&&!start.equals(SchedulePolicy.map("scheduleConsumed").get(b.id))){var e=new SchedulePlan.Entry();e.banner=b.id;e.start=start;e.duration=SchedulePolicy.map("scheduleDurations").getOrDefault(b.id,b.defaultDurationMs);d.entries.add(e);}
                 Long end=SchedulePolicy.map("activeEnds").get(b.id);if(end!=null&&end>v.now&&!SchedulePolicy.auto().contains(b.id)){var e=new SchedulePlan.Entry();e.banner=b.id;e.start=v.now;e.duration=end-v.now;v.running.add(e);}
             }

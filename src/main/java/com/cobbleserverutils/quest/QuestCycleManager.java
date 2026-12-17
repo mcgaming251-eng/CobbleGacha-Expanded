@@ -132,7 +132,7 @@ public final class QuestCycleManager {
       }
 
       // Existing configuration may still list objectives from an unavailable provider.
-      if (!com.cobbleserverutils.mode.GachaProfiles.usesPokemon() && var1.quests != null) {
+      if (var1.quests != null) {
          for (QuestDefinition67 quest : var1.quests) {
             if (quest != null && !QuestCatalog12.available(quest)) var3.remove(quest.id);
          }

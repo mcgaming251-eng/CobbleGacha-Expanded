@@ -114,10 +114,10 @@ public final class AstralLoom {
 
     // ------------------------------------------------------------------ hooks from the gacha screen
 
-    /** Whether the owner's selected banner uses this showcase: the Astral Loom, or Cosmic Capture. */
+    /** Whether the owner's selected banner uses this showcase: the Astral Loom, or Cosmic Capture. Without the one the other plays. */
     public static boolean astral(Object owner) {
         String animation = animation(owner);
-        return ID.equals(animation) || COSMIC.equals(animation) && !CosmicStage.unavailable;
+        return ID.equals(animation) || COSMIC.equals(animation);
     }
 
     private static String animation(Object owner) {
@@ -126,7 +126,7 @@ public final class AstralLoom {
         try {
             int index = (Integer) WishHud30.get(owner, "cobbleBannerTest$selectedBanner");
             var settings = WishClient27.state.backgroundIndices.get(index);
-            return settings == null ? null : settings.animation;
+            return settings == null || COSMIC.equals(settings.animation) && CosmicStage.unavailable ? ID : settings.animation;
         } catch (RuntimeException ignored) {
             return null;
         }
@@ -813,15 +813,6 @@ public final class AstralLoom {
         label(g, "?", x, y - 40 * scale, 3 * scale, 0xff000000 | RGB[r.tier], true);
     }
 
-    private static void blitFx(GuiGraphics g, String sheet, int cell, int rgb) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1);
-        g.blit(tex(sheet), 0, 0, 960, 540, (cell % 3) * 640f, (cell / 3) * 360f, 640, 360, 1920, 1080);
-        g.flush();
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-    }
-
     // ------------------------------------------------------------------ controls, label, rail and arrows
 
     private static void controls(GuiGraphics g, Session s, long now) {
@@ -1412,7 +1403,7 @@ public final class AstralLoom {
             stopPreview();
             Session s = new Session();
             s.preview = true;
-            s.cosmic = COSMIC.equals(animation);
+            s.cosmic = COSMIC.equals(animation) && !CosmicStage.unavailable;
             prepare(s);
             s.sound = sound;
             s.last = System.nanoTime();
@@ -1487,12 +1478,6 @@ public final class AstralLoom {
             pose.popPose();
         }
     }
-
-    static void sprite(GuiGraphics g, String name, float x, float y, float w, float h, float alpha, int rgb) {
-        sprite(g, name, x, y, w, h, alpha, rgb, 1);
-    }
-
-    static double smooth(double p) { return AstralFx.smooth(p); }
 
     static float[] rgb(int color) {
         return new float[] {((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f};

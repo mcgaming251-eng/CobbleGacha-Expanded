@@ -207,6 +207,6 @@ public final class SettingsSync {
     }
 
     public static String questNotice(boolean editor, String message) {
-        return editor && message.isBlank() ? "Quest settings: " + scope("quests") : message;
+        return editor && message.isBlank() && shared("quests") ? "Quest settings: " + scope("quests") : message;
     }
 }

@@ -93,7 +93,10 @@ public final class ConfigPathHooks {
                throw new IOException("Missing bundled default banner config: " + var2);
             }
 
-            Files.copy(var3, var0);
+            // Only the standard banner; the others come with the default sets once the server runs.
+            java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of("banner.order=standard"));
+            for (String line : new String(var3.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (line.startsWith("banner.standard.")) lines.add(line);
+            Files.write(var0, lines);
          }
 
          System.out.println("[CobbleGacha] Installed bundled default banner configuration at " + var0);

@@ -41,7 +41,7 @@ final class CosmicStage {
     static void release() {
         CosmicMeteor.release();
         CosmicCrater.release();
-        if (model != null) model.destroyBuffers();
+        if (model != null) CardFace.release(model);
         model = null;
     }
 

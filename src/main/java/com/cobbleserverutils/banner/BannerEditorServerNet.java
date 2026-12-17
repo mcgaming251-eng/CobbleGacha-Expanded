@@ -626,7 +626,7 @@ public final class BannerEditorServerNet {
                .append(b64(var9));
          }
 
-         sendRaw(var0, var2.toString());
+         sendRaw(var0, com.cobbleserverutils.mode.ModeRules.catalog(var2.toString()));
       } catch (Throwable var10) {
          System.err.println("[CobbleGacha] Editor catalog send failed: " + var10);
          var10.printStackTrace();

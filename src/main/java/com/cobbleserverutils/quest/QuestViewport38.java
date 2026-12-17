@@ -1,6 +1,5 @@
 package com.cobbleserverutils.quest;
 
-import com.cobbleserverutils.client.UiStyle36;
 import java.lang.reflect.Method;
 /** A stable design canvas for the modern player board, including its hit testing. */
 public final class QuestViewport38 {
@@ -14,8 +13,6 @@ public final class QuestViewport38 {
     public record Layout(double scaleX, double scaleY) {
         public double logicalX(double screenX) { return screenX / scaleX; }
         public double logicalY(double screenY) { return screenY / scaleY; }
-        public double screenX(double logicalX) { return logicalX * scaleX; }
-        public double screenY(double logicalY) { return logicalY * scaleY; }
     }
 
     public static Layout layout(int screenWidth, int screenHeight) {
@@ -24,10 +21,6 @@ public final class QuestViewport38 {
     }
 
     public static void render(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, int mouseX, int mouseY) {
-        if (!UiStyle36.modern()) {
-            invokeDraw(graphics, width, height, mouseX, mouseY);
-            return;
-        }
         Layout layout = layout(width, height);
         graphics.pose().pushPose();
         try {
@@ -41,7 +34,6 @@ public final class QuestViewport38 {
     }
 
     public static boolean click(double mouseX, double mouseY, int width, int height) {
-        if (!UiStyle36.modern()) return invokeClick(mouseX, mouseY, width, height);
         Layout layout = layout(width, height);
         return invokeClick(layout.logicalX(mouseX), layout.logicalY(mouseY), WIDTH, HEIGHT);
     }

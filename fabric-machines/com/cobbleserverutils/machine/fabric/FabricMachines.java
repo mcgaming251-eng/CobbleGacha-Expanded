@@ -45,6 +45,6 @@ public final class FabricMachines implements ModInitializer {
             net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MachineEntity::new,blocks.toArray(MachineBlock[]::new)).build());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,id("machines"),FabricItemGroup.builder()
             .title(Component.literal("CobbleGacha Machines")).icon(() -> new ItemStack(items.getFirst()))
-            .displayItems((parameters,output) -> items.forEach(output::accept)).build());
+            .displayItems((parameters,output) -> items.stream().filter(item -> item != StarItem.universal && !(item instanceof Goggles) || com.cobbleserverutils.client.WishClient27.companionMode()).forEach(output::accept)).build());
     }
 }

@@ -1,0 +1,171 @@
+Champagne Gold|Golden Pastures
+Solar Flare|Caldera Lake
+Tide Chrome|Blue Passage
+Mint Silver|Emerald Stand
+Voltage Chrome|Thunderhead
+Frost Chrome|Polar Crown
+Impact Chrome|Summit Dojo
+Venom Chrome|Spore Hollow
+Mesa Chrome|Red Canyon
+Zephyr Chrome|Cloud Harbor
+Mirage Chrome|Astral Lens
+Hive Chrome|Amber Orchard
+Geode Chrome|Painted Divide
+Phantom Chrome|Moonlit Crossing
+Wyrm Chrome|Celestial Spine
+Eclipse Chrome|Nightfall
+Alloy Chrome|Ironworks
+Bloom Chrome|Peony Spring
+Satin Ember|Harvest Festival
+Satin Tide|Millpond
+Satin Verdant|Terraced Farm
+Satin Voltage|Last Tram
+Satin Frost|First Snow
+Satin Impact|Courtyard
+Satin Venom|Night Market
+Satin Mesa|Caravan Road
+Satin Zephyr|Kite Hill
+Satin Mirage|Dream Clock
+Satin Hive|Summer Meadow
+Satin Geode|Granite Village
+Satin Phantom|Empty Platform
+Satin Wyrm|Castle Downs
+Satin Eclipse|Midnight Rooftops
+Satin Alloy|Switchyard
+Satin Bloom|Wishing Well
+Ember Tide|Volcanic Coast
+Ember Verdant|Forest of Embers
+Ember Voltage|Arc Furnace
+Ember Frost|Thaw Line
+Ember Impact|Fire Ceremony
+Ember Venom|Sulphur Springs
+Ember Mesa|Rift Valley
+Ember Zephyr|Updraft
+Ember Mirage|Solar Alignment
+Ember Hive|Lantern Grove
+Ember Geode|Magma Falls
+Ember Phantom|Procession of Lights
+Ember Wyrm|Kiln of Kings
+Ember Eclipse|Black Sun
+Ember Alloy|Blast Foundry
+Ember Bloom|Festival of Sparks
+Tide Verdant|Lotus Delta
+Storm Current|Breaker Station
+Tide Frost|Drift Ice
+Tide Impact|Cascade Training
+Tide Venom|Deep Bloom
+Tide Mesa|River Bend
+Tide Zephyr|Tailwind
+Tide Mirage|Tidal Observatory
+Tide Hive|Reed Nursery
+Tide Geode|Sea Stacks
+Tide Phantom|Sunken Shrine
+Tide Wyrm|Serpent Straits
+Tide Eclipse|Abyssal Trench
+Tide Alloy|Docklands
+Tide Bloom|Pearl Garden
+Verdant Voltage|Storm Orchard
+Verdant Frost|Winter Bamboo
+Verdant Impact|Hidden Courtyard
+Verdant Venom|Pitcher Bog
+Verdant Mesa|Step Gardens
+Verdant Zephyr|Seed Drift
+Verdant Mirage|Sacred Fig
+Verdant Hive|Silk Canopy
+Verdant Geode|Rooted Ruins
+Verdant Phantom|Forgotten Path
+Verdant Wyrm|Jade Summit
+Verdant Eclipse|Briar Maze
+Verdant Alloy|Glasshouse
+Verdant Bloom|Enchanted Clearing
+Voltage Frost|Magnetic North
+Voltage Impact|Stadium Lights
+Voltage Venom|Neon Drain
+Voltage Mesa|Dust Front
+Voltage Zephyr|Wind Farm
+Voltage Mirage|Particle Halo
+Voltage Hive|Circuit Colony
+Voltage Geode|Fulgurite
+Voltage Phantom|Signal Lost
+Voltage Wyrm|Lightning Peaks
+Voltage Eclipse|Blackout
+Voltage Alloy|Generator Hall
+Voltage Bloom|Starlight Fair
+Frost Impact|Alpine Arena
+Frost Venom|Brine Pools
+Frost Mesa|Permafrost
+Violet Platinum|Glider Ridge
+Frost Mirage|Prism Cave
+Frost Hive|Frost Lace
+Frost Geode|Frozen Cascade
+Frost Phantom|Silent Beacon
+Frost Wyrm|Frost Citadel
+Frost Eclipse|Long Night
+Frost Alloy|Icebreaker
+Frost Bloom|Snow Globe
+Impact Venom|Alchemist Ring
+Impact Mesa|Desert Trial
+Impact Zephyr|High Wire
+Impact Mirage|Balance Court
+Impact Hive|Forest Trial
+Impact Geode|Stone Circle
+Impact Phantom|Shrouded Gate
+Impact Wyrm|Dragon School
+Impact Eclipse|Rooftop Duel
+Impact Alloy|Forged Resolve
+Impact Bloom|Victory Garden
+Venom Mesa|Acid Flats
+Venom Zephyr|Toxic Draft
+Venom Mirage|Strange Visions
+Venom Hive|Tanglewood
+Venom Geode|Geode Spring
+Venom Phantom|Willow Wisps
+Venom Wyrm|Venom Gorge
+Venom Eclipse|Nightshade
+Venom Alloy|Waste Channel
+Venom Bloom|Wild Elixir
+Mesa Zephyr|Dune Crossing
+Mesa Mirage|Buried Hours
+Mesa Hive|Termite Plain
+Mesa Geode|Grand Escarpment
+Mesa Phantom|Lost Tomb
+Mesa Wyrm|Fossil Basin
+Mesa Eclipse|Cavern Mouth
+Mesa Alloy|Ore Line
+Mesa Bloom|Desert Rose
+Zephyr Mirage|Floating Orrery
+Zephyr Hive|Pollen Sky
+Zephyr Geode|Hanging Isles
+Zephyr Phantom|Phantom Ship
+Zephyr Wyrm|Sky Palace
+Zephyr Eclipse|Night Migration
+Zephyr Alloy|Airfield
+Zephyr Bloom|Wish Parade
+Mirage Hive|Dream Weave
+Mirage Geode|Levitation
+Mirage Phantom|Spirit Mirror
+Mirage Wyrm|Cosmic Coil
+Mirage Eclipse|Cosmic Eclipse
+Mirage Alloy|Clockwork Sky
+Rose Quartz|Crystal Waltz
+Hive Geode|Amber Cavern
+Hive Phantom|Firefly Trail
+Hive Wyrm|Scale Nest
+Hive Eclipse|Moon Moth
+Hive Alloy|Mechanical Hive
+Hive Bloom|Blossom Dance
+Geode Phantom|Cairn Hollow
+Geode Wyrm|Stone Wyrm
+Geode Eclipse|Obsidian Pass
+Geode Alloy|Quarry Lift
+Geode Bloom|Gem Grotto
+Phantom Wyrm|Watchers of Mist
+Phantom Eclipse|Vanishing Door
+Phantom Alloy|Midnight Express
+Phantom Bloom|Memory Tree
+Wyrm Eclipse|Eclipse Roost
+Wyrm Alloy|Iron Citadel
+Wyrm Bloom|Rainbow Sanctuary
+Eclipse Alloy|Midnight Crossing
+Eclipse Bloom|Dreamcatcher
+Alloy Bloom|Music Box

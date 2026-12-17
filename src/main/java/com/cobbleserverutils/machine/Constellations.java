@@ -54,6 +54,9 @@ public final class Constellations {
     private static final Map<String, Long> GUARDED = new HashMap<>();
     private static final int[][] TOTALS = new int[StarRules.STARS + 1][StarRules.MOST.length];
     private static StarRules rules = new StarRules();
+
+    /** Whether this server's companions can have stars. */
+    public static boolean enabled() { return rules.enabled; }
     private static MinecraftServer server;
     /** Raised whenever rules or stars change, which makes every companion refresh at its next look. */
     private static int revision = 1;
@@ -658,6 +661,7 @@ public final class Constellations {
     /** Gives companions from a banner. Further copies of one the player already has become star fragments. */
     public static void give(ServerPlayer player, ItemStack reward, int count) {
         var id = CompanionRewards.entityId(reward);
+        if (id != null) com.cobbleserverutils.quest.QuestGoals.countLater(player, "PULL_COMPANION", Map.of("COMPANION", id.toString()), count);
         var profile = id == null ? null : profile(player.server, player.getUUID());
         if (profile == null || profile.broken || !rules.enabled) {
             if (profile != null && !profile.broken) {
@@ -734,6 +738,7 @@ public final class Constellations {
         payment.shrink(1);
         revision++;
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, .8f + stars * .12f);
+        com.cobbleserverutils.quest.QuestGoals.countLater(player, "LIGHT_STAR", Map.of("COMPANION", key), 1);
         ActivityLog.add(player.server, "REWARD", ActivityLog.name(player), "Light a star", name + " reached C" + (stars + 1), -1);
         return name + " reached C" + (stars + 1) + ".";
     }

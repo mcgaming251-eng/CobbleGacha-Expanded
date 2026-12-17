@@ -50,7 +50,7 @@ public final class QuestFrameworkConfig {
             QuestFrameworkConfig var1 = (QuestFrameworkConfig)GSON.fromJson(GSON.toJson(current), QuestFrameworkConfig.class);
             if (QuestStarterPack17.install(var1)) {
                try {
-                  Path var2 = ConfigFiles56.relocate(PATH.resolveSibling("cobblegacha-quests.pre-wishstone.json"));
+                  Path var2 = ConfigFiles56.relocate(PATH.resolveSibling(current.journeyPackVersion < 1 ? "cobblegacha-quests.pre-wishstone.json" : "cobblegacha-quests.before-mode-presets.json"));
                   if (!Files.exists(var2)) {
                      Files.copy(PATH, var2);
                   }

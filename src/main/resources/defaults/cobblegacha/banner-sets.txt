@@ -1,0 +1,699 @@
+# The banners that come with CobbleGacha, in sets. Each set belongs to a mod and is only offered on servers that have it.
+# Read by com.cobbleserverutils.mode.BannerSets. What a server lacks is left out when a banner is installed.
+#
+#   = set | mod | title | pull animation | what it is about
+#   + banner | name | light | runs for | scene and its colours: left, middle, right, first light, second light
+#       Banners without a scene have their own in BannerScenes.
+#   rarity   rewards, split by spaces:
+#       item        minecraft: is implied, c: stands for cobblemon: and a leading colon for the set's own mod
+#       %name       a Pokemon, %name@form one of its forms
+#       !reward     featured, so it is part of the 50/50
+#       reward~2-4  how many
+#       mod:*_token every item that fits and is not named elsewhere in the banner
+
+# ======================================================================================================================
+= vanilla | minecraft | Overworld Odyssey | FORGE | A journey through Minecraft, from the first mine shaft to the End.
+
++ miners_cache | Miner's Cache | #FFC56E | 3d | cave 1b1410 3a2a1e 0d1822 ffc56e 6fe3ff
+common coal~8-16 raw_copper~8-16 raw_iron~4-8 cobbled_deepslate~32-64 torch~16-32 rail~8-16
+rare lapis_lazuli~8-16 redstone~8-16 iron_ingot~8-12 gold_ingot~4-8 amethyst_shard~4-8 powered_rail~4-8
+epic diamond~2-4 emerald~4-8 iron_block~2-3 gold_block~1-2 tnt~4-8
+ultra diamond_block ancient_debris~1-2 diamond_pickaxe[enchantments={levels:{"minecraft:efficiency":4,"minecraft:fortune":3,"minecraft:unbreaking":3}}]
+legendary !netherite_pickaxe[enchantments={levels:{"minecraft:efficiency":5,"minecraft:fortune":3,"minecraft:unbreaking":3,"minecraft:mending":1}}] netherite_ingot~2-3
+
++ nether_crucible | Nether Crucible | #FF7A3C | 3d | lava 2a0508 5a1208 1c0410 ff7a3c ffd06a
+common netherrack~32-64 nether_bricks~16-32 quartz~8-16 soul_sand~8-16 magma_block~8-16 glowstone_dust~8-16
+rare blaze_rod~2-4 magma_cream~4-8 nether_wart~8-16 gold_ingot~4-8 crying_obsidian~4-8 ghast_tear~1-2
+epic netherite_scrap wither_skeleton_skull piglin_banner_pattern music_disc_pigstep golden_apple~1-2
+ultra netherite_ingot netherite_upgrade_smithing_template rib_armor_trim_smithing_template wither_skeleton_skull~2-3
+legendary !nether_star netherite_block
+
++ voyage_to_the_end | Voyage to the End | #C79BFF | 3d | isles 0b0620 2a1650 120a2c c79bff f4f0b4
+common end_stone~32-64 chorus_fruit~8-16 purpur_block~16-32 end_stone_bricks~16-32 end_rod~4-8
+rare ender_pearl~4-8 phantom_membrane~4-8 popped_chorus_fruit~8-16 obsidian~8-16 ender_eye~2-4
+epic shulker_shell~2-3 dragon_breath~3-6 ender_chest~1-2 end_crystal~1-2
+ultra dragon_head spire_armor_trim_smithing_template shulker_box~1-2 enchanted_golden_apple
+legendary !elytra dragon_egg
+
++ sunken_kingdom | Sunken Kingdom | #58D9E8 | 3d | sea 02223f 0a5d7a 04323c 58d9e8 fff0a8
+common kelp~16-32 cod~4-8 salmon~4-8 prismarine_shard~8-16 sand~32-64 sea_pickle~4-8
+rare prismarine_crystals~8-16 nautilus_shell~1-2 sea_lantern~4-8 turtle_scute~2-4 ink_sac~8-16
+epic heart_of_the_sea sponge~2-4 dark_prismarine~16-32 turtle_helmet coast_armor_trim_smithing_template
+ultra conduit tide_armor_trim_smithing_template axolotl_bucket sponge~8-12
+legendary !trident[enchantments={levels:{"minecraft:loyalty":3,"minecraft:impaling":5,"minecraft:channeling":1,"minecraft:unbreaking":3}}] trident[enchantments={levels:{"minecraft:riptide":3,"minecraft:unbreaking":3}}]
+
++ echoes_of_the_deep | Echoes of the Deep | #2FE0C8 | 3d | sculk 020a12 06232c 030812 2fe0c8 8fb8ff
+common sculk~16-32 deepslate_tiles~16-32 bone~8-16 candle~4-8 gray_wool~8-16
+rare echo_shard~1-2 sculk_sensor~1-3 experience_bottle~8-16 soul_lantern~4-8 amethyst_shard~8-16
+epic recovery_compass sculk_catalyst~1-2 music_disc_otherside disc_fragment_5~3-5 name_tag~1-2
+ultra sculk_shrieker silence_armor_trim_smithing_template ward_armor_trim_smithing_template music_disc_5
+legendary !enchanted_book[stored_enchantments={levels:{"minecraft:swift_sneak":3}}] enchanted_golden_apple~2
+
++ trial_of_the_breeze | Trial of the Breeze | #FFB26B | 3d | arms 2b1a12 6b4430 163038 ffb26b 9be8ff
+common cut_copper~16-32 tuff_bricks~16-32 arrow~16-32 baked_potato~8-16 copper_bulb~2-4
+rare wind_charge~8-16 breeze_rod~1-3 trial_key~1-2 shield spectral_arrow~8-16
+epic ominous_bottle~1-2 flow_banner_pattern guster_banner_pattern golden_apple~1-2 trial_key~3-4
+ultra ominous_trial_key~1-2 bolt_armor_trim_smithing_template flow_armor_trim_smithing_template music_disc_creator
+legendary !heavy_core mace
+
++ arcane_library | Arcane Library | #B48CFF | 3d | runes 140a2e 3c2170 0e1440 b48cff 7fe6d2
+common book~4-8 paper~16-32 lapis_lazuli~8-16 bookshelf~2-4 candle~4-8
+rare experience_bottle~8-16 writable_book enchanting_table glow_ink_sac~4-8 amethyst_shard~4-8
+epic enchanted_book[stored_enchantments={levels:{"minecraft:unbreaking":3}}] enchanted_book[stored_enchantments={levels:{"minecraft:protection":4}}] enchanted_book[stored_enchantments={levels:{"minecraft:efficiency":4}}] enchanted_book[stored_enchantments={levels:{"minecraft:sharpness":4}}] experience_bottle~32-48
+ultra enchanted_book[stored_enchantments={levels:{"minecraft:fortune":3}}] enchanted_book[stored_enchantments={levels:{"minecraft:looting":3}}] enchanted_book[stored_enchantments={levels:{"minecraft:silk_touch":1}}] enchanted_book[stored_enchantments={levels:{"minecraft:feather_falling":4}}] enchanted_book[stored_enchantments={levels:{"minecraft:infinity":1}}]
+legendary !enchanted_book[stored_enchantments={levels:{"minecraft:mending":1}}] enchanted_book[stored_enchantments={levels:{"minecraft:sharpness":5,"minecraft:looting":3,"minecraft:unbreaking":3}}]
+
++ harvest_moon | Harvest Moon | #FFD873 | 3d | field 2a1a3a a4562a 1c2a1c ffd873 ff9a5c
+common wheat~16-32 carrot~8-16 potato~8-16 beetroot~8-16 bone_meal~16-32 pumpkin~4-8
+rare honey_bottle~2-4 cake glow_berries~8-16 sweet_berries~8-16 melon~4-8 pumpkin_pie~4-8
+epic golden_carrot~8-16 honey_block~4-8 sniffer_egg suspicious_stew[suspicious_stew_effects=[{id:"minecraft:saturation",duration:160}]] bee_nest
+ultra golden_apple~4-6 sniffer_egg~2 pitcher_pod~4-8 torchflower_seeds~4-8
+legendary !enchanted_golden_apple~2-3 golden_hoe[enchantments={levels:{"minecraft:efficiency":5,"minecraft:fortune":3,"minecraft:unbreaking":3,"minecraft:mending":1}}]
+
++ lost_relics | Lost Relics | #F0C28A | 3d | sands 4a2c14 a8743a 2a3a4a f0c28a 7fd8e0
+common suspicious_sand~4-8 suspicious_gravel~4-8 brick~8-16 clay_ball~16-32 terracotta~8-16
+rare brush arms_up_pottery_sherd brewer_pottery_sherd miner_pottery_sherd prize_pottery_sherd skull_pottery_sherd angler_pottery_sherd
+epic decorated_pot~2-4 burn_pottery_sherd danger_pottery_sherd explorer_pottery_sherd heart_pottery_sherd music_disc_relic
+ultra host_armor_trim_smithing_template raiser_armor_trim_smithing_template shaper_armor_trim_smithing_template wayfinder_armor_trim_smithing_template dune_armor_trim_smithing_template
+legendary !silence_armor_trim_smithing_template ancient_debris~4-6
+
++ midnight_jukebox | Midnight Jukebox | #FF8BD0 | 3d | city 14082c 4a1a5c 081c3c ff8bd0 6fe0ff
+common note_block~2-4 redstone~8-16 white_wool~8-16 pink_dye~8-16 cyan_dye~8-16
+rare jukebox music_disc_13 music_disc_cat goat_horn lime_dye~8-16
+epic music_disc_blocks music_disc_chirp music_disc_far music_disc_mall music_disc_mellohi music_disc_stal
+ultra music_disc_strad music_disc_ward music_disc_wait music_disc_11 music_disc_creator_music_box music_disc_precipice
+legendary !music_disc_pigstep music_disc_otherside music_disc_relic
+
+# ======================================================================================================================
+= cobblemon | cobblemon | Legends and Wanderers | COSMIC | Every region's legends, and everyday adventures from fossil digs to the Safari.
+
++ fossil_expedition | Fossil Expedition | #E9B872 | 3d | sands 14303c 6a6250 3a2440 e9c892 8ff0e0
+common c:hard_stone c:tumblestone~4-8 c:black_tumblestone~4-8 c:sky_tumblestone~4-8 c:relic_coin~4-8 bone~4-8
+rare c:helix_fossil c:dome_fossil c:claw_fossil c:root_fossil c:skull_fossil c:armor_fossil c:cover_fossil c:plume_fossil
+epic %kabutops %omastar %armaldo %cradily c:old_amber_fossil c:jaw_fossil c:sail_fossil
+ultra %rampardos %bastiodon %carracosta %archeops %aerodactyl
+legendary !%tyrantrum !%aurorus %aerodactyl %rampardos
+
++ eevee_garden | Eevee's Garden | #FFC38A | 3d | petals 4a2434 b0647a 2c3a5c ffc38a ffb3e0
+common c:oran_berry~4-8 c:pecha_berry~4-8 c:poke_ball~4-8 c:exp_candy_xs~2-4 c:poke_puff~1-2
+rare %eevee c:fire_stone c:water_stone c:thunder_stone c:leaf_stone c:ice_stone c:soothe_bell c:luxury_ball~2-4
+epic %vaporeon %jolteon %flareon c:everstone c:exp_candy_m~2-4
+ultra %leafeon %glaceon %espeon %umbreon
+legendary !%sylveon !%umbreon %espeon %vaporeon %jolteon %flareon %leafeon %glaceon
+
++ haunted_manor | Haunted Manor | #B08CFF | 3d | eclipse 0c0818 2c1a4a 140a26 b08cff 7ff0c0
+common c:dusk_ball~4-8 c:purple_plaque candle~4-8 cobweb~2-4 c:black_apricorn~4-8 pumpkin~2-4
+rare %gastly %misdreavus %shuppet %duskull %litwick %phantump c:spell_tag c:dusk_stone
+epic %haunter %banette %dusclops %lampent %sableye c:reaper_cloth c:ghost_gem~2-4
+ultra %mismagius %dusknoir %chandelure %trevenant %mimikyu
+legendary !%gengar !%dragapult %chandelure %aegislash %spiritomb
+
++ safari_weekend | Safari Weekend | #A8E070 | 3d | field 1c3a28 6a9a3c 24523c a8e070 ffe28a
+common c:safari_ball~4-8 c:poke_bait~4-8 c:razz_berry~4-8 c:nanab_berry~4-8 c:green_apricorn~4-8
+rare %nidorino %nidorina %exeggcute %venonat %paras %rhyhorn c:quick_ball~2-4 c:nest_ball~2-4
+epic %scyther %pinsir %tauros %kangaskhan %chansey c:lucky_egg
+ultra %heracross %girafarig %nidoking %nidoqueen %snorlax
+legendary !%dratini !%chansey %snorlax %lapras %tauros
+
++ ballsmiths_workshop | Ballsmith's Workshop | #FF9A6A | 3d | arms 2c1616 7a3a2a 1c2c44 ff9a6a ffe0a0
+common c:red_apricorn~4-8 c:blue_apricorn~4-8 c:yellow_apricorn~4-8 c:pink_apricorn~4-8 c:poke_ball~6-12 iron_ingot~4-8
+rare c:level_ball~2-4 c:lure_ball~2-4 c:moon_ball~2-4 c:friend_ball~2-4 c:love_ball~2-4 c:heavy_ball~2-4 c:fast_ball~2-4 c:timer_ball~2-4
+epic c:ancient_poke_ball~2-4 c:ancient_great_ball~2-4 c:ancient_feather_ball~2-4 c:ancient_heavy_ball~2-4 c:dream_ball~2-4 c:sport_ball~2-4
+ultra c:ancient_ultra_ball~2-4 c:ancient_wing_ball~2-3 c:ancient_leaden_ball~2-3 c:beast_ball~2-4 c:cherish_ball~2-3
+legendary !c:master_ball c:ancient_origin_ball c:ancient_jet_ball~3 c:ancient_gigaton_ball~3
+
++ champions_road | Champion's Road | #FFD36A | 3d | solar 2a1c0a 7a5a24 1c1c44 ffd36a ff7a6a
+common c:potion~4-8 c:super_potion~2-4 c:full_heal~2-4 c:revive~2-3 c:x_attack~2-4 c:x_speed~2-4
+rare c:choice_band c:choice_specs c:choice_scarf c:life_orb c:focus_sash c:assault_vest c:rocky_helmet c:leftovers c:heavy_duty_boots
+epic %lucario %gyarados %arcanine %milotic c:ability_capsule c:pp_max c:rare_candy~2-4
+ultra %dragonite %tyranitar %metagross %garchomp c:ability_patch
+legendary !%salamence !%hydreigon %garchomp %metagross %dragapult %goodra
+
++ confection_parade | Confection Parade | #FFB0D8 | 3d | hearts 5a2450 d0789c 3c3478 ffb0d8 fff0b0
+common c:sweet_apple~1-2 c:tart_apple~1-2 sugar~8-16 c:poke_snack~1-2 c:poke_puff~2-4 c:moomoo_milk~2-4
+rare %milcery %swirlix %applin c:strawberry_sweet c:berry_sweet c:love_sweet c:clover_sweet c:flower_sweet c:star_sweet c:ribbon_sweet
+epic %slurpuff %flapple %appletun %togetic c:lava_cookie~2-4 c:rage_candy_bar~2-4 c:old_gateau~2-4
+ultra %tsareena %wigglytuff %clefable c:whipped_dream c:exp_candy_xl~1-2
+legendary !%alcremie !%togekiss %blissey %hydrapple
+
++ midnight_current | Midnight Current | #6CC8FF | 3d | sea 04122e 0c3a6a 08203c 6cc8ff c2a8ff
+common c:dive_ball~4-8 c:net_ball~4-8 c:water_gem~1-2 kelp~8-16 c:lure_ball~1-2
+rare %staryu %chinchou %horsea %feebas %wailmer %corphish c:mystic_water c:water_stone
+epic %starmie %lanturn %seadra %sharpedo %crawdaunt c:deep_sea_scale c:deep_sea_tooth
+ultra %milotic %gyarados %wailord %kingdra %lapras
+legendary !%lugia !%palafin %milotic %dondozo %walrein
+
++ arcane_clash | Arcane Clash | #FF50EC | 3d
+common c:psychic_gem~1-2 c:ghost_gem~1-2 c:exp_candy_s~2-4 c:twisted_spoon c:ultra_ball~4-8 experience_bottle~4-8
+rare %eevee %ralts %kirlia %gastly %haunter %abra %kadabra %murkrow c:spell_tag c:wise_glasses
+epic %umbreon %sylveon %gardevoir %gengar c:dusk_stone c:dawn_stone
+ultra %charizard %lucario %dragonite %alakazam
+legendary !%mewtwo !%rayquaza %dragapult %metagross
+
++ starter | First Steps | #88FF80 | 3d
+common c:poke_ball~6-12 c:potion~4-8 c:oran_berry~4-8 c:exp_candy_xs~4-8 c:exp_candy_s~2-4
+rare %bulbasaur %charmander %squirtle %chikorita %cyndaquil %totodile %treecko %torchic %mudkip
+epic %turtwig %chimchar %piplup %snivy %tepig %oshawott %chespin %fennekin %froakie
+ultra %rowlet %litten %popplio %grookey %scorbunny %sobble %sprigatito %fuecoco %quaxly
+legendary !%charizard !%greninja %venusaur %blastoise %blaziken %swampert %sceptile %infernape %cinderace
+
++ dragon | Dragon's Ascent | #FF432C | 3d
+common c:dragon_gem~1-2 c:ultra_ball~4-8 c:exp_candy_s~2-4 c:haban_berry~2-4 blaze_powder~4-8
+rare %dratini %dragonair %bagon %shelgon %axew %fraxure %gible %gabite c:dragon_fang c:dragon_scale
+epic %dragonite %salamence %flygon %haxorus
+ultra %garchomp %goodra %kommoo %dragapult %hydreigon
+legendary !%rayquaza !%latias !%latios %reshiram %zekrom %kyurem %regidrago %eternatus %koraidon %miraidon
+
++ creation_reality | Creation and Reality | #5EBDFF | 7d
+common c:moon_stone c:exp_candy_s~2-4 c:steel_gem~1-2 c:dragon_gem~1-2 ender_pearl~2-4 c:timer_ball~2-4
+rare %bronzor %magnemite %magneton %gible %gabite %riolu %ralts %kirlia c:metal_coat
+epic %bronzong %magnezone %spiritomb c:rare_candy~2-4
+ultra %garchomp %lucario %gallade
+legendary !%dialga !%palkia %giratina %arceus
+
++ primal_tempest | Primal Tempest | #FF9948 | 7d
+common c:heat_rock c:damp_rock c:fire_gem~1-2 c:water_gem~1-2 magma_block~8-16 prismarine_shard~8-16
+rare %numel %carvanha %lotad %lombre %mudkip %marshtomp %torchic %combusken c:charcoal_stick
+epic %camerupt %sharpedo %ludicolo c:flame_orb
+ultra %swampert %sceptile %blaziken %flygon
+legendary !%rayquaza !%groudon !%kyogre %latias %latios
+
++ truth_ideals | Truth and Ideals | #6F97FF | 7d
+common c:fire_gem~1-2 c:electric_gem~1-2 c:charcoal_stick c:magnet c:quick_ball~2-4 c:white_apricorn~4-8 c:black_apricorn~4-8
+rare %litwick %lampent %pawniard %mienfoo %deino %zweilous %larvesta %darumaka c:dragon_fang
+epic %chandelure %bisharp %mienshao c:light_ball
+ultra %hydreigon %haxorus %volcarona
+legendary !%reshiram !%zekrom %kyurem %victini
+
++ aura_of_life_ruin | Aura of Life and Ruin | #2685FF | 7d
+common c:oran_berry~4-8 c:sitrus_berry~2-4 c:revive~1-2 c:potion~4-8 c:fairy_gem~1-2 c:dark_gem~1-2
+rare %honedge %doublade %goomy %sliggoo %noibat %carbink %phantump %pumpkaboo %fletchling c:big_root c:fairy_feather
+epic %aegislash %trevenant %talonflame c:max_revive
+ultra %goodra %noivern %sylveon %greninja
+legendary !%xerneas !%yveltal %zygarde %diancie %hoopa %volcanion
+
++ eclipse_of_light | Eclipse of Light | #FFBE52 | 7d
+common c:sun_stone c:moon_stone c:psychic_gem~1-2 c:steel_gem~1-2 glowstone_dust~8-16 c:dusk_ball~4-8
+rare %rockruff %salandit %sandygast %jangmoo %hakamoo %cutiefly %morelull %fomantis
+epic %lycanroc %salazzle %palossand c:dusk_stone
+ultra %kommoo %mimikyu %dhelmise
+legendary !%solgaleo !%lunala %necrozma %cosmog
+
++ crowned_eternity | Crowned Eternity | #FF153C | 7d
+common c:fighting_gem~1-2 c:steel_gem~1-2 iron_ingot~4-8 gold_ingot~2-4 c:poison_gem~1-2 shield
+rare %rookidee %corvisquire %toxel %impidimp %morgrem %dreepy %drakloak %chewtle c:metal_coat
+epic %corviknight %toxtricity %grimmsnarl c:kings_rock
+ultra %dragapult %duraludon %haxorus
+legendary !%zacian !%zamazenta !%eternatus %urshifu
+
++ paradox_horizon | Paradox Horizon | #38CAFF | 7d
+common c:quick_ball~2-4 c:timer_ball~2-4 c:cell_battery c:exp_candy_s~2-4 redstone~8-16 c:relic_coin~4-8
+rare %ralts %kirlia %larvesta %larvitar %pupitar %bagon %shelgon %phanpy
+epic %gardevoir %gallade %volcarona c:light_clay
+ultra %tyranitar %salamence %donphan %kingambit
+legendary !%koraidon !%miraidon %terapagos %gougingfire %ragingbolt %ironcrown %ironboulder
+
++ legends_of_towers | Legends of the Towers | #6BFAFA | 7d
+common feather~8-16 c:flying_gem~1-2 c:sun_stone c:moon_ball~2-4 c:lure_ball~2-4 bell
+rare %mareep %flaaffy %houndour %larvitar %pupitar %horsea %seadra %hoothoot c:soothe_bell
+epic %ampharos %skarmory %houndoom %noctowl
+ultra %tyranitar %kingdra %scizor
+legendary !%lugia !%hooh %celebi %articuno %zapdos %moltres
+
++ origin_of_all | Origin of All | #FFE687 | 7d
+common c:normal_gem~1-2 c:relic_coin~4-8 c:exp_candy_m~1-2 c:premier_ball~4-8 amethyst_shard~4-8
+rare %togepi %togetic %bronzor %gible %gabite %riolu %porygon %ralts c:everstone
+epic %togekiss %bronzong %spiritomb c:ability_capsule
+ultra %garchomp %lucario %porygonz
+legendary !%arceus %dialga %palkia %giratina
+
++ genetic_origins | Genetic Origins | #21ECFF | 7d
+common c:psychic_gem~1-2 c:exp_candy_s~2-4 c:twisted_spoon c:repeat_ball~2-4 slime_ball~4-8 glass_bottle~4-8
+rare %abra %kadabra %ditto %porygon %beldum %metang %solosis %duosion c:upgrade
+epic %alakazam %espeon %porygon2 c:ability_capsule
+ultra %metagross %porygonz %reuniclus c:ability_patch
+legendary !%mew !%mewtwo %metagross %alakazam
+
++ dreams_and_nightmares | Dreams and Nightmares | #E3BAFF | 7d
+common c:dream_ball~1-2 c:chesto_berry~4-8 c:awakening~2-4 c:dusk_ball~4-8 white_wool~8-16 c:dark_gem~1-2
+rare %munna %misdreavus %drowzee %gastly %haunter %ralts %kirlia %shuppet
+epic %musharna %mismagius %hypno c:moon_stone
+ultra %gengar %gardevoir %absol
+legendary !%darkrai !%cresselia %gengar %hatterene
+
++ eon_duality | Eon Duality | #FFB261 | 7d
+common c:dragon_gem~1-2 c:psychic_gem~1-2 c:float_stone c:quick_ball~2-4 feather~8-16 red_dye~4-8 blue_dye~4-8
+rare %swablu %trapinch %vibrava %ralts %kirlia %beldum %metang %feebas
+epic %altaria %flygon %gardevoir c:ability_capsule
+ultra %salamence %metagross %milotic
+legendary !%latias !%latios %rayquaza %salamence
+
++ tempest_incarnate | Forces of Nature | #549CFF | 7d
+common c:flying_gem~1-2 c:electric_gem~1-2 c:ground_gem~1-2 c:air_balloon wind_charge~4-8 c:quick_ball~2-4
+rare %rufflet %joltik %tynamo %eelektrik %larvesta %deino %drilbur %emolga
+epic %braviary %galvantula %eelektross c:thunder_stone
+ultra %volcarona %hydreigon %excadrill
+legendary !%tornadus !%thundurus !%landorus %enamorus
+
++ treasures_of_ruin | Treasures of Ruin | #FF9655 | 7d
+common c:relic_coin~8-16 c:dark_gem~1-2 chain~4-8 soul_lantern~2-4 gold_nugget~16-32
+rare %sandile %krokorok %pawniard %sneasel %larvitar %pupitar %deino %zweilous c:black_glasses
+epic %krookodile %bisharp %weavile c:relic_coin_pouch
+ultra %tyranitar %hydreigon %absol %gholdengo
+legendary !%wochien !%chienpao !%tinglu !%chiyu
+
++ island_guardians | Island Guardians | #FFEE70 | 7d
+common c:sitrus_berry~4-8 c:big_malasada~2-4 c:nest_ball~2-4 c:fairy_gem~1-2 sweet_berries~8-16 c:oran_berry~4-8
+rare %pichu %pikachu %bounsweet %steenee %jangmoo %hakamoo %vulpix@alola %cutiefly
+epic %raichu@alola %tsareena %marowak@alola c:ice_stone
+ultra %kommoo %mimikyu %ninetales@alola
+legendary !%tapukoko !%tapulele !%tapubulu !%tapufini
+
++ roar_of_johto | Roar of Johto | #889DFF | 7d
+common c:electric_gem~1-2 c:fire_gem~1-2 c:water_gem~1-2 c:fast_ball~2-4 c:heavy_ball~2-4 c:level_ball~2-4
+rare %mareep %flaaffy %teddiursa %houndour %larvitar %pupitar %horsea %growlithe
+epic %ampharos %ursaring %houndoom %arcanine
+ultra %tyranitar %scizor %kingdra
+legendary !%raikou !%entei !%suicune %hooh
+
++ wings_of_kanto | Wings of Kanto | #FFED68 | 7d
+common feather~8-16 c:ice_gem~1-2 c:electric_gem~1-2 c:fire_gem~1-2 c:great_ball~4-8 c:never_melt_ice
+rare %pidgey %pidgeotto %doduo %spearow %dratini %dragonair %farfetchd %magikarp c:sharp_beak
+epic %pidgeot %dodrio %fearow %aerodactyl
+ultra %dragonite %charizard %gyarados
+legendary !%articuno !%zapdos !%moltres %mewtwo
+
++ stars_beyond | Stars Beyond | #F34FED | 7d
+common c:moon_stone c:star_sweet c:fairy_gem~1-2 c:moon_ball~2-4 glowstone_dust~8-16
+rare %cleffa %clefairy %staryu %magnemite %magneton %beldum %metang %minior
+epic %clefable %starmie %solrock %lunatone
+ultra %metagross %magnezone %porygonz
+legendary !%jirachi !%deoxys %clefable %rayquaza
+
++ lake_guardians | Lake Guardians | #88EDFF | 7d
+common c:mystic_water c:dive_ball~4-8 c:psychic_gem~1-2 lily_pad~4-8 c:lum_berry~2-4 c:mental_herb
+rare %shellos %buizel %bronzor %riolu %ralts %kirlia %chingling %psyduck
+epic %gastrodon %floatzel %bronzong %golduck
+ultra %lucario %gallade %milotic
+legendary !%uxie !%mesprit !%azelf %cresselia
+
++ swords_of_justice | Swords of Justice | #FFF5B2 | 7d
+common c:fighting_gem~1-2 c:black_belt c:steel_gem~1-2 iron_sword c:grass_gem~1-2 c:rock_gem~1-2
+rare %pawniard %karrablast %mienfoo %ralts %kirlia %riolu %honedge %doublade c:razor_claw
+epic %bisharp %escavalier %mienshao c:expert_belt
+ultra %gallade %lucario %aegislash
+legendary !%cobalion !%terrakion !%virizion !%keldeo
+
++ regi_legends | Sealed Colossi | #5FFBFF | 7d
+common c:rock_gem~1-2 c:ice_gem~1-2 c:steel_gem~1-2 c:smooth_rock c:icy_rock packed_ice~8-16 stone_bricks~16-32
+rare %baltoy %bronzor %onix %beldum %metang %aron %lairon %magnemite c:metal_coat
+epic %claydol %bronzong %steelix c:iron_ball
+ultra %metagross %aggron %magnezone
+legendary !%regirock !%regice !%registeel %regigigas %regieleki %regidrago
+
++ crown_tundra | Crown Tundra | #F3BFFF | 7d
+common c:ice_gem~1-2 snowball~8-16 c:never_melt_ice packed_ice~8-16 carrot~8-16 c:heavy_ball~2-4
+rare %snorunt %swinub %piloswine %sneasel %bergmite %vanillite %spheal %cubchoo c:ice_stone
+epic %froslass %cryogonal %weavile
+ultra %walrein %mamoswine %glalie %beartic
+legendary !%calyrex !%glastrier !%spectrier %regieleki %regidrago
+
++ isle_of_armor | Isle of Armor | #FFCA6E | 7d
+common c:fighting_gem~1-2 c:black_belt c:protein~1-2 c:iron~1-2 c:max_potion~1-2 bamboo~8-16
+rare %mienfoo %scyther %larvesta %riolu %poliwag %poliwhirl %machop %slowpoke@galar c:muscle_band
+epic %mienshao %heracross %scizor %machamp
+ultra %lucario %poliwrath %volcarona
+legendary !%urshifu !%kubfu !%zarude %lucario
+
++ null_protocol | Null Protocol | #D476FF | 7d
+common c:cell_battery c:metal_alloy redstone~8-16 c:normal_gem~1-2 c:repeat_ball~2-4 c:exp_candy_s~2-4
+rare %porygon %magnemite %baltoy %beldum %metang %elgyem %klink %klang c:upgrade
+epic %porygon2 %magneton %claydol c:dubious_disc
+ultra %porygonz %metagross %klinklang
+legendary !%silvally !%typenull %magearna %genesect
+
++ cosmic_seed | Cosmic Seed | #FFD87B | 7d
+common c:moon_stone c:sun_stone c:psychic_gem~1-2 c:beast_ball~1-2 glowstone_dust~8-16 amethyst_shard~4-8
+rare %cleffa %clefairy %staryu %solosis %duosion %elgyem %beldum %metang
+epic %clefable %starmie %lunatone %beheeyem
+ultra %metagross %reuniclus %magnezone
+legendary !%cosmog !%cosmoem %solgaleo %lunala %necrozma
+
++ mask_and_malice | Mask and Malice | #FFEF5F | 7d
+common c:grass_gem~1-2 c:poison_gem~1-2 c:toxic_orb c:syrupy_apple c:vivichoke~1-2 lantern~2-4
+rare %seedot %nuzleaf %litwick %lampent %phantump %pawniard %mankey %poltchageist c:unremarkable_teacup
+epic %shiftry %chandelure %trevenant %sinistcha c:masterpiece_teacup
+ultra %kingambit %annihilape %gliscor
+legendary !%ogerpon %okidogi %munkidori %fezandipiti %pecharunt
+
++ super_duper | Super Duper | #EFFF98 | 1d
+common c:exp_candy_s~4-8 c:exp_candy_m~2-4 c:rare_candy c:ultra_ball~6-12 c:max_potion~1-2
+rare %abra %absol %applin %aron %axew %azurill %bagon %dratini %larvitar %beldum %gible %deino c:rare_candy~2-4
+epic %alakazam %absol %lapras %gyarados %snorlax c:exp_candy_xl~2-4
+ultra %dragonite %tyranitar %metagross %salamence %garchomp c:ability_patch
+legendary !%rayquaza !c:master_ball~2 %mewtwo %hydreigon
+
+# ======================================================================================================================
+= mega_showdown | mega_showdown | The Grand Showdown | COSMIC | Every way to power up in battle: Mega Evolution, Z-Moves, Dynamax and Terastal.
+
++ mega_awakening | Mega Awakening | #FF8FE0 | 7d | cave 2c0a44 8a2a88 0a2c5c ff8fe0 7fe8ff
+common c:exp_candy_s~2-4 c:ultra_ball~4-8 amethyst_shard~4-8 :mega_meteorid_block~2-4 c:full_heal~2-4
+rare %charmander %gastly %riolu %gible %ralts %beldum :keystone :beedrillite :pidgeotite :audinite :banettite
+epic :charizardite_x :charizardite_y :gengarite :lucarionite :gardevoirite :galladite :blazikenite :swampertite :sceptilite :scizorite :gyaradosite :venusaurite :blastoisinite
+ultra :metagrossite :garchompite :salamencite :tyranitarite :latiasite :latiosite :diancite :mega_bracelet :kangaskhanite
+legendary !:mewtwonite_x !:mewtwonite_y !%mewtwo %rayquaza %diancie :lisia_mega_tiara :korrina_glove
+
++ island_challenge | Island Challenge | #FFE36A | 7d | isles 0a3a5c 2a9a9a d07a3c ffe36a 7ff0e0
+common c:sitrus_berry~4-8 c:big_malasada~2-4 c:nest_ball~2-4 c:exp_candy_s~2-4 sand~16-32
+rare :blank_z :normalium_z :buginium_z :poisonium_z :rockium_z :groundium_z :grassium_z :waterium_z :firium_z %rockruff %rowlet %litten %popplio
+epic :electrium_z :icium_z :fightinium_z :flyinium_z :ghostium_z :darkinium_z :steelium_z :psychium_z :dragonium_z :fairium_z :pikanium_z
+ultra :z_ring :decidium_z :incinium_z :primarium_z :kommonium_z :mimikium_z :lycanium_z :snorlium_z
+legendary !:ultranecrozium_z !%necrozma :solganium_z :lunalium_z %solgaleo %lunala :olivia_z_power_ring
+
++ terastal_crown | Terastal Crown | #8FF0FF | 7d | facets 0a2c50 3c7ab0 5c2c8a 8ff0ff ffc8f4
+common :normal_tera_shard~4-8 :bug_tera_shard~4-8 :grass_tera_shard~4-8 :water_tera_shard~4-8 :fire_tera_shard~4-8 :rock_tera_shard~4-8
+rare :electric_tera_shard~8-12 :ice_tera_shard~8-12 :psychic_tera_shard~8-12 :flying_tera_shard~8-12 :fighting_tera_shard~8-12 %sprigatito %fuecoco %quaxly
+epic :dragon_tera_shard~16-24 :fairy_tera_shard~16-24 :ghost_tera_shard~16-24 :dark_tera_shard~16-24 :steel_tera_shard~16-24 %ceruledge %armarouge
+ultra :tera_orb :stellar_tera_shard~8-16 %meowscarada %skeledirge %quaquaval %kingambit
+legendary !%terapagos !%ogerpon :stellar_tera_shard~32-48 :hearthflame_mask :wellspring_mask :cornerstone_mask
+
++ power_spot | Power Spot | #FF5A7A | 7d | wing 2c0618 7a1a3c 5c0a14 ff5a9a ff8a5a
+common :max_mushroom~2-4 c:exp_candy_m~1-2 c:ultra_ball~4-8 red_mushroom~4-8 c:max_potion~1-2
+rare :dynamax_candy~1-2 :wishing_star %charmander %pikachu %eevee %meowth %gastly %krabby :max_honey
+epic :dynamax_candy~3-5 %lapras %butterfree %machamp %kingler %garbodor %corviknight :max_soup
+ultra %gengar %snorlax %charizard %duraludon %copperajah %grimmsnarl :dynamax_band
+legendary !%urshifu !%eternatus :power_spot :dynamax_candy~10 %zacian %zamazenta
+
++ relics_of_form | Relics of Form | #C8B0FF | 7d | compass 1a1440 5a3c9a 103c5c c8b0ff ffe6a0
+common :flame_plate :splash_plate :zap_plate :meadow_plate :fist_plate :sky_plate :insect_plate :stone_plate
+rare :rotom_catalogue :red_nectar :yellow_nectar :pink_nectar :purple_nectar :booster_energy %rotom %oricorio
+epic :gracidea_flower :adamant_orb :lustrous_orb :griseous_orb :burn_drive :chill_drive :douse_drive :shock_drive
+ultra :reveal_glass :prison_bottle :dna_splicer :zygarde_cube :rusted_sword :rusted_shield :red_orb :blue_orb
+legendary !:reins_of_unity !:n_solarizer !:n_lunarizer :legend_plate :adamant_crystal :lustrous_globe :griseous_core
+
+# ======================================================================================================================
+= zamega | zamega | Lights of Lumiose | COSMIC | Neon nights in the city where Legends Z-A Mega Evolution was born.
+
++ lumiose_nights | Lumiose Nights | #7CF0D0 | 7d | city 04122c 0c3c5c 2c0a44 7cf0d0 ffb0f0
+common c:lumiose_galette~2-4 c:luxury_ball~2-4 glowstone_dust~8-16 c:exp_candy_s~2-4 c:quick_ball~2-4
+rare %chespin %fennekin %froakie %totodile %tepig %chikorita %hawlucha %staryu
+epic mega_showdown:chesnaughtite mega_showdown:delphoxite mega_showdown:greninjite mega_showdown:feraligite mega_showdown:emboarite mega_showdown:meganiumite :chesnaughtite :delphoxite :greninjite :feraligite :emboarite :meganiumite
+ultra %greninja %delphox %chesnaught mega_showdown:dragoninite mega_showdown:starminite mega_showdown:skarmorite :dragoninite :starminite :skarmorite
+legendary !%zygarde !mega_showdown:zygardite !:zygardite :raichunitex :raichunitey mega_showdown:raichunite_x mega_showdown:raichunite_y :lucarionitez :garchompitez :absolitez
+
++ rogue_mega_hunt | Rogue Mega Hunt | #FF6A8A | 7d | shard 3c0624 3a1444 0a1c4c ff6a8a 7aa0ff
+common c:dusk_ball~4-8 c:max_potion~1-2 c:revive~1-2 c:exp_candy_m~1-2 c:smoke_ball
+rare %drilbur %litwick %snorunt %binacle %inkay %clauncher %skrelp %scraggy
+epic :excadrite :chandelurite :froslassite :barbaracite :malamarite :dragalgite :scraftinite :pyroarite :hawluchanite mega_showdown:excadrite mega_showdown:chandelurite mega_showdown:froslassite mega_showdown:malamarite
+ultra :eelektrossite :baxcalibrite :glimmoranite :golurkite :golisopite :drampanite :falinksite :crabominite %dragonite %chandelure
+legendary !%darkrai !:darkranite !:heatranite :magearnite :zeraorite %heatran %zeraora %magearna :floettite
+
+# ======================================================================================================================
+= starlightfusion | starlightfusion | The Starlit Court | COSMIC | A royal house of fusions, gathered around Gardevoir.
+
++ starlit_court | The Starlit Court | #FFC4F0 | 7d | petals 1c0c3c 6c3a8c 0c2450 ffc4f0 a8d0ff
+common c:fairy_gem~1-2 c:psychic_gem~1-2 c:fairy_feather c:luxury_ball~2-4 pink_petals~8-16
+rare %ralts %kirlia %eevee c:shiny_stone c:dawn_stone
+epic %gardevoir %vaporeon %jolteon %flareon mega_showdown:splicer_vaporevoir mega_showdown:splicer_joltevoir mega_showdown:splicer_flarevoir
+ultra mega_showdown:splicer_espevoir mega_showdown:splicer_umbrevoir mega_showdown:splicer_leafevoir mega_showdown:splicer_glacevoir %gallade
+legendary !mega_showdown:splicer_sylvevoir !mega_showdown:splicer_reshievoir %sylveon %reshiram mega_showdown:splicer_espevoir
+
++ throne_of_fusion | Throne of Fusion | #FFE08A | 7d | compass 0c0a30 4a3a8a 5c2a14 ffe08a 9ac8ff
+common c:steel_gem~1-2 c:dragon_gem~1-2 c:exp_candy_m~1-2 c:ultra_ball~4-8 gold_ingot~2-4
+rare %beldum %scyther %charcadet %tynamo c:auspicious_armor c:malicious_armor
+epic %metagross %scizor %armarouge %ceruledge mega_showdown:splicer_darkzor
+ultra mega_showdown:splicer_armartina mega_showdown:splicer_giraruledge mega_showdown:splicer_necgross mega_showdown:splicer_armaraeon_a mega_showdown:splicer_armaraeon_b
+legendary !mega_showdown:splicer_arcevoir !mega_showdown:splicer_miraiceus !mega_showdown:splicer_eternevoir %arceus %eternatus %necrozma
+
+# ======================================================================================================================
+= fusionmon | fusionmon | The Fusion Lab | COSMIC | Strange science after midnight. Handle the injectors with care.
+
++ fusion_lab | Fusion Lab 151 | #7CFF9A | 7d | lab 04201c 0c5c44 14143c 7cff9a 8ad8ff
+common glass_bottle~4-8 redstone~8-16 slime_ball~4-8 c:repeat_ball~4-8 c:cell_battery c:exp_candy_s~2-4
+rare %ditto %porygon %grimer %koffing %voltorb %magnemite %rattata c:upgrade
+epic :fusion_injector %electrode %muk %weezing %magneton c:dubious_disc
+ultra :fusion_injector~2 %porygonz %gengar %alakazam
+legendary !:fusion_injector~5 !%mewtwo %mew %ditto
+
+# ======================================================================================================================
+= lost_lore | lost_lore | Tales from the Archive | COSMIC | Half-remembered stories: the clones, the shadow army, the crystal tower and the explorers' guild.
+
++ clones_of_new_island | Clones of New Island | #9AB8FF | 7d | lab 0a1034 3a3c8c 2c0a3c 9ab8ff e8a8ff
+common c:psychic_gem~1-2 c:repeat_ball~4-8 glass~8-16 c:exp_candy_s~2-4 c:black_apricorn~4-8
+rare %bulbasaur@clone %charmander@clone %squirtle@clone %bulbasaur %charmander %squirtle c:twisted_spoon
+epic %ivysaur@clone %charmeleon@clone %wartortle@clone :pledge_fragment :binding_armor
+ultra %venusaur@clone %charizard@clone %blastoise@clone :mewtwo_ball~2-4
+legendary !%mewtwo@armored !:mewtwonite_a %mewtwo %mew %charizard@clone
+
++ shadow_protocol | Shadow Protocol | #A060FF | 7d | eclipse 08040f 2c0c48 100618 a060ff ff5a8a
+common c:dark_gem~1-2 c:ghost_gem~1-2 c:dusk_ball~4-8 c:black_glasses obsidian~4-8
+rare %houndour %murkrow %sneasel %larvitar %pupitar %spinarak :shadow_gem c:spell_tag
+epic %tyranitar %houndoom %weavile :shadow_energy :corrupted_wish :shadowium_z
+ultra %tyranitar@black :dark_tyranitarium_z :shadow_mewtwonite_x :shadow_mewtwonite_y %metagross
+legendary !%lugia@shadow !%mewtwo@shadow %cobblemon:blackfog %groudon@virus %dialga@primal
+
++ crystal_tower | Crystal Tower | #8CF0FF | 7d | cave 0c2c50 5aa0d8 6a3c9c 8cf0ff ffc4f4
+common amethyst_shard~4-8 :crystal_gem c:heal_ball~4-8 c:exp_candy_s~2-4 calcite~8-16
+rare %onix %teddiursa %phanpy %mantyke %unown :crystal_gem~2-3
+epic %onix@crystal %donphan %ursaring :crystalium_z :dream_catcher
+ultra %steelix@crystal :crystalline_steelixite :magical_music_sheet %girafarig
+legendary !%entei !%celebi %steelix@crystal %rayquaza@illusion
+
++ explorers_guild | Explorers' Guild | #FFC86A | 7d | sands 24405c c08a4a 3c2c5c ffc86a 9af0e0
+common apple~4-8 c:oran_berry~4-8 map c:relic_coin~4-8 bread~4-8
+rare %pikachu %chimchar %piplup %riolu %kecleon@pmd :red_scarf :green_scarf %munchlax
+epic %kecleon@reddy %snorlax :time_gear :typing_ball :ripped_cape :light_of_life
+ultra :time_gear~2 :water_shuriken :project_star_kit :costume_box_lucario :costume_box_incineroar %grovyle
+legendary !%dialga@primal !:time_gear~5 %celebi %darkrai :ancient_light_ball
+
+# ======================================================================================================================
+= legendarymonuments | legendarymonuments | Pilgrimage of Monuments | COSMIC | Keys, relics and offerings for the shrines where legends sleep.
+
++ sealed_chambers | The Sealed Chambers | #7CE8FF | 7d | cave 14242c 4a6a7a 2c1a3c 7ce8ff ffc88a
+common stone_bricks~16-32 :golem_scrap~2-4 c:rock_gem~1-2 c:ice_gem~1-2 c:steel_gem~1-2
+rare :regirock_tablet :regice_tablet :registeel_tablet %onix %snorunt %aron
+epic :rock_golem_key :ice_golem_key :steel_golem_key :electric_golem_key :dragon_golem_key
+ultra :rock_golem_ingot~2-3 :ice_golem_ingot~2-3 :steel_golem_ingot~2-3 :regieleki_tablet :regidrago_tablet
+legendary !:titan_key !:titan_core %regirock %regice %registeel :titan_pauldron
+
++ wings_and_bells | Wings and Bells | #FFD88A | 7d | solar 3c1a2c b86a4a 1c2c6c ffd88a 9ad8ff
+common feather~8-16 c:flying_gem~1-2 c:sun_stone c:moon_ball~2-4 bell
+rare :red_feather :blue_feather :yellow_feather %hoothoot %natu %houndour
+epic :clear_bell :entei_treat :raikou_treat :suicune_treat :sacred_ash :latias_treat :latios_treat
+ultra :lunar_feather :gs_ball :ilex_shrine %noctowl %xatu
+legendary !:rainbow_feather !:silver_wing %hooh %lugia :temple_key
+
++ chains_of_creation | Chains of Creation | #B8A0FF | 7d | isles 0c0c34 4a2c8c 0c3c4c b8a0ff ffb88a
+common amethyst_shard~4-8 c:psychic_gem~1-2 c:dragon_gem~1-2 :distortion_crystal~1-2 end_stone~16-32
+rare :uxie_claw :mesprit_plume :azelf_fang %bronzor %gible %chingling
+epic :fragmented_red_chain :raw_origin~2-3 :distortion_crystal~4-6 :vortex_stone %bronzong
+ultra :time_globe :space_globe :antimatter_globe :origin_ingot~1-2 :griseous_key
+legendary !:azure_flute !:red_chain %arceus %giratina :origin_key
+
++ old_sea_map | The Old Sea Map | #7CF0D8 | 7d | sea 042c34 1c7a7c 3c5c2c 7cf0d8 ffc0e8
+common c:dive_ball~4-8 kelp~8-16 map c:exp_candy_s~2-4 :iceroot_carrot~1-2
+rare :tuft_of_mew_hair :love_letter :idealsbottle :truthbottle %lapras %shellder
+epic :lightstone_shard :darkstone_shard :newmoon_whistle :fullmoon_whistle :nightmare_essence :liberty_pass
+ultra :lightstone :darkstone :yveltal_cocoon :eternatus_cocoon :steed_pedestal
+legendary !:old_sea_map !:celestica_flute %mew %victini :medallion_of_renewal
+
+# ======================================================================================================================
+= ultraspace | ultraspace | Beyond the Wormhole | COSMIC | An expedition into Ultra Space, where familiar Pokémon look nothing like home.
+
++ wormhole_drift | Wormhole Drift | #9A7CFF | 7d | gates 08042c 3c1c8c 0c4c6c 9a7cff 5af0ff
+common :crystal_fragment~4-8 :ultra_stone~8-16 c:beast_ball~1-2 c:quick_ball~2-4 c:psychic_gem~1-2
+rare %gastly@ultraspace %drifloon@ultraspace %elgyem@ultraspace %ralts@ultraspace %aron@ultraspace %gible@ultraspace :astral_gem~1-2
+epic %haunter@ultraspace %kirlia@ultraspace %lairon@ultraspace %gabite@ultraspace :ultra_crystal~1-2 :ultra_ball_cache
+ultra %gengar@ultraspace %gardevoir@ultraspace %gallade@ultraspace %aggron@ultraspace :raid_token~2-3
+legendary !%garchomp@ultraspace !%metagross@ultraspace %porygonz@ultraspace %zoroark@ultraspace :raid_core
+
++ void_bloom | Void Bloom | #F07CFF | 7d | facets 14042c 5c1c6c 042434 f07cff 7cffd8
+common :void_shard~2-4 :astral_flower~2-4 :void_mushroom~2-4 c:dusk_ball~4-8 :purple_fern~2-4
+rare %eevee@ultraspace %shroomish@ultraspace %cacnea@ultraspace %swablu@ultraspace %trapinch@ultraspace :void_ingot~1-2
+epic %vaporeon@ultraspace %jolteon@ultraspace %flareon@ultraspace %altaria@ultraspace :void_pickaxe :void_axe
+ultra %espeon@ultraspace %umbreon@ultraspace %leafeon@ultraspace %glaceon@ultraspace %flygon@ultraspace :void_sword
+legendary !%sylveon@ultraspace !%noivern@ultraspace %trevenant@ultraspace %rhyperior@ultraspace :void_chestplate
+
+# ======================================================================================================================
+= ashpikachu_reborn | ashpikachu_reborn | Journey of a Lifetime | COSMIC | One boy, one Pikachu and a very long road.
+
++ journey_of_a_lifetime | Journey of a Lifetime | #FFE14A | 7d | field 3c6cb0 d8a04a 2c7a4c ffe14a ff6a5a
+common c:poke_ball~6-12 c:potion~4-8 c:oran_berry~4-8 c:electric_gem~1-2 apple~4-8
+rare %pichu %pikachu %pidgeotto %caterpie %bulbasaur %squirtle %charmander c:thunder_stone
+epic %butterfree %pidgeot %kingler %muk %tauros c:light_ball
+ultra %snorlax %charizard %infernape %greninja %sceptile %lucario
+legendary !%cobblemon:ashpikachu %charizard %greninja %dragonite
+
+# ======================================================================================================================
+= rocket_mons | rocket_mons | Countdown | COSMIC | Ten, nine, eight. Everything on this banner wants to leave the ground.
+
++ countdown_to_launch | Countdown to Launch | #FF9A5A | 7d | launch 060a24 24305c 5c2410 ff9a5a a8dcff
+common firework_rocket~8-16 gunpowder~8-16 c:steel_gem~1-2 c:beast_ball~1-2 iron_ingot~4-8
+rare %magnemite %bronzor %ferroseed %beldum %metang %drifloon c:metal_coat
+epic %skarmory %ferrothorn %magneton %staryu c:beast_ball~4-6
+ultra %metagross %magnezone %corviknight %starmie
+legendary !%celesteela@aptrumi %celesteela %metagross
+
+# ======================================================================================================================
+= z_atm_x_msd | z_atm_x_msd | All the Legends | COSMIC | The rare guests AllTheMons brings to life, each pair with a stage of its own.
+
++ ultra_beast_breach | Ultra Beast Breach | #5AF0E0 | 7d | gates 041c2c 0c5c6c 4c1c7c 5af0e0 ffe46a
+common c:beast_ball~2-4 c:bug_gem~1-2 c:steel_gem~1-2 ender_pearl~2-4 c:exp_candy_s~2-4
+rare %elgyem %joltik %skorupi %ferroseed %mienfoo %trapinch
+epic %beheeyem %galvantula %drapion %ferrothorn c:beast_ball~6-10
+ultra %nihilego %buzzwole %pheromosa %stakataka
+legendary !%kartana !%naganadel !%blacephalon %xurkitree %guzzlord %celesteela
+
++ time_travelers | Time Travelers | #FF9A6A | 7d | shard 7a240c 4a2c7c 0c2c8c ff9a6a 6ad0ff
+common c:quick_ball~2-4 c:timer_ball~2-4 c:cell_battery c:relic_coin~4-8 mega_showdown:booster_energy~1-2
+rare %phanpy %jigglypuff %magnemite %delibird %volcarona %hariyama
+epic %greattusk %screamtail %irontreads %ironbundle %sandyshocks
+ultra %fluttermane %slitherwing %ironhands %ironmoth %ironthorns %brutebonnet
+legendary !%roaringmoon !%ironvaliant %ragingbolt %gougingfire %ironcrown %ironleaves
+
++ little_wonders | Little Wonders | #FFC0E8 | 7d | petals 2c4c3c 8cb07c 5c3c7c ffc0e8 c0ffd0
+common c:heal_ball~4-8 c:lum_berry~2-4 c:fairy_gem~1-2 pink_petals~8-16 c:exp_candy_s~2-4
+rare %togepi %cutiefly %petilil %chingling %pawmi %minccino
+epic %togetic %ribombee %lilligant %pawmot %oranguru %passimian
+ultra %phione %meltan %diancie %magearna
+legendary !%shaymin !%manaphy %celebi %jirachi %victini %meloetta
+
+# ======================================================================================================================
+= alphacandy | alphacandy | The Alpha Confectionery | COSMIC | Sweets that make small things enormous, and enormous things small.
+
++ alpha_confectionery | Alpha Confectionery | #FF7A8A | 3d | hearts 4c1018 b83c4c 2c1450 ff7a8a ffd88a
+common sugar~8-16 c:exp_candy_xs~4-8 c:exp_candy_s~2-4 cookie~8-16 c:sweet_heart~1-2
+rare :alpha_essence~1-2 :iota_essence~1-2 %milcery %swirlix %munchlax %joltik
+epic :alpha_candy :iota_candy :purifying_candy :iota_purifying_candy %slurpuff
+ultra :alpha_candy~2 :iota_candy~2 %snorlax %wailord %garchomp
+legendary !:alpha_advanced_candy !:iota_advanced_candy %alcremie %tyranitar
+
+# ======================================================================================================================
+= cobblemonarmory | cobblemonarmory | The Royal Armory | COSMIC | Knightly gear inspired by Pokémon, fresh from the forge.
+
++ inferno_knights | Inferno Knights | #FF8A4A | 7d | lava 34080a 8c2410 1c0c1c ff8a4a ffe08a
+common :charizard_scales~2-3 :typhlosion_fur~2-3 coal~8-16 c:fire_gem~1-2 iron_ingot~4-8
+rare :blaziken_feathers~2-4 :cinderace_fur~2-4 :incineroar_fur~2-4 %charmander %torchic %charcadet
+epic :charizard_armor_boots :charizard_armor_helmet :blaziken_armor_boots :blaziken_armor_helmet :armarouge_armor_boots :armarouge_armor_helmet
+ultra :charizard_armor_chestplate :charizard_armor_leggings :blaziken_armor_chestplate :blaziken_armor_leggings :armarouge_armor_chestplate :armarouge_armor_leggings
+legendary !:ceruledge_sword !:shiny_charizard_armor_chestplate :shiny_blaziken_armor_chestplate :ceruledge_armor_chestplate %charizard
+
++ midnight_vanguard | Midnight Vanguard | #8AA8FF | 7d | arms 080c24 24346c 2c1440 8aa8ff ffd08a
+common :corviknight_feathers~2-3 :metagross_plate~1-2 :haxorus_shard~2-3 iron_ingot~4-8 c:steel_gem~1-2
+rare :mimikyu_fabric~2-4 :rayquaza_scale~1-2 %rookidee %beldum %axew %eevee
+epic :corviknight_armor_boots :corviknight_armor_helmet :umbreon_armor_boots :umbreon_armor_helmet :haxorus_armor_boots :haxorus_armor_helmet :bastiodon_shield
+ultra :corviknight_armor_chestplate :umbreon_armor_chestplate :haxorus_armor_chestplate :metagross_armor_chestplate :mimikyu_armor_chestplate :starmie_sword :sirfetchd_sword
+legendary !:rayquaza_armor_chestplate !:zacian_sword :metagross_hammer :tinkaton_hammer :shiny_rayquaza_armor_chestplate
+
++ eevee_couture | Eevee Couture | #FFB0C8 | 7d | petals 3c2444 a86488 2c4c6c ffb0c8 ffe0a0
+common :eevee_fur~2-4 c:fire_stone c:water_stone c:leaf_stone leather~4-8
+rare :eevee_armor_boots :eevee_armor_helmet :eevee_armor_leggings %eevee :reds_hat :leafs_hat :ethans_hat :lyras_hat
+epic :vaporeon_armor_helmet :jolteon_armor_helmet :flareon_armor_helmet :leafeon_armor_helmet :glaceon_armor_helmet :serenas_hat :glorias_hat :dawns_hat
+ultra :vaporeon_armor_chestplate :jolteon_armor_chestplate :flareon_armor_chestplate :leafeon_armor_chestplate :glaceon_armor_chestplate :espeon_armor_chestplate
+legendary !:sylveon_armor_chestplate !:shiny_eevee_armor_chestplate :shiny_umbreon_armor_chestplate :shiny_sylveon_armor_chestplate %sylveon
+
+# ======================================================================================================================
+= gachawaifus | gachawaifus | Crossroads of Worlds | CONSTELLATION | Four stages where heroines from very different stories share the spotlight.
+
++ neon_nights | Neon Nights | #FFD84A | 7d | city 0a0a14 34244c 0c2c44 ffd84a 5af0ff
+common redstone~8-16 iron_ingot~4-8 cooked_beef~4-8 firework_rocket~8-16 yellow_dye~4-8
+rare gold_ingot~4-8 emerald~4-8 experience_bottle~8-16 ender_pearl~2-4
+epic :billy_kid_token :nicole_demara_token :anby_demara_token :nekomata_token :corin_wickes_token :ben_bigger_token :anton_token :soukaku_token :piper_wheel_token :lucy_token :seth_lowell_token :pulchra_token :pan_yinhu_token :manato_token
+ultra :koleda_token :grace_howard_token :rina_token :von_lycaon_token :soldier_11_token :harumasa_token :lighter_token :qingyi_token :hugo_vlad_token :orphie_token :lucia_token :seed_token :trigger_token :caesar_token :banyue_token
+legendary !:miyabi_token !:ellen_joe_token !:jane_doe_token :zhu_yuan_token :astra_yao_token :evelyn_chevalier_token :burnice_white_token :vivian_token :yixuan_token :tsukishiro_yanagi_token :ye_shunguang_token :alice_token :ukinami_yuzuha_token :ju_fufu_token :belle_token
+
++ elemental_thrones | Elemental Thrones | #8ADCFF | 7d | gates 0c1c44 4c5cac 5c2c4c 8adcff ffd89a
+common amethyst_shard~4-8 glowstone_dust~8-16 sweet_berries~8-16 paper~8-16 lapis_lazuli~8-16
+rare diamond~1-2 emerald~4-8 experience_bottle~8-16 ender_eye~1-2
+epic :aemeath_token :claret_token :sigrid_token :phoenix_token :sunna_token :cissia_token :norma_token :promeia_token
+ultra :himeko_token :robin_token :silver_wolf_token :herta_token :changli_token :camellya_token :evanescia_token :velina_token :aria_token
+legendary !:raiden_shogun_token !:furina_token !:firefly_token :nahida_token :hu_tao_token :arlecchino_token :columbina_token :mavuika_token :acheron_token :kafka_token :castorice_token :cartethyia_token :shorekeeper_token
+
++ storybook_heroines | Storybook Heroines | #FFB0D0 | 7d | petals 4c1c3c c87a94 2c2c6c ffb0d0 ffe8a0
+common cookie~8-16 pink_petals~8-16 bread~8-16 book~2-4 cherry_log~8-16
+rare cake diamond~1-2 golden_carrot~4-8 experience_bottle~8-16
+epic :sakura_haruno_token :lucy_heartfilia_token :winry_rockbell_token :uzaki_hana_token :kobayashi_token :nico_yazawa_token :ochaco_uraraka_token :hinata_hyuga_token :orihime_inoue_token :noelle_silva_token :elizabeth_liones_token :misa_amane_token :momo_yaoyorozu_token :diane_token
+ultra :nami_token :nico_robin_token :rukia_kuchiki_token :mikasa_ackerman_token :asuna_token :sinon_token :emilia_token :aqua_token :darkness_token :kanao_tsuyuri_token :nezuko_token :marin_kitagawa_token :komi_shouko_token :tohru_token :roxy_token :bulma_token :momo_ayase_token
+legendary !:frieren_token !:rem_token !:megumin_token :ram_token :boa_hancock_token :yoruichi_token :erza_scarlet_token :shinobu_kocho_token :mitsuri_kanroji_token :yor_forger_token :android_18_token :yamato_token :asuka_langley_token :rei_ayanami_token :tokisaki_kurumi_token
+
++ midnight_arcade | Midnight Arcade | #FF6AC8 | 7d | arcade 14042c 5c0c5c 042c4c ff6ac8 6affd8
+common redstone~8-16 note_block~2-4 glowstone_dust~8-16 pink_dye~4-8 cyan_dye~4-8
+rare jukebox gold_ingot~4-8 ender_pearl~2-4 experience_bottle~8-16
+epic :sayori_token :natsuki_token :yuri_ddlc_token :akita_neru_token :kasane_teto_token :rebecca_token :fubuki_token :himeno_token :gasai_yuno_token
+ultra :chun_li_token :jill_valentine_token :monika_token :hornet_token :lucy_edgerunners_token :tatsumaki_token :power_token :ryuko_matoi_token :akame_token :mirko_token
+legendary !:hatsune_miku_token !:two_b_token !:makima_token :bayonetta_token :tifa_lockhart_token :ada_wong_token :lady_dimitrescu_token :reze_token :rias_gremory_token :esdeath_token :albedo_token :echidna_token
+
+# ======================================================================================================================
+= touhou_little_maid | touhou_little_maid | The Shrine Beyond the Border | CONSTELLATION | Tea, talismans and tiny maids at a shrine no map shows.
+
++ border_shrine | The Border Shrine | #FF8A8A | 7d | shrine 2c0c1c 9c2c34 1c2450 ff8a8a ffe8b0
+common :power_point~2-4 red_wool~4-8 pink_petals~8-16 paper~8-16 cherry_log~8-16
+rare :film~1-2 :nimble_fabric~1-2 :picnic_basket :kappa_compass :camera :red_fox_scroll :white_fox_scroll
+epic :hakurei_gohei :sanae_gohei :item_magnet_bauble :fire_protect_bauble :fall_protect_bauble :magic_protect_bauble :maid_backpack_middle
+ultra :ultramarine_orb_elixir :broom :maid_backpack_big :tank_backpack :explosion_protect_bauble :substitute_jizo
+legendary !:maid_spawn_egg :smart_slab :favorability_tool_full :shrine
+
++ maids_day_off | A Maid's Day Off | #A8E8B0 | 7d | field 2c5c4c 9cc88c 3c3c7c a8e8b0 ffc8d8
+common cookie~8-16 :power_point~2-4 sweet_berries~8-16 sugar~8-16 honey_bottle~2-4
+rare :picnic_mat :gomoku :cchess :wchess :keyboard :computer :snack_cabinet :maid_bed
+epic :maid_backpack_small :crafting_table_backpack :furnace_backpack :mute_bauble :drown_protect_bauble :projectile_protect_bauble
+ultra :ender_chest_backpack :garage_kit :ultramarine_orb_elixir :maid_beacon
+legendary !:maid_spawn_egg golden_apple~8 :maid_backpack_big
+
+# ======================================================================================================================
+= waifucraft | waifucraft | Hearts of the Overworld | CONSTELLATION | Friendly mobs, dangerous mobs and the totems of famous heroines.
+
++ meadow_hearts | Meadow Hearts | #A8F0A0 | 7d | hearts 24503c 8cb86c 5c3c6c a8f0a0 ffb8d8
+common :cotton_candy~2-4 :dango~2-4 :rice_balls~2-4 wheat~8-16 pink_petals~8-16
+rare :cow_waifu_spawn_egg :sheep_waifu_spawn_egg :chicken_waifu_spawn_egg :rabbit_waifu_spawn_egg :waifu_potion~1-2
+epic :cat_waifu_spawn_egg :wolf_waifu_spawn_egg :horse_waifu_spawn_egg :goat_waifu_spawn_egg :parrot_waifu_spawn_egg :frog_waifu_spawn_egg :turtle_waifu_spawn_egg :ocelot_waifu_spawn_egg
+ultra :fox_waifu_spawn_egg :bee_waifu_spawn_egg :panda_waifu_spawn_egg :axolotl_waifu_spawn_egg :dolphin_waifu_spawn_egg :mooshroom_waifu_spawn_egg :sniffer_waifu_spawn_egg :snow_golem_waifu_spawn_egg
+legendary !:queen_bee_waifu_spawn_egg !:book_of_love :totem_earth_chan :totem_alex :totem_suu
+
++ moonlit_monsters | Moonlit Monsters | #C08AFF | 7d | eclipse 0c0824 3c1c5c 1c0c2c c08aff 8affb8
+common :bottle_of_blood~1-2 bone~4-8 string~8-16 gunpowder~4-8 ender_pearl~1-2
+rare :zombie_waifu_spawn_egg :skeleton_waifu_spawn_egg :spider_waifu_spawn_egg :husk_waifu_spawn_egg :bat_waifu_spawn_egg :endermite_waifu_spawn_egg
+epic :creeper_waifu_spawn_egg :drowned_waifu_spawn_egg :stray_waifu_spawn_egg :bogged_waifu_spawn_egg :cave_spider_waifu_spawn_egg
+ultra :enderman_waifu_spawn_egg :blaze_waifu_spawn_egg :ghast_waifu_spawn_egg :wither_skeleton_waifu_spawn_egg :blood_scythe
+legendary !:ender_dragon_waifu_spawn_egg :enderman_waifu_spawn_egg :blaze_waifu_spawn_egg :totem_hex_maniac :totem_vault_girl
+
++ adventurers_tavern | Adventurers' Tavern | #FFC878 | 7d | arms 3c1c14 a85c2c 24244c ffc878 ff8a7a
+common :baguette~1-2 :spicy_soup~1-2 bread~8-16 cooked_beef~4-8 arrow~16-32
+rare :golden_baguette :staff_aqua :staff_megumin :lotsa_spaghetti~1-2 gold_ingot~4-8
+epic :totem_aqua :totem_darkness :totem_ram :totem_lucoa :totem_taiga :totem_kaguya :totem_mystia
+ultra :totem_megumin :totem_peach :totem_bowsette :totem_velvet :totem_albedo :excalibur
+legendary !:totem_frieren !:totem_saber !:totem_rem :totem_zelda :totem_tohru :totem_cynthia
+
++ stage_and_shadow | Stage and Shadow | #FF78C0 | 7d | arcade 1c0430 6c1464 0c2c54 ff78c0 78e8ff
+common :leek~1-2 :manga~1-2 :nuka_cola~1-2 pink_dye~4-8 glowstone_dust~8-16
+rare :microphone :teto_drill :wooden_katana :diamond_ring gold_ingot~4-8
+epic :totem_sayori :totem_natsuki :totem_yuri :totem_nagatoro :totem_komi :totem_hinata :totem_ochaco :totem_toga :totem_pomni
+ultra :totem_monika :totem_teto :totem_marin :totem_nami :totem_asuna :totem_nezuko :totem_mirko :totem_yuno :totem_power :totem_internet :totem_glados
+legendary !:totem_miku !:totem_makima !:totem_zero_two :totem_asuka :totem_rei :totem_reze :totem_rias
+
+# ======================================================================================================================
+= evowaifucompanion | evowaifucompanion | Two Moons | CONSTELLATION | Companions of the blossom moon, and those who answer to the other one.
+
++ blossom_moon | Blossom Moon | #FFB8D8 | 7d | shrine 2c1c4c b0688c 1c3c5c ffb8d8 fff0b8
+common pink_petals~8-16 cherry_log~8-16 paper~8-16 sweet_berries~8-16 honey_bottle~2-4
+rare :cristal_sakura :cristal_luna :cristal_kitsune :cristal_mizuna :cristal_freya :cristal_taiga diamond~1-2
+epic :taiga_spawn_egg :kobeni_spawn_egg :griffes_lunaires :gaiakiba :mizukiba
+ultra :akira_spawn_egg :mizuna_spawn_egg :freya_spawn_egg :arc_de_chiron :gandiva
+legendary !:sakura_spawn_egg !:kitsune_spawn_egg !:luna_spawn_egg :freya_spawn_egg :akira_spawn_egg :mizuna_spawn_egg
+
++ court_of_the_abyss | Court of the Abyss | #B878FF | 7d | eclipse 0c0418 440c44 041c2c b878ff ff6a8a
+common soul_sand~8-16 bone~4-8 crying_obsidian~2-4 ink_sac~4-8 candle~4-8
+rare :cristal_lilith :cristal_lamia :cristal_damona :cristal_nerissa :cristal_oxydia :cristal_fenrir :cristal_molly diamond~1-2
+epic :molly_spawn_egg :fenrir_spawn_egg :lamia_hammer :molly_syringe :brise_ruines
+ultra :lamia_spawn_egg :oxydia_spawn_egg :damona_spawn_egg :demon_trident :trident_des_bas_fonds :lance_de_neptune
+legendary !:lilith_spawn_egg !:nerissa_spawn_egg :damona_spawn_egg :lamia_spawn_egg :oxydia_spawn_egg :fenrir_spawn_egg
+
+# ======================================================================================================================
+= armourers_workshop | armourers_workshop | The Atelier | CONSTELLATION | Paint, cloth and mannequins for anyone who would rather make the outfit.
+
++ the_atelier | The Atelier | #8AE8E0 | 7d | facets 1c2c44 5c8c9c 6c3c5c 8ae8e0 ffc8a0
+common white_wool~8-16 leather~4-8 magenta_dye~4-8 cyan_dye~4-8 yellow_dye~4-8 :soap
+rare :skin-template~2-4 :paintbrush :paint-roller :dye-bottle~1-2 :colour-picker :block-marker :guide-book
+epic :mannequin :skinning-table :skin-unlock-head :skin-unlock-chest :skin-unlock-legs :skin-unlock-feet :dye-table :gift-sack
+ultra :hologram-projector :outfit-maker :skin-library :colour-mixer :skin-unlock-outfit :skin-unlock-wings
+legendary !:armourer !:wand-of-style :advanced-skin-builder diamond_block~2

@@ -1,194 +1,37 @@
 package com.cobbleserverutils.quest;
 
+import com.cobbleserverutils.client.NeonSkin;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 
+/** One picture for each kind of quest: textures/quests/(name).png. */
 public final class QuestIcons12 {
-   private static final String[] EGG = new String[]{
-      ".....####.....",
-      "....######....",
-      "...########...",
-      "...##..####...",
-      "..###..#####..",
-      "..##########..",
-      "..######..##..",
-      "..######..##..",
-      "..##########..",
-      "...########...",
-      "....######....",
-      ".....####.....",
-      ".............."
-   };
-   private static final String[] STAR = new String[]{
-      "......##......",
-      "......##......",
-      ".....####.....",
-      ".....####.....",
-      "....######....",
-      "##############",
-      ".############.",
-      "...########...",
-      "....######....",
-      "...###..###...",
-      "..###....###..",
-      ".##........##.",
-      ".............."
-   };
-   private static final String[] FOSSIL = new String[]{
-      "...########...",
-      "..##########..",
-      ".###......###.",
-      "###..####..###",
-      "##..######..##",
-      "##..##..##..##",
-      "##..##..##..##",
-      "##...####...##",
-      "###........###",
-      ".#####..#####.",
-      "..##########..",
-      "....######....",
-      ".............."
-   };
-   private static final String[] BALL = new String[]{
-      "....######....",
-      "..##########..",
-      ".############.",
-      "##############",
-      "##############",
-      "#####....#####",
-      "####..##..####",
-      "####..##..####",
-      "#####....#####",
-      "##############",
-      ".############.",
-      "..##########..",
-      "....######...."
-   };
-   private static final String[] GROW = new String[]{
-      "......##......",
-      ".....####.....",
-      "....######....",
-      "...########...",
-      "..##########..",
-      "...########...",
-      "....######....",
-      ".....####.....",
-      "......##......",
-      "......##......",
-      "..##..##..##..",
-      "...########...",
-      ".....####....."
-   };
-   private static final String[] SWORDS = new String[]{
-      "##..........##",
-      "###........###",
-      ".###......###.",
-      "..###....###..",
-      "...###..###...",
-      "....######....",
-      ".....####.....",
-      "....######....",
-      "...###..###...",
-      "..####..####..",
-      ".##..#..#..##.",
-      "##..........##",
-      ".............."
-   };
-   private static final String[] PICK = new String[]{
-      "..########....",
-      ".###########..",
-      "..........###.",
-      ".......##..##.",
-      "......##....##",
-      ".....##.....##",
-      "....##........",
-      "...##.........",
-      "..##..........",
-      ".##...........",
-      "##............",
-      "..............",
-      ".............."
-   };
-   private static final String[] TREE = new String[]{
-      "......##......",
-      ".....####.....",
-      "....######....",
-      "...########...",
-      "..##########..",
-      "....######....",
-      "..##########..",
-      ".############.",
-      ".....####.....",
-      ".....####.....",
-      ".....####.....",
-      "....######....",
-      ".............."
-   };
-   private static final String[] WHEAT = new String[]{
-      "......##......",
-      "..##..##..##..",
-      "...########...",
-      "......##......",
-      "..##..##..##..",
-      "...########...",
-      "......##......",
-      "..##..##..##..",
-      "...########...",
-      "......##......",
-      "......##......",
-      "......##......",
-      ".............."
-   };
-   private static final String[] BLOCK = new String[]{
-      "..##########..",
-      ".############.",
-      "###........###",
-      "##.##.......##",
-      "##...##.....##",
-      "##.....##...##",
-      "##.......##.##",
-      "##..........##",
-      "##.##.......##",
-      "##...##.....##",
-      "###........###",
-      ".############.",
-      "..##########.."
-   };
+   private static final Map<String, ResourceLocation> PICTURES = new HashMap<>();
+   private static Object resources;
 
-   public static void draw(GuiGraphics var0, String var1, int var2, int var3, int var4) {
-      String[] var5 = switch (var1) {
-         case "TREE" -> TREE;
-         case "WHEAT" -> WHEAT;
-         case "BLOCK", "SOIL" -> BLOCK;
-         case "ORE" -> GROW;
-         case "EGG" -> EGG;
-         case "STAR" -> STAR;
-         case "FOSSIL" -> FOSSIL;
-         case "TRAINING" -> GROW;
-         case "BATTLES" -> SWORDS;
-         case "ADVENTURE" -> PICK;
-         default -> BALL;
-      };
+   private QuestIcons12() {}
 
-      int var6 = switch (var1) {
-         case "TREE" -> -8007790;
-         case "WHEAT" -> -994956;
-         case "BLOCK" -> -4535844;
-         case "SOIL" -> -3300742;
-         case "ORE" -> -8922657;
-         case "EGG" -> -3542835;
-         case "STAR", "FOSSIL", "ADVENTURE" -> -1062016;
-         case "TRAINING" -> -8329284;
-         case "BATTLES" -> -2641409;
-         default -> -880229;
-      };
+   public static void draw(GuiGraphics g, String key, int x, int y, int scale) { at(g, key, x, y, 14 * scale); }
 
-      for (int var10 = 0; var10 < var5.length; var10++) {
-         for (int var11 = 0; var11 < var5[var10].length(); var11++) {
-            if (var5[var10].charAt(var11) == '#') {
-               int var9 = var1.equals("COLLECTION") && var10 > 7 ? -1904904 : var6;
-               var0.fill(var2 + var11 * var4, var3 + var10 * var4, var2 + (var11 + 1) * var4, var3 + (var10 + 1) * var4, var9);
-            }
-         }
+   public static void at(GuiGraphics g, String key, int x, int y, int size) {
+      Object now = Minecraft.getInstance().getResourceManager();
+      if (now != resources) {
+         resources = now;
+         PICTURES.clear();
       }
+      NeonSkin.picture(g, PICTURES.computeIfAbsent(key, QuestIcons12::find), x, y, size);
+   }
+
+   private static ResourceLocation find(String key) {
+      var texture = texture(key);
+      return Minecraft.getInstance().getResourceManager().getResource(texture).isPresent() ? texture : texture("COLLECTION");
+   }
+
+   private static ResourceLocation texture(String key) {
+      return ResourceLocation.fromNamespaceAndPath("cobblegacha_astral", "textures/quests/" + key.toLowerCase(Locale.ROOT) + ".png");
    }
 }

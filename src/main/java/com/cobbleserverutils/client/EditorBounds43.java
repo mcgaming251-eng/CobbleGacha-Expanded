@@ -5,7 +5,6 @@ import org.joml.Vector3f;
 public final class EditorBounds43 {
     private static int left,top,right,bottom;
     private EditorBounds43() {}
-    public static void remember(int x,int y,int width,int height){left=x;top=y;right=x+width;bottom=y+height;}
     public static String fit(net.minecraft.client.gui.Font font,String label,int x,int y){return x>=left&&x<right&&y>=top&&y<bottom?font.plainSubstrByWidth(label,Math.max(1,right-x-8)):label;}
     public static int[] clip(Matrix4f matrix,int x,int y,int width,int height){
         var first=matrix.transformPosition(new Vector3f(x,y,0));var last=matrix.transformPosition(new Vector3f(x+width,y+height,0));

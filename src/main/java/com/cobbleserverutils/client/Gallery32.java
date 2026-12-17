@@ -24,7 +24,6 @@ public final class Gallery32 {
   if(!featured.isEmpty())return featured;
   return (pokemon.isEmpty()?filtered(entries,false):pokemon).stream().limit(3).toList();
  }
- static void nav(net.minecraft.client.gui.GuiGraphics g,int n,int x,int y){Polish51.emblem(g,n,x,y,32,0xffa9dfe5);}
  static void pullLabel(net.minecraft.client.gui.GuiGraphics g,String label,int cx,int y,int color){var text=net.minecraft.network.chat.Component.literal(label.replace(" x"," × ")).withStyle(s->s.withFont(FontResource.ID));g.drawString(WishHud30.font(),text,cx-WishHud30.font().width(text)/2,y,color,false);}
  static String rate(double value){return value>0&&value<.01?"<0.01%":String.format(Locale.ROOT,"%.2f%%",value);}
  static int tierColor(String tier){String t=tier.toUpperCase(Locale.ROOT);return t.contains("LEGEND")?0xffe6aa86:t.contains("ULTRA")?0xffe5d093:t.contains("EPIC")?0xffc69bed:0xff9fdae5;}

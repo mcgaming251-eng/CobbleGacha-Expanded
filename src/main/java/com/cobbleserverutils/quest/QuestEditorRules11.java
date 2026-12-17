@@ -13,8 +13,8 @@ public final class QuestEditorRules11 {
             || !var0.quests.stream().anyMatch(var0x -> var0x != null && var0x.enabled && "EVENT".equals(var0x.cycle))
             || var0.event.startsAtEpochMs > 0L && var0.event.endsAtEpochMs > var0.event.startsAtEpochMs) {
             if (var0.monthlyWishBudget >= 30 && var0.monthlyWishBudget <= 240) {
-               if (var0.quests.size() > 128) {
-                  return "MAXIMUM 128 QUEST DEFINITIONS";
+               if (var0.quests.size() > QuestCatalog12.MOST) {
+                  return "MAXIMUM " + QuestCatalog12.MOST + " QUESTS";
                } else {
                   HashSet var1 = new HashSet();
 
@@ -39,8 +39,8 @@ public final class QuestEditorRules11 {
                                           && var3.rewardWishlight <= 10000
                                           && var3.rewardWishprism >= 0
                                           && var3.rewardWishprism <= 10000) {
-                                          if (!QuestCatalog12.pokemonFilters(var3.type) && !var3.conditions.isEmpty()) {
-                                             return "THIS OBJECTIVE DOES NOT SUPPORT POKEMON FILTERS";
+                                          if (var3.mode != null && !var3.mode.isEmpty() && !QuestCatalog12.MODES.contains(var3.mode)) {
+                                             return "UNKNOWN GACHA MODE FOR " + var3.id;
                                           }
 
                                           if (var3.extraReward != null) {
@@ -57,7 +57,7 @@ public final class QuestEditorRules11 {
                                           for (QuestDefinition67.Condition var7 : var3.conditions) {
                                              if (var7 != null
                                                 && var7.key != null
-                                                && Set.of("SPECIES", "TYPE", "LABEL", "SHINY", "MIN_LEVEL", "MAX_LEVEL", "FORM", "ASPECT").contains(var7.key)) {
+                                                && QuestFilters.keys(var3.type).contains(var7.key)) {
                                                 if (var7.value != null && !var7.value.isBlank() && var7.value.length() <= 80) {
                                                    if (!var7.key.equals("MIN_LEVEL") && !var7.key.equals("MAX_LEVEL")) {
                                                       continue;
@@ -83,7 +83,7 @@ public final class QuestEditorRules11 {
                                                 return "SET A CONDITION VALUE FOR " + var3.id;
                                              }
 
-                                             return "INVALID CONDITION KEY";
+                                             return "\"" + var3.title + "\" HAS A FILTER ITS OBJECTIVE CANNOT USE";
                                           }
 
                                           if (var4 > var5) {

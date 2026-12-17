@@ -172,7 +172,7 @@ final class PackStage {
             if (real < INTRO / 2) {
                 underlay = true;
                 try {
-                    screen.render(g, mx, my, 0);
+                    Cosmic33.menuUnderlay(owner, g, mx, my);
                 } finally {
                     underlay = false;
                 }

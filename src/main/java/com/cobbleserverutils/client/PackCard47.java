@@ -1,7 +1,8 @@
 package com.cobbleserverutils.client;
 import com.cobbleserverutils.animation.PokemonCardSupport;
 import com.cobbleserverutils.compat.FittedPokemonPreview;
-import net.minecraft.*;
+import java.util.ArrayList;
+import java.util.List;
 /** Card-only design. Pack foils deliberately never appear on card fronts/backs. */
 public final class PackCard47 {
  public static String texture(int rarity,boolean front,boolean pokemon){return "card47_"+(front?(pokemon?"front_pokemon_":"front_item_"):"back_")+Math.max(0,Math.min(4,rarity));}
@@ -16,7 +17,7 @@ public final class PackCard47 {
   int ink=0xff25384a,muted=0xff536375;boolean notice=description.startsWith("No configured");
   if(!front){center(g,"COBBLEGACHA",84,22,0xffe7e4c9);center(g,PackClient46.rarity(rarity),84,40,PackClient46.rarityColor(rarity));center(g,"CLICK TO REVEAL",84,211,0xffe6e9de);return;}
   left(g,parsed.pokemon()?"POKEMON":"ITEM",14,12,muted);
-  var lines=PackReveal46.wrap(notice?"Unconfigured reward":name(parsed.displayName()),139);
+  var lines=wrap(notice?"Unconfigured reward":name(parsed.displayName()),139);
   for(int i=0;i<Math.min(2,lines.size());i++)left(g,lines.get(i),14,26+i*11,ink);
   if(parsed.pokemon()){
    // Supply a transparent window: the model fitter otherwise paints its own
@@ -94,6 +95,5 @@ public final class PackCard47 {
  static void left(net.minecraft.client.gui.GuiGraphics g,String s,int x,int y,int c){g.drawString(WishHud30.font(),s,x,y,c,false);}
  static void center(net.minecraft.client.gui.GuiGraphics g,String s,int x,int y,int c){left(g,s,x-WishHud30.font().width(s)/2,y,c);}
  static void right(net.minecraft.client.gui.GuiGraphics g,String s,int x,int y,int c){left(g,s,x-WishHud30.font().width(s),y,c);}
+ static List<String> wrap(String raw,int width){List<String> result=new ArrayList<>();while(!raw.isEmpty()&&result.size()<2){String part=WishHud30.font().plainSubstrByWidth(raw,width);if(part.isEmpty())break;if(part.length()<raw.length()&&part.lastIndexOf(' ')>0)part=part.substring(0,part.lastIndexOf(' '));result.add(part);raw=raw.substring(part.length()).stripLeading();}return result;}
 }
-
-

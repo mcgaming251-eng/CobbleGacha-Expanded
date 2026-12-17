@@ -403,7 +403,7 @@ public final class BannerTestRuntime {
       }
 
       var2.sort(Comparator.comparingLong(var0x -> ((BannerTestRuntime.UpcomingDef)var0x).startsInMs));
-      return AutoRotationHooks.mergeUpcoming(var2);
+      return (List)com.cobbleserverutils.machine.SchedulePolicy.upcoming(AutoRotationHooks.mergeUpcoming(var2));
    }
 
    private static String upcomingIds() {
@@ -449,6 +449,10 @@ public final class BannerTestRuntime {
    }
 
    private static boolean isActiveRaw(BannerTestRuntime.BannerDef var0) {
+      return com.cobbleserverutils.machine.SchedulePolicy.active(isRunning(var0), var0);
+   }
+
+   private static boolean isRunning(BannerTestRuntime.BannerDef var0) {
       if (var0 == null) {
          return false;
       } else if (var0.permanent) {
@@ -576,19 +580,7 @@ public final class BannerTestRuntime {
    }
 
    public static boolean activateNext() {
-      ensureLoaded();
-      maintenance();
-      if (activeEnds.size() >= 3) {
-         return false;
-      } else {
-         for (BannerTestRuntime.BannerDef var1 : banners) {
-            if (!var1.permanent && !isActiveRaw(var1)) {
-               return startBanner(var1.id, var1.defaultDurationMs);
-            }
-         }
-
-         return false;
-      }
+      return com.cobbleserverutils.machine.SchedulePolicy.activateNext();
    }
 
    private static void reorderActiveByBannerOrder() {

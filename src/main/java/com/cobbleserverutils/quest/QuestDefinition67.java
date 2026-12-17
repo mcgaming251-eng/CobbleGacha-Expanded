@@ -3,7 +3,6 @@ package com.cobbleserverutils.quest;
 import com.cobbleserverutils.economy.ShopModel67;
 import com.google.gson.Gson;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -24,6 +23,8 @@ public final class QuestDefinition67 {
    public int rewardWishstone;
    public List<QuestDefinition67.Condition> conditions = new ArrayList<>();
    public String rewardWishType;
+   /** The gacha mode this quest belongs to; empty for every mode that can count it. */
+   public String mode = "";
 
    public QuestDefinition67 copy() {
       QuestDefinition67 var1 = new QuestDefinition67();
@@ -41,6 +42,7 @@ public final class QuestDefinition67 {
       var1.rewardWishes = this.rewardWishes;
       var1.rewardWishlight = this.rewardWishlight;
       var1.rewardWishprism = this.rewardWishprism;
+      var1.mode = this.mode;
       var1.conditions = new ArrayList<>();
       if (this.conditions != null) {
          for (QuestDefinition67.Condition var3 : this.conditions) {
@@ -56,6 +58,7 @@ public final class QuestDefinition67 {
       this.id = cleanId(this.id, var1);
       this.cycle = normalizeChoice(this.cycle, Set.of("DAILY", "WEEKLY", "MONTHLY", "EVENT"), "DAILY");
       this.type = normalizeChoice(this.type, QuestCatalog12.TYPES, "CAPTURE");
+      this.mode = normalizeChoice(this.mode, QuestCatalog12.MODES, "");
       if (this.title == null || this.title.isBlank()) {
          this.title = this.autoTitle();
       }
@@ -211,15 +214,10 @@ public final class QuestDefinition67 {
       }
 
       void sanitize() {
-         LinkedHashSet var1 = new LinkedHashSet<>(List.of("SPECIES", "TYPE", "LABEL", "SHINY", "MIN_LEVEL", "MAX_LEVEL", "FORM", "ASPECT"));
-         this.key = QuestDefinition67.normalizeChoice(this.key, var1, "LABEL");
+         this.key = QuestDefinition67.normalizeChoice(this.key, QuestFilters.KEYS, "LABEL");
          this.operator = QuestDefinition67.upper(this.operator);
-         if (this.key.equals("MIN_LEVEL")) {
-            this.operator = "AT_LEAST";
-         } else if (this.key.equals("MAX_LEVEL")) {
-            this.operator = "AT_MOST";
-         } else if (this.key.equals("SHINY")) {
-            this.operator = "EQUALS";
+         if (!QuestFilters.operator(this.key).isEmpty()) {
+            this.operator = QuestFilters.operator(this.key);
          } else if (!this.operator.equals("EQUALS") && !this.operator.equals("CONTAINS")) {
             this.operator = "CONTAINS";
          }

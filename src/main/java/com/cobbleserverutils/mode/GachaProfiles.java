@@ -23,20 +23,21 @@ public final class GachaProfiles {
     public enum Mode { ITEM, COBBLEMON, WAIFU, MIXED }
 
     private static final Path SETTINGS = Path.of("config", "cobblegacha", "mode.txt");
-    private static Mode selected;
+    private static volatile Mode selected;
 
     private GachaProfiles() {}
 
-    public static synchronized Mode current() {
-        if (selected == null) {
+    public static Mode current() {
+        Mode mode = selected;
+        if (mode == null) {
             if (!Files.exists(SETTINGS)) return ServerUtils.hasCobblemon() ? Mode.COBBLEMON : Mode.ITEM;
             try {
-                selected = Mode.valueOf(Files.readString(SETTINGS, StandardCharsets.UTF_8).strip());
+                mode = selected = Mode.valueOf(Files.readString(SETTINGS, StandardCharsets.UTF_8).strip());
             } catch (IOException | IllegalArgumentException e) {
                 throw new IllegalStateException("Cannot read CobbleGacha mode from " + SETTINGS, e);
             }
         }
-        return selected;
+        return mode;
     }
 
     public static boolean usesPokemon() {
@@ -59,19 +60,8 @@ public final class GachaProfiles {
         };
     }
 
-    public static boolean usesBanner(Properties properties, String bannerId) {
-        String key = "banner." + bannerId + ".";
-        String required = properties.getProperty(key + "mode", "");
-        if (!required.isBlank() && !required.equalsIgnoreCase(current().name())
-                && !(current() == Mode.MIXED && (required.equalsIgnoreCase("ITEM")
-                        || required.equalsIgnoreCase("COBBLEMON") || required.equalsIgnoreCase("WAIFU")))) return false;
-        if (usesPokemon()) return true;
-        if (!Boolean.parseBoolean(properties.getProperty(key + "customPools", "false"))) return false;
-        for (String tier : List.of("common", "rare", "epic", "ultra", "legendary")) {
-            if (!properties.getProperty(key + "items." + tier, "").isBlank()) return true;
-        }
-        return false;
-    }
+    /** Whether players can use a banner in this mode: its Pokemon or companions have to belong to it, plain items always do. */
+    public static boolean usesBanner(Properties properties, String bannerId) { return ModeRules.fits(properties, bannerId); }
 
     public static boolean configured() {
         return Files.isRegularFile(SETTINGS);
@@ -117,7 +107,8 @@ public final class GachaProfiles {
         String order = properties.getProperty("banner.order", "");
         List<String> ids = new ArrayList<>(List.of(order.split("\\s*,\\s*")));
         String id = mode == Mode.WAIFU ? "companion_collection" : "supply_collection";
-        if (ids.contains(id) || (mode == Mode.ITEM && ids.contains("miners_cache"))) return;
+        // Without Cobblemon the standard banner gives items already.
+        if (ids.contains(id) || mode == Mode.ITEM && ids.contains("standard") && Boolean.parseBoolean(properties.getProperty("banner.standard.customPools"))) return;
         ids.removeIf(String::isBlank);
         ids.add(id);
         String key = "banner." + id + ".";
@@ -163,10 +154,12 @@ public final class GachaProfiles {
             try {
                 select(parse(request.value));
                 view.mode = current().name();
-                view.message = "Gacha mode saved.";
+                long waiting = BannerTestRuntime.allBanners().stream().filter(banner -> !ModeRules.fits(banner.id)).count();
+                view.message = "Gacha mode saved." + (waiting == 0 ? "" : " " + waiting + (waiting == 1 ? " banner needs" : " banners need") + " another mode and stay" + (waiting == 1 ? "s" : "") + " off.");
                 for (ServerPlayer member : player.server.getPlayerList().getPlayers()) {
                     WishTypes27.sync(member);
                     BannerPoolServerNet.send(member);
+                    com.cobbleserverutils.quest.QuestTestService67.send(member);
                 }
             } catch (IllegalArgumentException | IOException error) {
                 view.message = error.getMessage();

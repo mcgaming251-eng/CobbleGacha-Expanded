@@ -1,262 +1,250 @@
 package com.cobbleserverutils.quest;
 
+import com.cobbleserverutils.client.NeonSkin.Tone;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 
+/** Where everything in the quest workshop sits; drawing and clicking both read it. */
 public final class QuestEditorLayout11 {
-   public final int x;
-   public final int y;
-   public final int w;
-   public final int h;
-   public final int detailX;
-   public final int detailW;
-   public int bodyY;
-   public final List<QuestEditorLayout11.Control> controls = new ArrayList<>();
-   private static final int BLUE = -14139815;
-   private static final int GREEN = -14395572;
-   private static final int PURPLE = -12241064;
-   private static final int RED = -10341053;
+   /** Quests on one page of the list, and filters shown at once. */
+   public static final int ROWS = 8, FILTERS = 6;
+   private static final List<String> DURATIONS = List.of("ALL", "DAILY", "WEEKLY", "MONTHLY", "EVENT");
+   private static final List<String> MODES = List.of("", "ITEM", "COBBLEMON", "WAIFU", "MIXED");
+   private static final List<String> TABS = List.of("OBJECTIVE", "GLOBAL", "TOOLS");
+   private static final int LIST = 264;
    public static String durationFilter = "ALL";
 
-   public QuestEditorLayout11(int var1, int var2) {
-      this.w = Math.min(940, var1 - 24);
-      this.h = Math.min(640, var2 - 20);
-      this.x = (var1 - this.w) / 2;
-      this.y = (var2 - this.h) / 2;
-      this.bodyY = this.y + 154;
-      this.detailX = this.x + 284;
-      this.detailW = this.w - 300;
+   public final int x, y, w, h;
+   /** The right-hand page: its left edge and width inside the frame, and its top. */
+   public final int left, inner, top;
+   public final List<Control> controls = new ArrayList<>();
+
+   private QuestEditorLayout11(int width, int height, boolean wide) {
+      w = Math.min(940, width - 24);
+      h = Math.min(640, height - 20);
+      x = (width - w) / 2;
+      y = (height - h) / 2;
+      top = y + 56;
+      left = x + (wide ? 40 : LIST + 40);
+      inner = x + w - 32 - left;
    }
 
-   private void add(String var1, String var2, int var3, int var4, int var5, boolean var6, int var7) {
-      this.controls.add(new QuestEditorLayout11.Control(var1, var2, var3, var4, var5, 26, var6, var7));
+   int bottom() { return y + h - 54; }
+   int listX() { return x + 16; }
+   int listW() { return LIST; }
+
+   private void add(String id, String label, int x, int y, int w, boolean enabled, Tone tone) { add(id, label, x, y, w, 26, enabled, tone, false); }
+   private void add(String id, String label, int x, int y, int w, int h, boolean enabled, Tone tone, boolean chosen) {
+      controls.add(new Control(id, label, x, y, w, h, enabled, tone, chosen));
    }
 
-   public static QuestEditorLayout11 build(QuestView67.Editor var0, int var1, int var2, int var3, int var4, int var5, String var6, String var7, boolean var8) {
-      QuestEditorLayout11 var9 = new QuestEditorLayout11(var4, var5);
-      var9.bodyY = var9.y + 76;
-      var9.add("CLOSE", "CLOSE", var9.x + var9.w - 116, var9.y + var9.h - 40, 100, true, -14139815);
-      if (var0 == null) {
-         return QuestWish52.layout(var9, var0, var1, var6);
-      } else {
-         List var10 = visible(var0);
-         int var11 = var0.quests.size();
-         int var12 = Math.max(1, (var10.size() + 4) / 5);
-         var2 = Math.max(0, Math.min(var2, var12 - 1));
-         var9.add("ADD", "+ NEW QUEST", var9.x + 24, var9.bodyY + 34, 236, var11 < 128, -14395572);
+   static boolean wide(String tab) { return tab.equals("GLOBAL") || tab.equals("TOOLS"); }
 
-         for (int var13 = 0; var13 < 5; var13++) {
-            var9.add(
-               "DURATION:" + List.of("ALL", "DAILY", "WEEKLY", "MONTHLY", "EVENT").get(var13),
-               List.of("ALL", "DAY", "WEEK", "MONTH", "EVENT").get(var13),
-               var9.x + 24 + var13 * 48,
-               var9.bodyY + 68,
-               44,
-               true,
-               durationFilter.equals(List.of("ALL", "DAILY", "WEEKLY", "MONTHLY", "EVENT").get(var13)) ? -14395572 : -14139815
-            );
-         }
+   public static QuestEditorLayout11 build(QuestView67.Editor draft, int selected, int page, int firstFilter, int width, int height, String tab, String category, boolean picking) {
+      var l = new QuestEditorLayout11(width, height, wide(tab) && !picking);
+      int foot = l.y + l.h - 42;
+      l.add("CLOSE", "Close", l.x + l.w - 116, foot, 100, true, Tone.RED);
+      if (draft == null) return l;
+      l.add("SAVE", "Save all", l.x + l.w - 244, foot, 120, true, Tone.MINT);
+      String[] names = {"Quests", "Timetable", "Budget and resets"};
+      int[] widths = {100, 110, 150};
+      int at = l.x + l.w - 16 - 100 - 110 - 150 - 12;
+      for (int i = 0; i < 3; i++) {
+         boolean here = i == 0 ? picking || !wide(tab) : !picking && tab.equals(TABS.get(i));
+         l.add("TAB:" + TABS.get(i), names[i], at, l.y + 14, widths[i], 26, true, here ? Tone.MINT : Tone.ICE, here);
+         at += widths[i] + 6;
+      }
+      if (!picking && tab.equals("GLOBAL")) l.timetable(draft);
+      else if (!picking && tab.equals("TOOLS")) l.tools(draft);
+      else {
+         l.list(draft, selected, page);
+         QuestDefinition67 quest = visible(draft).contains(selected) ? draft.quests.get(selected) : null;
+         if (picking) l.picker(category);
+         else if (quest != null && tab.equals("FILTERS")) l.filters(quest, firstFilter);
+         else if (quest != null) l.quest(quest, draft.quests.size());
+      }
+      return l;
+   }
 
-         for (int var25 = 0; var25 < 5 && var2 * 5 + var25 < var10.size(); var25++) {
-            int var14 = (Integer)var10.get(var2 * 5 + var25);
-            QuestDefinition67 var15 = var0.quests.get(var14);
-            var9.controls
-               .add(
-                  new QuestEditorLayout11.Control(
-                     "ROW:" + var14, var15.title, var9.x + 24, var9.bodyY + 104 + var25 * 56, 236, 48, true, QuestThemes14.base(var15.cycle)
-                  )
-               );
-         }
-
-         int var26 = var9.y + var9.h - 112;
-         var9.add("TAB:GLOBAL", "SCHEDULE", var9.x + 24, var26 - 36, 112, true, var6.equals("GLOBAL") ? -12241064 : -14139815);
-         var9.add("TAB:TOOLS", "REWARDS / RESET", var9.x + 144, var26 - 36, 116, true, var6.equals("TOOLS") ? -12241064 : -14139815);
-         var9.add("PREV", "<", var9.x + 24, var26, 40, var2 > 0, -14139815);
-         var9.add("NEXT", ">", var9.x + 220, var26, 40, var2 + 1 < var12, -14139815);
-         var9.add("COPY", "DUPLICATE", var9.x + 24, var26 + 34, 112, !var10.isEmpty() && var11 < 128, -14139815);
-         var9.add("DELETE", "DELETE", var9.x + 148, var26 + 34, 112, !var10.isEmpty(), -10341053);
-         var9.add("SAVE", "SAVE ALL", var9.x + var9.w - 254, var9.y + var9.h - 40, 130, true, -14395572);
-         int var27 = var9.detailX + 14;
-         int var28 = var9.bodyY;
-         if (var8) {
-            int var29 = 0;
-
-            for (String var33 : QuestCatalog12.CATEGORIES) {
-               var9.add("CAT:" + var33, var33, var27 + var29 * 148, var28 + 38, 140, true, var33.equals(var7) ? -14395572 : -14139815);
-               var29++;
-            }
-
-            int var31 = 0;
-
-            for (int var34 = 0; var34 < QuestCatalog12.TEMPLATES.size(); var34++) {
-               if (QuestCatalog12.TEMPLATES.get(var34).category().equals(var7)) {
-                  QuestCatalog12.Template var36 = QuestCatalog12.TEMPLATES.get(var34);
-                  var9.controls
-                     .add(
-                        new QuestEditorLayout11.Control(
-                           "PICK:" + var34, var36.title(), var27 + var31 % 2 * 300, var28 + 94 + var31 / 2 * 82, 288, 70, true, -14139815
-                        )
-                     );
-                  var31++;
-               }
-            }
-
-            var9.add("PICK_CANCEL", "BACK", var27, var28 + 434, 112, true, -14139815);
-            return QuestWish52.layout(var9, var0, var1, var6);
-         } else {
-            QuestDefinition67 var16 = var10.isEmpty() ? null : var0.quests.get(Math.max(0, Math.min(var1, var11 - 1)));
-            if (var6.equals("TOOLS")) {
-               var9.add("BUDGET", "MONTHLY REWARD BUDGET", var27, var28 + 94, 400, true, -14395572);
-               var9.add("RESET_CLAIMS", "RESET REWARD CLAIMS", var27, var28 + 234, 400, true, -12241064);
-               var9.add("RESET_ALL", "RESET ALL QUESTS + CLAIMS", var27, var28 + 360, 400, true, -10341053);
-               return QuestWish52.layout(var9, var0, var1, var6);
-            } else if (var6.equals("GLOBAL")) {
-               var9.add("TAB:SCHEDULE", "BACK TO QUEST", var27 + 420, var28 + 8, 172, var16 != null, -14139815);
-               var9.add("SYSTEM", "QUEST SYSTEM: " + (var0.enabled ? "ON" : "OFF"), var27, var28 + 68, 260, true, var0.enabled ? -14395572 : -10341053);
-               var9.cycle(var0.daily, "DAILY", var27, var28 + 132, false);
-               var9.cycle(var0.weekly, "WEEKLY", var27, var28 + 194, true);
-               var9.cycle(var0.monthly, "MONTHLY", var27, var28 + 256, false);
-               var9.add(
-                  "EVENT:ON", "EVENT QUESTS: " + (var0.event.enabled ? "ON" : "OFF"), var27, var28 + 320, 190, true, var0.event.enabled ? -14395572 : -10341053
-               );
-               var9.add("EVENT:START", "START: " + date(var0.event.startsAtEpochMs), var27, var28 + 368, 286, true, -14139815);
-               var9.add("EVENT:END", "END: " + date(var0.event.endsAtEpochMs), var27 + 300, var28 + 368, 286, true, -14139815);
-               return QuestWish52.layout(var9, var0, var1, var6);
-            } else {
-               int var17 = 0;
-
-               for (String var19 : List.of("OBJECTIVE", "FILTERS", "REWARDS", "SCHEDULE")) {
-                  var9.add(
-                     "TAB:" + var19,
-                     var19.equals("SCHEDULE") ? "QUEST SCHEDULE" : var19,
-                     var27 + var17 * 148,
-                     var28 + 8,
-                     140,
-                     true,
-                     var6.equals(var19) ? -14395572 : -14139815
-                  );
-                  var17++;
-               }
-
-               if (var6.equals("SCHEDULE") && var16 != null) {
-                  var9.add("CYCLE", "DURATION: " + var16.cycle + " >", var27, var28 + 166, 286, true, QuestThemes14.base(var16.cycle));
-                  var9.add("EDIT:WEIGHT", "SELECTION WEIGHT: " + var16.weight, var27, var28 + 254, 286, !var16.cycle.equals("EVENT"), -14139815);
-                  var9.add("EDIT:ID", "INTERNAL ID: " + var16.id, var27, var28 + 352, var9.detailW - 28, true, -14139815);
-                  var9.add("TAB:GLOBAL", "OPEN GLOBAL SCHEDULE", var27, var28 + 428, 286, true, -12241064);
-                  return QuestWish52.layout(var9, var0, var1, var6);
-               } else if (var16 == null) {
-                  return QuestWish52.layout(var9, var0, var1, var6);
-               } else {
-                  if (var6.equals("OBJECTIVE")) {
-                     var9.add("TYPE", "CHANGE OBJECTIVE", var27 + 346, var28 + 74, 246, true, -12241064);
-                     var9.add("EDIT:TITLE", var16.title, var27, var28 + 148, var9.detailW - 28, true, -14139815);
-                     var9.add("EDIT:DESCRIPTION", var16.description, var27, var28 + 218, var9.detailW - 28, true, -14139815);
-                     var9.add("TARGET-", "-", var27, var28 + 296, 32, var16.target > 1, -14139815);
-                     var9.add("EDIT:TARGET", "GOAL: " + var16.target, var27 + 42, var28 + 296, 190, true, -14139815);
-                     var9.add("TARGET+", "+", var27 + 242, var28 + 296, 32, var16.target < 1000000, -14139815);
-                     var9.add(
-                        "ENABLED", var16.enabled ? "QUEST ENABLED" : "QUEST PAUSED", var27 + 346, var28 + 296, 246, true, var16.enabled ? -14395572 : -10341053
-                     );
-                     var9.add("TAB:REWARDS", "NEXT: SET REWARDS", var27, var28 + 406, 260, true, -14395572);
-                  } else if (var6.equals("REWARDS")) {
-                     var9.add("EDIT:RSTONE", "WISHSTONE: " + var16.rewardWishstone, var27 + 64, var28 + 94, 400, true, -14395572);
-                     var9.add("EDIT:RWISH", "WISHES: " + var16.rewardWishes, var27 + 64, var28 + 158, 400, true, -14139815);
-                     var9.add("EDIT:RLIGHT", "WISHLIGHT: " + var16.rewardWishlight, var27 + 64, var28 + 222, 400, true, -14139815);
-                     var9.add("EDIT:RPRISM", "WISHPRISM: " + var16.rewardWishprism, var27 + 64, var28 + 286, 400, true, -12241064);
-                     var9.add(
-                        "EXTRA_REWARD",
-                        var16.extraReward == null ? "+ ADD POKEMON / ITEM REWARD" : "EDIT: " + var16.extraReward.name,
-                        var27,
-                        var28 + 364,
-                        430,
-                        true,
-                        -14395572
-                     );
-                     if (var16.extraReward != null) {
-                        var9.add("REMOVE_REWARD", "REMOVE", var27 + 444, var28 + 364, 148, true, -10341053);
-                     }
-                  } else if (var6.equals("FILTERS") && QuestCatalog12.pokemonFilters(var16.type)) {
-                     var3 = Math.max(0, Math.min(var3, Math.max(0, var16.conditions.size() - 4)));
-
-                     for (int var32 = 0; var32 < 4 && var3 + var32 < var16.conditions.size(); var32++) {
-                        int var35 = var3 + var32;
-                        int var20 = var28 + 118 + var32 * 58;
-                        QuestDefinition67.Condition var21 = var16.conditions.get(var35);
-                        var9.add("KEY:" + var35, var21.key + " v", var27, var20, 112, true, -12241064);
-                        boolean var22 = var21.key.equals("MIN_LEVEL") || var21.key.equals("MAX_LEVEL") || var21.key.equals("SHINY");
-                        var9.add("OP:" + var35, var21.operator + (var22 ? "" : " v"), var27 + 120, var20, 104, !var22, -14139815);
-                        var9.add(
-                           "VALUE:" + var35,
-                           var21.value.isBlank() ? "SELECT VALUE..." : var21.value + " v",
-                           var27 + 232,
-                           var20,
-                           var9.detailW - 300,
-                           true,
-                           -14139815
-                        );
-                        var9.add("REMOVE:" + var35, "X", var9.detailX + var9.detailW - 42, var20, 28, true, -10341053);
-                     }
-
-                     var9.add("CONDITION", "+ ADD FILTER", var27, var28 + 390, 180, var16.conditions.size() < 16, -14395572);
-                     var9.add("UP", "^", var27 + 202, var28 + 390, 40, var3 > 0, -14139815);
-                     var9.add("DOWN", "V", var27 + 252, var28 + 390, 40, var3 + 4 < var16.conditions.size(), -14139815);
-                  }
-
-                  return QuestWish52.layout(var9, var0, var1, var6);
-               }
-            }
-         }
+   private void list(QuestView67.Editor draft, int selected, int page) {
+      var shown = visible(draft);
+      int lx = listX() + 12, lw = LIST - 24, pages = pages(draft);
+      page = Math.max(0, Math.min(page, pages - 1));
+      add("ADD", "+ New quest", lx, top + 12, lw - 100, draft.quests.size() < QuestCatalog12.MOST, Tone.MINT);
+      add("SCOPE", QuestCatalog12.allModes ? "All modes" : "This mode", lx + lw - 94, top + 12, 94, true, QuestCatalog12.allModes ? Tone.GOLD : Tone.ICE);
+      String[] names = {"All", "Day", "Week", "Month", "Event"};
+      for (int i = 0; i < 5; i++) {
+         boolean here = durationFilter.equals(DURATIONS.get(i));
+         add("DURATION:" + DURATIONS.get(i), names[i], lx + i * 49, top + 44, 44, 22, true, here ? Tone.MINT : Tone.ICE, here);
+      }
+      for (int i = 0; i < ROWS && page * ROWS + i < shown.size(); i++) {
+         int index = shown.get(page * ROWS + i);
+         add("ROW:" + index, "", lx, top + 74 + i * 48, lw, 44, true, QuestThemes14.neon(draft.quests.get(index).cycle), index == selected);
+      }
+      if (pages > 1) {
+         add("PREV", "<", lx, bottom() - 34, 40, page > 0, Tone.ICE);
+         add("NEXT", ">", lx + lw - 40, bottom() - 34, 40, page + 1 < pages, Tone.ICE);
       }
    }
 
-   public static List<Integer> visible(QuestView67.Editor var0) {
-      ArrayList var1 = new ArrayList();
+   /** One page with everything about a quest, from what players do to where it shows. */
+   private void quest(QuestDefinition67 quest, int count) {
+      int end = left + inner;
+      add("ENABLED", quest.enabled ? "Switched on" : "Paused", end - 112, top + 18, 112, true, quest.enabled ? Tone.MINT : Tone.RED);
 
-      for (int var2 = 0; var2 < var0.quests.size(); var2++) {
-         if (durationFilter.equals("ALL") || durationFilter.equals(var0.quests.get(var2).cycle)) {
-            var1.add(var2);
-         }
+      int y = top + 88;
+      add("TYPE", "", left, y, 230, 28, true, Tone.ICE, false);
+      add("TARGET-", "-", left + 242, y, 28, 28, quest.target > 1, Tone.ICE, false);
+      add("EDIT:TARGET", String.valueOf(quest.target), left + 274, y, 92, 28, true, Tone.ICE, false);
+      add("TARGET+", "+", left + 370, y, 28, 28, quest.target < 1000000, Tone.ICE, false);
+      int filters = quest.conditions.size();
+      boolean can = !QuestFilters.keys(quest.type).isEmpty();
+      add("TAB:FILTERS", !can ? "Everything counts" : filters == 0 ? "Everything counts >" : filters == 1 ? "1 filter >" : filters + " filters >",
+         left + 410, y, inner - 410, 28, can, filters > 0 ? Tone.GOLD : Tone.ICE, false);
+
+      y = top + 144;
+      add("EDIT:TITLE", "", left, y, 200, true, Tone.ICE);
+      add("EDIT:DESCRIPTION", "", left + 208, y, inner - 208, true, Tone.ICE);
+
+      y = top + 198;
+      int box = (inner - 24) / 4;
+      String[] rewards = {"RSTONE", "RWISH", "RLIGHT", "RPRISM"};
+      for (int i = 0; i < 4; i++) add("EDIT:" + rewards[i], "", left + i * (box + 8), y, box, 36, true, Tone.ICE, false);
+      add("EXTRA_REWARD", quest.extraReward == null ? (QuestCatalog12.pokemonObjectives ? "+ Add an item or Pokemon" : "+ Add an item") : quest.extraReward.quantity + "x " + quest.extraReward.name,
+         left, y + 42, 260, true, quest.extraReward == null ? Tone.ICE : Tone.VIOLET);
+      if (quest.extraReward != null) add("REMOVE_REWARD", "Remove", left + 268, y + 42, 80, true, Tone.RED);
+      if (quest.rewardWishes > 0 && !com.cobbleserverutils.client.WishClient27.regularOnly()) add("REWARD_WISH_TYPE", "", end - 190, y + 42, 190, true, Tone.ICE);
+
+      y = top + 294;
+      String[] cycles = {"Daily", "Weekly", "Monthly", "Event"};
+      for (int i = 0; i < 4; i++) {
+         String cycle = DURATIONS.get(i + 1);
+         boolean here = cycle.equals(quest.cycle);
+         add("CYCLE:" + cycle, cycles[i], left + i * 88, y, 82, 26, true, here ? QuestThemes14.neon(cycle) : Tone.ICE, here);
+      }
+      if (!quest.cycle.equals("EVENT")) add("EDIT:WEIGHT", "Chance to be picked: " + quest.weight, end - 200, y, 200, true, Tone.ICE);
+
+      y = top + 348;
+      int step = (inner + 6) / 5;
+      String mode = quest.mode == null ? "" : quest.mode;
+      for (int i = 0; i < 5; i++) {
+         boolean here = MODES.get(i).equals(mode);
+         add("MODE:" + MODES.get(i), modeName(MODES.get(i)), left + i * step, y, step - 6, 26, true, here ? Tone.MINT : Tone.ICE, here);
       }
 
-      return var1;
+      y = bottom() - 38;
+      add("COPY", "Duplicate", left, y, 110, count < QuestCatalog12.MOST, Tone.VIOLET);
+      add("DELETE", "Delete", left + 118, y, 110, true, Tone.RED);
+      add("EDIT:ID", quest.id, end - 340, y, 340, true, Tone.ICE);
    }
 
-   public static String date(long var0) {
-      return var0 <= 0L ? "SET UTC DATE" : Instant.ofEpochMilli(var0).toString().substring(0, 16);
-   }
-
-   private void cycle(QuestView67.Cycle var1, String var2, int var3, int var4, boolean var5) {
-      this.add(var2 + ":ON", var2 + ": " + (var1.enabled ? "ON" : "OFF"), var3, var4, 100, true, var1.enabled ? QuestThemes14.base(var2) : -10341053);
-      this.add(var2 + ":-", "-", var3 + 108, var4, 24, var1.questsPerCycle > 1, -14139815);
-      this.add(var2 + ":COUNT", "SLOTS: " + var1.questsPerCycle, var3 + 140, var4, 76, true, -14139815);
-      this.add(var2 + ":+", "+", var3 + 224, var4, 24, var1.questsPerCycle < 64, -14139815);
-      this.add(var2 + ":HOUR", "UTC: " + var1.resetHourUtc + ":00", var3 + 256, var4, 96, true, -14139815);
-      if (var5) {
-         this.add(
-            var2 + ":DAY",
-            List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").get(Math.max(0, Math.min(6, var1.resetDay - 1))),
-            var3 + 360,
-            var4,
-            60,
-            true,
-            -12241064
-         );
+   private void filters(QuestDefinition67 quest, int first) {
+      first = Math.max(0, Math.min(first, Math.max(0, quest.conditions.size() - FILTERS)));
+      for (int i = 0; i < FILTERS && first + i < quest.conditions.size(); i++) {
+         int index = first + i, y = top + 148 + i * 36;
+         var condition = quest.conditions.get(index);
+         boolean free = QuestFilters.operator(condition.key).isEmpty(), blank = condition.value.isBlank();
+         add("KEY:" + index, QuestFilterLists.name(condition.key), left, y, 130, true, Tone.VIOLET);
+         add("OP:" + index, QuestFilterLists.operator(condition.operator), left + 138, y, 90, free, Tone.ICE);
+         add("VALUE:" + index, blank ? "Choose..." : condition.value, left + 236, y, inner - 236 - 38, true, blank ? Tone.GOLD : Tone.ICE);
+         add("REMOVE:" + index, "X", left + inner - 30, y, 30, true, Tone.RED);
       }
-   }
-
-   public static List<QuestEditorLayout11.Control> textControls(int var0, int var1) {
-      int var2 = (var0 - 560) / 2;
-      int var3 = (var1 - 156) / 2;
-      return List.of(
-         new QuestEditorLayout11.Control("APPLY", "APPLY", var2 + 306, var3 + 112, 110, 26, true, -14395572),
-         new QuestEditorLayout11.Control("CANCEL", "CANCEL", var2 + 428, var3 + 112, 110, 26, true, -14139815)
-      );
-   }
-
-   public record Control(String id, String label, int x, int y, int w, int h, boolean enabled, int color) {
-      public boolean contains(double var1, double var3) {
-         return var1 >= this.x && var1 < this.x + this.w && var3 >= this.y && var3 < this.y + this.h;
+      int y = top + 148 + FILTERS * 36 + 8;
+      add("CONDITION", "+ Add a filter", left, y, 160, quest.conditions.size() < 16, Tone.MINT);
+      if (quest.conditions.size() > FILTERS) {
+         add("UP", "^", left + 172, y, 40, first > 0, Tone.ICE);
+         add("DOWN", "v", left + 218, y, 40, first + FILTERS < quest.conditions.size(), Tone.ICE);
       }
+      add("TAB:OBJECTIVE", "< Back to the quest", left, bottom() - 38, 180, true, Tone.ICE);
+   }
+
+   private void picker(String category) {
+      String chosen = QuestCatalog12.offered(category) ? category : "ADVENTURE";
+      var offered = QuestCatalog12.CATEGORIES.stream().filter(QuestCatalog12::offered).toList();
+      int step = (inner + 6) / offered.size(), at = 0;
+      for (String name : offered) {
+         boolean here = name.equals(chosen);
+         add("CAT:" + name, name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT), left + at++ * step, top + 44, step - 6, 28, true, here ? Tone.MINT : Tone.ICE, here);
+      }
+      int card = (inner - 10) / 2, i = 0;
+      for (int t = 0; t < QuestCatalog12.TEMPLATES.size(); t++) {
+         var template = QuestCatalog12.TEMPLATES.get(t);
+         if (!template.category().equals(chosen) || !QuestCatalog12.offered(template)) continue;
+         add("PICK:" + t, "", left + i % 2 * (card + 10), top + 86 + i / 2 * 72, card, 64, true, Tone.ICE, false);
+         i++;
+      }
+      add("PICK_CANCEL", "< Back", left, bottom() - 38, 112, true, Tone.ICE);
+   }
+
+   static int timeRow(int index) { return 102 + index * 70; }
+
+   private void timetable(QuestView67.Editor draft) {
+      add("SYSTEM", draft.enabled ? "Quests are on" : "Quests are off", left + inner - 150, top + 18, 150, true, draft.enabled ? Tone.MINT : Tone.RED);
+      var cycles = List.of(draft.daily, draft.weekly, draft.monthly);
+      for (int i = 0; i < 3; i++) {
+         var cycle = cycles.get(i);
+         String id = DURATIONS.get(i + 1);
+         int y = top + timeRow(i) + 8;
+         add(id + ":ON", cycle.enabled ? "On" : "Off", left + 270, y, 70, true, cycle.enabled ? Tone.MINT : Tone.RED);
+         add(id + ":-", "-", left + 362, y, 28, cycle.questsPerCycle > 1, Tone.ICE);
+         add(id + ":COUNT", cycle.questsPerCycle + (cycle.questsPerCycle == 1 ? " quest" : " quests"), left + 394, y, 92, true, Tone.ICE);
+         add(id + ":+", "+", left + 490, y, 28, cycle.questsPerCycle < 64, Tone.ICE);
+         if (i == 1) add(id + ":DAY", List.of("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").get(Math.max(0, Math.min(6, cycle.resetDay - 1))),
+            left + inner - 236, y, 108, true, Tone.VIOLET);
+         add(id + ":HOUR", String.format(Locale.ROOT, "%02d:00 UTC", cycle.resetHourUtc), left + inner - 120, y, 120, true, Tone.ICE);
+      }
+      int y = top + timeRow(3) + 8;
+      add("EVENT:ON", draft.event.enabled ? "On" : "Off", left + 270, y, 70, true, draft.event.enabled ? Tone.MINT : Tone.RED);
+      add("EVENT:START", draft.event.startsAtEpochMs <= 0 ? "Set the start" : "From " + date(draft.event.startsAtEpochMs).replace('T', ' '), left + 362, y, 236, true, Tone.ICE);
+      add("EVENT:END", draft.event.endsAtEpochMs <= 0 ? "Set the end" : "To " + date(draft.event.endsAtEpochMs).replace('T', ' '), left + inner - 236, y, 236, true, Tone.ICE);
+   }
+
+   static int toolRow(int index) { return 66 + index * 92; }
+
+   private void tools(QuestView67.Editor draft) {
+      int at = left + inner - 220, missing = missing(draft).size();
+      add("BUDGET", "Set the budget", at, top + toolRow(0) + 28, 220, true, Tone.MINT);
+      add("RESTORE", missing == 0 ? "Nothing is missing" : "Add " + missing + (missing == 1 ? " quest" : " quests"), at, top + toolRow(1) + 28, 220, missing > 0, Tone.MINT);
+      add("RESET_CLAIMS", "Reset reward claims", at, top + toolRow(2) + 28, 220, true, Tone.RED);
+      add("RESET_ALL", "Start all quests over", at, top + toolRow(3) + 28, 220, true, Tone.RED);
+   }
+
+   /** Quests of this mode's preset that were deleted here. */
+   static List<QuestDefinition67> missing(QuestView67.Editor draft) {
+      if (QuestCatalog12.editorMode.isEmpty()) return List.of();
+      var known = new HashSet<String>();
+      for (var quest : draft.quests) known.add(quest.id);
+      return QuestStarterPack17.quests(QuestCatalog12.editorMode).stream().filter(quest -> !known.contains(quest.id))
+         .limit(Math.max(0, QuestCatalog12.MOST - draft.quests.size())).toList();
+   }
+
+   static String modeName(String mode) {
+      return mode == null || mode.isEmpty() ? "Every mode" : mode.charAt(0) + mode.substring(1).toLowerCase(Locale.ROOT);
+   }
+
+   public static int pages(QuestView67.Editor draft) { return Math.max(1, (visible(draft).size() + ROWS - 1) / ROWS); }
+
+   public static List<Integer> visible(QuestView67.Editor draft) {
+      var found = new ArrayList<Integer>();
+      for (int i = 0; i < draft.quests.size(); i++) {
+         var quest = draft.quests.get(i);
+         if ((durationFilter.equals("ALL") || durationFilter.equals(quest.cycle)) && QuestCatalog12.shown(quest)) found.add(i);
+      }
+      return found;
+   }
+
+   public static String date(long time) { return time <= 0 ? "SET UTC DATE" : Instant.ofEpochMilli(time).toString().substring(0, 16); }
+
+   public static List<Control> textControls(int width, int height) {
+      int x = (width - 560) / 2, y = (height - 156) / 2;
+      return List.of(new Control("APPLY", "Apply", x + 306, y + 112, 110, 26, true, Tone.MINT, false),
+         new Control("CANCEL", "Cancel", x + 428, y + 112, 110, 26, true, Tone.RED, false));
+   }
+
+   public record Control(String id, String label, int x, int y, int w, int h, boolean enabled, Tone tone, boolean chosen) {
+      public boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
    }
 }

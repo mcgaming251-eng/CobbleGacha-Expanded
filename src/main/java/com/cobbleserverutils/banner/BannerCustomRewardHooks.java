@@ -83,7 +83,7 @@ public final class BannerCustomRewardHooks {
                ? csv(props.getProperty(var8 + "pokemon." + var9, ""))
                : List.of();
             // Items from mods that are not installed are skipped, so the rest of the tier still pays out.
-            List var11 = available(var1, BannerItemStacks.splitItems(props.getProperty(var8 + "items." + var9, "")));
+            List var11 = available(var1, com.cobbleserverutils.mode.ModeRules.items(props.getProperty(var8 + "items." + var9, "")));
             Map<String,int[]> var12 = parseAmountMap(props.getProperty(var8 + "itemAmounts." + var9, ""));
             if (var10.isEmpty() && var11.isEmpty()) {
                return null;

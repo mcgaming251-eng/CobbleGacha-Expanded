@@ -901,7 +901,7 @@ final class ResonanceMenu {
         daily(owner, s, state, "hub", at[0], at[1], 196);
         at[0] += 204;
         if (WishClient27.companionMode()) shortcut(at, left, right, "Constellations", "star_lit", ConstellationScreen::open);
-        shortcut(at, left, right, "Old UI", "rotate", UiStyle36::toggle);
+        if (CardGallery.available()) shortcut(at, left, right, "Card Gallery", "gallery", CardGallery::open);
     }
 
     private static void go(WishHud30.Ui u, String page) {

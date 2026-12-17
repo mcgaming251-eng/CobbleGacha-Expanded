@@ -12,7 +12,6 @@ public final class PackShow {
     private static final int[] INK = {0x7dfaff,0xe0a4ff,0xffdf4a,0xff5e79,0xffffff};
     private static double unit(double x) {return Math.max(0,Math.min(1,x));}
     private static double smooth(double x) {x=unit(x);return x*x*(3-2*x);}
-    private static double mix(double a,double b,double t){return a+(b-a)*t;}
     private static double bump(double t,double at,double width){
         double u=(t-at)/width;
         return Math.exp(-u*u);

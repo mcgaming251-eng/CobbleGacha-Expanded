@@ -30,7 +30,7 @@ public final class RewardSafety {
                 return "This banner is unavailable in the current gacha mode. No wishes or pity were spent.";
             }
             String prefix="banner."+banner.id+".";
-            var tuning=BannerTuning.read(banner.id);BannerTuning.effectiveWeights(tuning);
+            var tuning=BannerTuning.live(banner.id);BannerTuning.effectiveWeights(tuning);
             boolean pokemonEnabled = com.cobbleserverutils.mode.GachaProfiles.usesPokemon();
             if (!Boolean.parseBoolean(properties.getProperty(prefix+"customPools","false"))) {
                 return pokemonEnabled ? null : "This banner needs an item reward table. No wishes or pity were spent.";
@@ -42,7 +42,7 @@ public final class RewardSafety {
                     ? Arrays.stream(properties.getProperty(prefix+"pokemon."+tier,"").split(",")).map(String::trim).filter(s->!s.isEmpty()).toList()
                     : List.of();
                 // Unknown items (a mod that is not installed) are skipped at roll time rather than refusing the pull.
-                var items=com.cobbleserverutils.banner.BannerCustomRewardHooks.available(p,BannerItemStacks.splitItems(properties.getProperty(prefix+"items."+tier,"")));
+                var items=com.cobbleserverutils.banner.BannerCustomRewardHooks.available(p,com.cobbleserverutils.mode.ModeRules.items(properties.getProperty(prefix+"items."+tier,"")));
                 if(mons.isEmpty()&&items.isEmpty()){missing.add(tier);continue;}
                 for(String mon:mons){String base=PokemonVariantCatalog24.baseId(mon).trim().toLowerCase(Locale.ROOT);String id=base.contains(":")?base:"cobblemon:"+base;
                     if(com.cobblemon.mod.common.api.pokemon.PokemonSpecies.getByIdentifier(net.minecraft.resources.ResourceLocation.parse(id))==null)

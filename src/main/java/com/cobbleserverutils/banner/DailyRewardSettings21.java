@@ -59,7 +59,7 @@ public final class DailyRewardSettings21 {
    }
 
    public static synchronized ItemStack rollReward(List<ItemReward> var0) {
-      List var1 = getRewards(var0);
+      List var1 = com.cobbleserverutils.mode.ModeRules.daily(getRewards(var0));
       ArrayList var2 = new ArrayList();
       ArrayList var3 = new ArrayList();
       long var4 = 0L;

@@ -13,7 +13,8 @@
     "CompanionStarsMixin",
     "CompanionInteractMixin",
     "ServerPacketInMixin",
-    "ServerPacketOutMixin"
+    "ServerPacketOutMixin",
+    "QuestStatMixin"
   ],
   "client": [
     "CompanionArmorRenderMixin",

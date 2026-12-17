@@ -35,11 +35,11 @@ public final class BannerCheck {
     public static List<Finding> run(Draft draft, Facts facts) {
         var found = new ArrayList<Finding>();
         if (facts.wrongMode) found.add(new Finding(Level.ERROR, "This banner belongs to another gacha mode, so players cannot use it.",
-                "Change the gacha mode in Server settings, or make a new banner for the mode you use now."));
+                "Its Pokemon or companions need another gacha mode. Change the mode in Setup, or make a banner with rewards for the mode you use now."));
         if (!facts.fault.isEmpty()) found.add(new Finding(Level.ERROR, "The rarity settings of this banner are damaged: " + facts.fault,
                 "Open \"Rarity weights\", correct the values there and click Save changes."));
         rewards(draft, facts, found);
-        tiers(draft, facts, found);
+        if (!facts.wrongMode) tiers(draft, facts, found);
         availability(draft, facts, found);
         found.sort(Comparator.comparing(Finding::level));
         return found;
@@ -189,10 +189,10 @@ public final class BannerCheck {
         };
         var config = BannerTuning.properties();
         String prefix = "banner." + facts.id + ".";
-        facts.wrongMode = !config.getProperty(prefix + "mode", "").isBlank() && !com.cobbleserverutils.mode.GachaProfiles.usesBanner(config, facts.id);
+        facts.wrongMode = !com.cobbleserverutils.mode.GachaProfiles.usesBanner(config, facts.id);
         facts.custom = Boolean.parseBoolean(config.getProperty(prefix + "customPools", "false"));
         try {
-            var tuning = BannerTuning.read(facts.id);
+            var tuning = BannerTuning.live(facts.id);
             facts.enabled = tuning.enabled;
             facts.ownWeights = tuning.custom;
             facts.weights = tuning.custom ? tuning.weights : tuning.defaultWeights;
@@ -201,7 +201,7 @@ public final class BannerCheck {
         }
         for (int i = 0; i < 5; i++) {
             String tier = BannerTierRules.TIERS[i];
-            facts.rewards[i] = BannerCustomRewardHooks.available(player, BannerItemStacks.splitItems(config.getProperty(prefix + "items." + tier, ""))).size();
+            facts.rewards[i] = BannerCustomRewardHooks.available(player, com.cobbleserverutils.mode.ModeRules.items(config.getProperty(prefix + "items." + tier, ""))).size();
             if (facts.pokemon) for (String mon : config.getProperty(prefix + "pokemon." + tier, "").split(",")) if (!mon.isBlank()) facts.rewards[i]++;
         }
         return facts;

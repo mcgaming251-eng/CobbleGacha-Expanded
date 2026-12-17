@@ -22,44 +22,14 @@ public final class PatchNetworkSync implements Opcodes {
         Map.entry("banner/BackgroundStore39", Set.of("add", "catalog", "bytes", "contains"))
     );
 
-    private static void addPreviewInput(ClassNode screen, String name, String descriptor, String hook, boolean drag) {
-        var existing = screen.methods.stream().filter(m -> m.name.equals(name) && m.desc.equals(descriptor)).findFirst();
-        var method = existing.orElseGet(() -> new MethodNode(ACC_PUBLIC, name, descriptor, null, null));
-        var intercept = new InsnList();
-        intercept.add(new VarInsnNode(ALOAD, 0));
-        intercept.add(new VarInsnNode(ILOAD, 5));
-        if (drag) intercept.add(new VarInsnNode(DLOAD, 6));
-        intercept.add(new MethodInsnNode(INVOKESTATIC, PREFIX + "client/WishHud30", hook,
-                drag ? "(Ljava/lang/Object;ID)Z" : "(Ljava/lang/Object;I)Z", false));
-        var fallback = new LabelNode();
-        intercept.add(new JumpInsnNode(IFEQ, fallback));
-        intercept.add(new InsnNode(ICONST_1));
-        intercept.add(new InsnNode(IRETURN));
-        intercept.add(fallback);
-        intercept.add(new FrameNode(F_SAME, 0, null, 0, null));
-        method.instructions.insert(intercept);
-        if (existing.isPresent()) return;
-        method.instructions.add(new VarInsnNode(ALOAD, 0));
-        method.instructions.add(new VarInsnNode(DLOAD, 1));
-        method.instructions.add(new VarInsnNode(DLOAD, 3));
-        method.instructions.add(new VarInsnNode(ILOAD, 5));
-        if (drag) {
-            method.instructions.add(new VarInsnNode(DLOAD, 6));
-            method.instructions.add(new VarInsnNode(DLOAD, 8));
-        }
-        method.instructions.add(new MethodInsnNode(INVOKESPECIAL, screen.superName, name, descriptor, false));
-        method.instructions.add(new InsnNode(IRETURN));
-        screen.methods.add(method);
-    }
-
     public static void main(String[] args) throws Exception {
         Path original = Path.of(args[0]);
         Path overlay = Path.of(args[1]);
         try (var jar = new ZipFile(original.toFile())) {
             var paths = new TreeSet<String>();
+            int modeHooks = 0;
             for (String name : METHODS.keySet()) paths.add(PREFIX + name + ".class");
             for(String name:List.of("HomeCommands","RtpCommand","ServerUtils"))paths.add(PREFIX+name+".class");
-            if (args.length == 2) paths.add(PREFIX + "GachaScreen.class");
             jar.stream().map(ZipEntry::getName)
                 .filter(name -> name.startsWith(PREFIX + "banner/") && name.endsWith(".class"))
                 .forEach(paths::add);
@@ -77,11 +47,6 @@ public final class PatchNetworkSync implements Opcodes {
                 new ClassReader(bytes).accept(node, 0);
                 var selected = METHODS.getOrDefault(node.name.substring(PREFIX.length()), Set.of());
                 int wrapped = 0;
-                if (node.name.equals(PREFIX + "GachaScreen")) {
-                    addPreviewInput(node, "method_25403", "(DDIDD)Z", "dragPreview", true);
-                    addPreviewInput(node, "method_25406", "(DDI)Z", "releasePreview", false);
-                    wrapped += 2;
-                }
                 for (var method : new ArrayList<>(node.methods)) {
                     // Fabric's library export belongs outside the world's datapacks folder too, where Minecraft holds the file open.
                     if(node.name.equals(PREFIX+"banner/BackgroundStore39"))for(var instruction:method.instructions.toArray())
@@ -103,6 +68,20 @@ public final class PatchNetworkSync implements Opcodes {
                     }
                     if(node.name.equals(PREFIX+"banner/BannerEditorServerNet")&&method.name.equals("appendToOrder")){
                         var hook=new InsnList();hook.add(new VarInsnNode(ALOAD,0));hook.add(new VarInsnNode(ALOAD,1));hook.add(new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/SchedulePolicy","markDraft","(Ljava/util/List;Ljava/lang/String;)V",false));method.instructions.insert(hook);wrapped++;
+                    }
+                    // The shared sources have these calls already; Fabric's older classes get them here.
+                    if(args.length==2&&node.name.equals(PREFIX+"banner/BannerEditorServerNet")&&method.name.equals("sendCatalog"))for(var instruction:method.instructions.toArray())
+                        if(instruction instanceof MethodInsnNode call&&call.name.equals("sendRaw")){method.instructions.insertBefore(call,new MethodInsnNode(INVOKESTATIC,PREFIX+"mode/ModeRules","catalog","(Ljava/lang/String;)Ljava/lang/String;",false));wrapped++;modeHooks++;}
+                    if(args.length==2&&node.name.equals(PREFIX+"banner/DailyRewardSettings21")&&method.name.equals("rollReward"))for(var instruction:method.instructions.toArray())
+                        if(instruction instanceof MethodInsnNode call&&call.name.equals("getRewards")){method.instructions.insert(call,new MethodInsnNode(INVOKESTATIC,PREFIX+"mode/ModeRules","daily","(Ljava/util/List;)Ljava/util/List;",false));wrapped++;modeHooks++;}
+                    if(args.length==2&&node.name.equals(PREFIX+"banner/BannerTestRuntime")){
+                        if(method.name.equals("isActiveRaw"))for(var instruction:method.instructions.toArray())if(instruction.getOpcode()==IRETURN){
+                            method.instructions.insertBefore(instruction,new VarInsnNode(ALOAD,0));method.instructions.insertBefore(instruction,new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/SchedulePolicy","active","(ZLjava/lang/Object;)Z",false));wrapped++;modeHooks++;
+                        }
+                        if(method.name.equals("upcomingBanners"))for(var instruction:method.instructions.toArray())if(instruction.getOpcode()==ARETURN){
+                            method.instructions.insertBefore(instruction,new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/SchedulePolicy","upcoming","(Ljava/util/List;)Ljava/util/List;",false));wrapped++;modeHooks++;
+                        }
+                        if(method.name.equals("activateNext")){method.instructions.clear();method.tryCatchBlocks.clear();if(method.localVariables!=null)method.localVariables.clear();method.instructions.add(new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/SchedulePolicy","activateNext","()Z",false));method.instructions.add(new InsnNode(IRETURN));wrapped++;modeHooks++;}
                     }
                     if(node.name.equals(PREFIX+"banner/BannerTestRuntime")){
                         if(method.name.equals("statusText")){method.instructions.clear();method.tryCatchBlocks.clear();if(method.localVariables!=null)method.localVariables.clear();method.instructions.add(new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/SchedulePolicy","status","()Ljava/lang/String;",false));method.instructions.add(new InsnNode(ARETURN));wrapped++;}
@@ -149,42 +128,6 @@ public final class PatchNetworkSync implements Opcodes {
                     if(node.name.equals(PREFIX+"ServerUtils"))for(var instruction:method.instructions.toArray())if(instruction instanceof LdcInsnNode literal&&literal.cst instanceof String value&&value.contains("/sethome")&&value.contains("/rtp")){
                         literal.cst="CobbleGacha Expanded initialized: banners, wishes and admin tools.";wrapped++;
                     }
-                    if (node.name.equals(PREFIX+"banner/BannerDirectHooks")) {
-                        if (args.length == 2 && method.name.equals("drawFeaturedPortraits")
-                                && method.desc.equals("(Lnet/minecraft/class_332;IIIIII)V")) {
-                            var header = new InsnList();
-                            var originalDraw = new LabelNode();
-                            header.add(new VarInsnNode(ALOAD, 0));
-                            for (int i = 1; i <= 4; i++) header.add(new VarInsnNode(ILOAD, i));
-                            header.add(new MethodInsnNode(INVOKESTATIC, PREFIX+"client/WishHud30", "legacyFeatured",
-                                "(Ljava/lang/Object;IIII)Z", false));
-                            header.add(new JumpInsnNode(IFEQ, originalDraw));
-                            header.add(new InsnNode(RETURN));
-                            header.add(originalDraw);
-                            header.add(new FrameNode(F_SAME, 0, null, 0, null));
-                            method.instructions.insert(header);
-                            wrapped++;
-                        }
-                        for (var instruction : method.instructions.toArray()) {
-                            if (instruction instanceof InvokeDynamicInsnNode dynamic) {
-                                for (int i = 0; i < dynamic.bsmArgs.length; i++) {
-                                    if (dynamic.bsmArgs[i] instanceof String text && text.contains(" POKEMON + RATES")) {
-                                        dynamic.bsmArgs[i] = text.replace(" POKEMON + RATES", " REWARDS");
-                                        wrapped++;
-                                    }
-                                }
-                            }
-                            if (!(instruction instanceof LdcInsnNode literal) || !(literal.cst instanceof String label)) continue;
-                            String replacement = switch (label) {
-                                case "VIEW POKEMON + RATES" -> "VIEW REWARDS";
-                                case "TIER RATE SHOWN - INDIVIDUAL POKEMON ODDS BELOW" -> "TIER AND INDIVIDUAL REWARD ODDS";
-                                case "COMMON TIER IS ITEM ONLY - RARE+ POKEMON BELOW" -> "SERVER CONFIGURED POOL - SERVER CALCULATED RATES";
-                                case "SYNCING POKEMON POOLS FROM SERVER..." -> "SYNCING REWARDS FROM SERVER...";
-                                default -> label.replace(" POKEMON + RATES", " REWARDS");
-                            };
-                            if (!replacement.equals(label)) { literal.cst = replacement; wrapped++; }
-                        }
-                    }
                     if (node.name.equals(PREFIX+"banner/BannerPoolServerNet") && method.name.equals("appendCustomTier")) {
                         var hook=new InsnList();hook.add(new VarInsnNode(ALOAD,1));hook.add(new VarInsnNode(ILOAD,2));hook.add(new VarInsnNode(DLOAD,4));hook.add(new MethodInsnNode(INVOKESTATIC,PREFIX+"machine/BannerTuning","poolChance","(Ljava/lang/Object;ID)D",false));hook.add(new VarInsnNode(DSTORE,4));method.instructions.insert(hook);wrapped++;
                     }
@@ -223,6 +166,7 @@ public final class PatchNetworkSync implements Opcodes {
                     Files.write(output, writer.toByteArray());
                 }
             }
+            if (args.length == 2 && modeHooks < 5) throw new IllegalStateException("Missing gacha mode hooks: " + modeHooks);
         }
         if (args.length == 3) {
             Path destination = Path.of(args[2]);

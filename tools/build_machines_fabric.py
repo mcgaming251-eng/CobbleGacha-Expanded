@@ -22,7 +22,7 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
         import io
         seen = set()
         for file in api.namelist():
-            if any(name in file for name in ('fabric-command-api-v2-', 'fabric-item-group-api-v1-', 'fabric-rendering-v1-', 'fabric-api-base-', 'fabric-lifecycle-events-v1-', 'fabric-object-builder-api-v1-', 'fabric-networking-api-v1-', 'fabric-events-interaction-v0-', 'fabric-entity-events-v1-', 'fabric-message-api-v1-')) and file.endswith('.jar'):
+            if any(name in file for name in ('fabric-command-api-v2-', 'fabric-item-api-v1-', 'fabric-item-group-api-v1-', 'fabric-rendering-v1-', 'fabric-api-base-', 'fabric-lifecycle-events-v1-', 'fabric-object-builder-api-v1-', 'fabric-networking-api-v1-', 'fabric-events-interaction-v0-', 'fabric-entity-events-v1-', 'fabric-message-api-v1-')) and file.endswith('.jar'):
                 with zipfile.ZipFile(io.BytesIO(api.read(file))) as inner:
                     for name in inner.namelist():
                         if name.endswith('.class') and name not in seen:
@@ -40,11 +40,13 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
     shared_gameplay = [
         'GachaLogic.java', 'PlayerData.java', 'economy/Pity28.java', 'banner/BannerPack46.java', 'banner/BannerCustomRewardHooks.java',
         'banner/ConfigPathHooks.java', 'banner/BannerPoolServerNet.java',
-        'quest/QuestCatalog12.java', 'quest/QuestStarterPack17.java', 'quest/QuestCycleManager.java',
+        'quest/QuestCatalog12.java', 'quest/QuestStarterPack17.java', 'mixin/QuestStatMixin.java', 'quest/QuestDefinition67.java', 'quest/QuestEditorRules11.java', 'quest/QuestFilters.java', 'quest/QuestGoals.java', 'quest/QuestFilterLists.java', 'quest/QuestFilterOptions13.java', 'quest/QuestIcons12.java', 'quest/QuestBudget18.java', 'quest/QuestWish52.java', 'quest/QuestCycleManager.java',
         'quest/QuestBootstrap.java', 'quest/QuestTestService67.java', 'quest/QuestEvents12.java', 'quest/CobblemonQuestEvents.java',
-        'mode/GachaProfiles.java', 'mode/CompatibleMods.java', 'banner/Backgrounds39.java', 'banner/BannerEditorHooks.java',
+        'mode/GachaProfiles.java', 'mode/BannerSetFile.java', 'mode/BannerSetPlan.java', 'mode/BannerSets.java', 'client/BannerSetScenes.java', 'mode/ModeRules.java', 'quest/QuestEditorLayout11.java', 'loot/ChestLoot55.java', 'mode/CompatibleMods.java', 'banner/Backgrounds39.java', 'banner/BannerEditorHooks.java',
         'client/AnimationScreen45.java', 'client/PictureImport.java', 'client/WishModels.java', 'client/WishMotion.java', 'client/PackClient46.java',
         'client/PackOpening45.java', 'client/PackStage.java', 'client/PackTable.java', 'client/PackShow.java', 'client/PouchRenderer.java', 'client/FoilPouch.java', 'client/PrismArt.java', 'client/PrismPen.java', 'client/PrismType.java', 'client/PrismCard.java', 'client/PrismRadar.java', 'client/CardFace.java', 'client/PackReveal46.java', 'client/PackScene46.java', 'client/PackCard47.java', 'client/PackDeck48.java', 'client/DeckAudio48.java',
+        'GachaScreen.java', 'animation/PokemonCardSupport.java', 'banner/BannerDirectHooks.java', 'client/AstralPull65.java', 'client/CardDex.java', 'client/CardGallery.java', 'client/Cosmic33.java',
+        'client/EditorBounds43.java', 'client/MenuEffects.java', 'client/PackBurst49.java', 'client/QuestWishClient52.java', 'economy/ShopClient67.java', 'quest/QuestViewport38.java',
         'client/ModeReveal.java',
         'client/WishHud30.java', 'client/ResonanceArt.java', 'client/BannerArt.java', 'client/BannerPen.java', 'client/BannerScenes.java', 'client/ResonanceKit.java', 'client/ResonanceMenu.java', 'client/ResonancePages.java', 'client/ResonanceStage.java', 'client/ResonanceStats.java', 'client/ResonanceText.java', 'client/ResonanceUpcoming.java', 'client/MainUiButtons.java', 'client/UiStyle36.java', 'client/GachaOptions.java', 'client/GachaOptionsScreen.java', 'client/ConstellationScreen.java', 'client/GogglesHud.java', 'client/MenuMusic.java', 'client/WishAudio63.java', 'mixin/MenuClickMixin.java', 'client/ScheduleSkin.java', 'client/EditorSkin43.java', 'client/Gallery32.java', 'client/RewardModelPreview.java', 'client/ProgressClient28.java', 'client/ProgressPage71.java', 'client/RewardStatsPage.java', 'client/StatRadar.java', 'client/ModelBounds.java', 'client/RewardStatsMon.java', 'client/LiquidBar.java',
         'compat/FittedPokemonPreview.java', 'compat/ModelHull.java', 'compat/PokemonPreviewCompat.java',
@@ -66,6 +68,7 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
         source = source.replace("com.cobbleserverutils.platform.client.rendering.v1.", "net.fabricmc.fabric.api.client.rendering.v1.")
         source = source.replace("com.cobbleserverutils.platform.loader.ClientModInitializer", "net.fabricmc.api.ClientModInitializer")
         source = source.replace("com.cobbleserverutils.platform.client.event.", "net.fabricmc.fabric.api.client.event.")
+        source = source.replace("com.cobbleserverutils.platform.client.item.", "net.fabricmc.fabric.api.client.item.")
         source = source.replace("com.cobbleserverutils.platform.event.", "net.fabricmc.fabric.api.event.")
         source = source.replace("com.cobbleserverutils.platform.entity.event.", "net.fabricmc.fabric.api.entity.event.")
         source = source.replace("com.cobbleserverutils.platform.command.", "net.fabricmc.fabric.api.command.")
@@ -85,6 +88,8 @@ def machine_overlay(root, fabric, dependencies, java_home, work):
             source = source.replace('method = "genericsFtw"', 'method = "method_10759"')
         if relative == 'mixin/ServerPacketOutMixin.java':
             source = source.replace('method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V"', 'method = "method_52391"')
+        if relative == 'mixin/QuestStatMixin.java':
+            source = source.replace('method = "awardStat"', 'method = "method_7342"')
         if relative == 'mixin/CompanionArmorRenderMixin.java':
             source = source.replace('method = "render"', 'method = "method_3954"')
         if relative == 'mixin/AstralScrollMixin.java':

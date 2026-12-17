@@ -3,9 +3,6 @@ package com.cobbleserverutils.client;
 public final class PackBurst49 {
  public static double clamp(double p){return Math.max(0,Math.min(1,p));}
  public static double smooth(double p){p=clamp(p);return p*p*(3-2*p);}
- public static double pressure(double t,boolean ready){return ready?smooth((t-1.15)/1.45)*(1-smooth((t-2.78)/.25)):0;}
- public static double release(double t,boolean ready){return ready?smooth((t-2.76)/.43):0;}
- public static double swell(double t,boolean ready){double p=pressure(t,ready);return p*(.10+.035*Math.sin(t*31));}
  public record Pose(double x,double y,double angle,double alpha){}
  public static Pose card(double t,int variant,int index,int count){
   int n=Math.max(1,Math.min(5,count));double offset=index-(n-1)/2d;
@@ -19,5 +16,4 @@ public final class PackBurst49 {
   double landing=Math.max(0,t-4.65);if(landing>0)y+=Math.sin(landing*19)*Math.exp(-landing*8)*3;
   return new Pose(x,y,angle,smooth(p*8));
  }
- public static double glow(double t){return smooth((t-3.18)/.18)*(1-smooth((t-3.5)/.43));}
 }

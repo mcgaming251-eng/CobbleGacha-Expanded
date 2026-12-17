@@ -36,6 +36,11 @@ final class BannerPen {
     double alpha = 1;
 
     void start() {
+        // There is room for the colours of many banners, but not for all of them at once.
+        if (RAMPS.size() > ROWS - 400) {
+            RAMPS.values().removeIf(ramp -> ramp.row > GLOW.row);
+            uploaded = RAMPS.size();
+        }
         floats.clear();
         saved.clear();
         a = d = alpha = 1;

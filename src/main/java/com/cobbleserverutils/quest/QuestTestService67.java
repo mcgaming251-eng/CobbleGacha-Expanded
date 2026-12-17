@@ -90,7 +90,9 @@ public final class QuestTestService67 {
       if (var0 != null) {
          String var2 = var1 == null ? "SYNC" : var1;
          if (!var2.startsWith("RESET_ALL:") && !var2.startsWith("RESET_CLAIMS:")) {
-            if (var2.startsWith("CLAIM:")) {
+            if (var2.equals("CLAIM_ALL")) {
+               claimAll(var0);
+            } else if (var2.startsWith("CLAIM:")) {
                claim(var0, var2.substring(6));
             } else if ("EDITOR_SYNC".equals(var2)) {
                send(var0, true);
@@ -105,7 +107,8 @@ public final class QuestTestService67 {
                   }
 
                   String var9 = var2.substring("SAVE_EDITOR:".length());
-                  String var10 = new String(Base64.getDecoder().decode(var9), StandardCharsets.UTF_8);
+                  // Older clients send it as base64.
+                  String var10 = var9.startsWith("{") ? var9 : new String(Base64.getDecoder().decode(var9), StandardCharsets.UTF_8);
                   QuestView67.Editor var11 = (QuestView67.Editor)JSON.fromJson(var10, QuestView67.Editor.class);
                   saveEditor(var11);
                   send(var0, true, "SAVED TO SERVER");
@@ -344,6 +347,12 @@ public final class QuestTestService67 {
       return QuestReset18.receipt(QuestFrameworkConfig.get().claimEpoch, var0.kind(), var0.cycleKey(), var1);
    }
 
+   private static synchronized void claimAll(ServerPlayer player) {
+      QuestView67.State board = view(player, progress(player), QuestFrameworkConfig.get(), QuestCycleManager.daily(), QuestCycleManager.weekly(), false);
+      for (var group : List.of(board.daily, board.weekly, board.monthly, board.event))
+         for (var quest : group) if (quest.complete && !quest.claimed) claim(player, quest.cycle + ":" + quest.id);
+   }
+
    private static synchronized void claim(ServerPlayer var0, String var1) {
       try {
          QuestFrameworkConfig var2 = QuestFrameworkConfig.get();
@@ -382,6 +391,7 @@ public final class QuestTestService67 {
                         var11.extraReward,
                         var11
                      );
+                     if (var16 && !"CLAIM_QUEST".equals(var11.type)) QuestGoals.countLater(var0, "CLAIM_QUEST", Map.of(), 1);
                      send(var0, false, var16 ? "QUEST REWARDS RECEIVED" : "REWARD ALREADY CLAIMED");
                      return;
                   }

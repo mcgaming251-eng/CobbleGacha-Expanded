@@ -6,7 +6,6 @@ import java.util.*;
 
 /** Full-screen continuation of the pack stage. Shows the actual granted rewards; never rolls prizes. */
 public final class PackDeck48 {
- public static boolean cinematic(Object owner,Object graphics,int mx,int my){if(AstralPull65.render(owner,graphics,mx,my))return true;return render(owner,(net.minecraft.client.gui.GuiGraphics)graphics,mx,my);}
  static final Map<Object,Session> SESSIONS=new WeakHashMap<>();
  static final class Session {Object results;long reveal;List<Card> cards=new ArrayList<>();int page;DeckProgress48 deck;double scale,ox,oy;}
  static final class Card {Object tier;PokemonCardSupport.Parsed parsed;String description;int rarity;long start;boolean announced;}
@@ -19,9 +18,7 @@ public final class PackDeck48 {
   if(s.cards.isEmpty()){Card card=new Card();card.tier=WishHud30.get(owner,"revealTier");card.rarity=((Enum<?>)card.tier).ordinal();card.description=String.valueOf(WishHud30.get(owner,"revealDesc"));card.parsed=PokemonCardSupport.parse(card.description);s.cards.add(card);}
   s.deck=new DeckProgress48(s.cards.size());SESSIONS.put(owner,s);return s;
  }
- public static int[] bounds(int count,int slot){int cols=Math.min(5,Math.max(1,count)),w=cols==1?224:168,h=cols==1?320:240,gap=14,left=(960-cols*w-(cols-1)*gap)/2;return new int[]{left+slot*(w+gap),cols==1?98:130,w,h};}
  static double progress(Card card,long now){return card.start==0?0:Math.max(0,Math.min(1,(now-card.start)/560_000_000d));}
- static boolean complete(Session s,long now){return s.cards.stream().allMatch(c->c.start!=0&&progress(c,now)>=1);}
  public static boolean click(Object owner,double px,double py,int button){if(!active(owner))return false;Session s=session(owner);if(s.scale<=0||button!=0)return true;double x=(px-s.ox)/s.scale,y=(py-s.oy)/s.scale;long now=System.nanoTime();
   if((x>=350&&x<610&&y>=468&&y<508)||(x>=368&&x<=592&&y>=92&&y<=412)){
    int action=s.deck.advance(now);
@@ -56,7 +53,6 @@ public final class PackDeck48 {
   if(front&&!c.announced){c.announced=true;RevealExperience63.revealed(owner,c.description,String.valueOf(WishHud30.invoke(c.tier,"getDisplayKey")));WishAudio63.reveal(c.rarity);}
  }finally{g.flush();p.popPose();}}
 
- static List<String> wrap(String raw,int width){List<String> result=new ArrayList<>();while(!raw.isEmpty()&&result.size()<2){String part=WishHud30.font().plainSubstrByWidth(raw,width);if(part.isEmpty())break;if(part.length()<raw.length()&&part.lastIndexOf(' ')>0)part=part.substring(0,part.lastIndexOf(' '));result.add(part);raw=raw.substring(part.length()).stripLeading();}return result;}
  static void text(net.minecraft.client.gui.GuiGraphics g,String label,int x,int y,int rgb){g.drawCenteredString(WishHud30.font(),label,x,y,rgb);}
  static void title(net.minecraft.client.gui.GuiGraphics g,String label,int x,int y,int rgb){Gallery32.pullLabel(g,label,x,y,rgb);}
 }

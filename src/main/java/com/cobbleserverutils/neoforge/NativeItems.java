@@ -44,9 +44,12 @@ public final class NativeItems {
                 for (WishKind27 kind : WishKind27.values()) output.accept(WISHES.get(kind).get());
                 output.accept(WISHLIGHT.get()); output.accept(WISHPRISM.get());
                 output.accept(PICO_BOARD.get());
-                output.accept(UNIVERSAL_STAR.get());
-                output.accept(STAR_GOGGLES.get());
-                if (com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) {
+                // Filled on the player's side, which knows the server's gacha mode from its sync.
+                if (com.cobbleserverutils.client.WishClient27.companionMode()) {
+                    output.accept(UNIVERSAL_STAR.get());
+                    output.accept(STAR_GOGGLES.get());
+                }
+                if (com.cobbleserverutils.client.WishClient27.pokemonMode()) {
                     output.accept(POTENTIAL_PRISM.get());
                     output.accept(POKE_VIAL.get());
                 }

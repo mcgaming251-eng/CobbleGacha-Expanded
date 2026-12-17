@@ -126,7 +126,7 @@ final class PrismArt {
 
     // ------------------------------------------------------------------ lists
 
-    private static List<String> lines(String name) {
+    static List<String> lines(String name) {
         var result = new ArrayList<String>();
         try (var reader = new BufferedReader(new InputStreamReader(Minecraft.getInstance().getResourceManager().open(file(name)), StandardCharsets.UTF_8))) {
             for (String line; (line = reader.readLine()) != null; ) if (!line.isBlank()) result.add(line.strip());

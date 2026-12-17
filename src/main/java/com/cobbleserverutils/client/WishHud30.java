@@ -51,7 +51,6 @@ public final class WishHud30 {
  @SuppressWarnings("unchecked") static Map<Integer,Object> banners(){return (Map<Integer,Object>)get(BannerDirectHooks.class,"clientBanners");}
  @SuppressWarnings("unchecked") static List<Integer> order(){return (List<Integer>)get(BannerDirectHooks.class,"visibleBannerOrder");}
  @SuppressWarnings("unchecked") static List<Object> pool(int id){return ((Map<Integer,List<Object>>)get(BannerDirectHooks.class,"cachedPools")).getOrDefault(id,List.of());}
- static void icon(net.minecraft.client.gui.GuiGraphics g,net.minecraft.world.item.Item item,int x,int y){if(item!=null){g.renderItem(new net.minecraft.world.item.ItemStack(item),x,y);g.flush();}}
  static void preview(net.minecraft.client.gui.GuiGraphics g,Object entry,int x,int y,int w,int h,int id){
   preview(g,entry,x,y,w,h,id,null);
  }
@@ -83,19 +82,6 @@ public final class WishHud30 {
    return true;
   }
  }
- public static boolean legacyFeatured(Object graphics,int banner,int left,int y,int right){
-  if(WishClient27.pokemonMode() && !WishClient27.mixedMode())return false;
-  if(Boolean.TRUE.equals(get(BannerDirectHooks.class,"upcomingOpen")))return true;
-  var entries=Gallery32.featured(pool(banner));
-  var g=(net.minecraft.client.gui.GuiGraphics)graphics;
-  int start=(left+right-entries.size()*32+4)/2;
-  for(int i=0;i<entries.size();i++){
-   int x=start+i*32;
-   rect(g,x,y+36,28,28,0xb0112635);
-   preview(g,entries.get(i),x,y+36,28,28,banner*4+i);
-  }
-  return true;
- }
  public static boolean featuredReward(Object entry) {
   if ((Boolean)get(entry,"pokemon")) return WishClient27.pokemonMode() && (Boolean)get(entry,"featured");
   return invoke(entry,"getStack") instanceof net.minecraft.world.item.ItemStack stack
@@ -114,10 +100,10 @@ public final class WishHud30 {
    else{net.minecraft.client.Minecraft.getInstance().getMusicManager().stopPlaying();if(GachaOptions.Switch.SKIP_OPENING.on())skipOpening(owner);}
   }catch(RuntimeException ignored){}
   if(AstralLoom.render(owner,g,mx,my))return true;
-  if((!active(owner)&&!Cosmic33.transition)||(!UiStyle36.modern()&&!Cosmic33.transition))return false;
+  if(!active(owner)&&!Cosmic33.transition)return false;
   var u=ui(owner);var screen=(net.minecraft.client.gui.screens.Screen)owner;var page=ResonanceKit.Page.of(screen.width,screen.height);u.hits.clear();u.models.clear();
   try{ResonanceMenu.render(owner,u,g,page,(mx-page.x())/page.scale(),(my-page.y())/page.scale());}
-  catch(Exception | LinkageError e){u.failed=true;System.err.println("[CobbleGacha] New wish UI unavailable; restoring previous screen: "+e);e.printStackTrace();return false;}
+  catch(Exception | LinkageError e){u.failed=true;System.err.println("[CobbleGacha] The gacha menu could not be drawn: "+e);e.printStackTrace();return false;}
   if(u.page.equals(RewardStatsPage.PAGE))ResonanceStats.tooltip(mx,my);
   return true;
  }
@@ -141,7 +127,7 @@ public final class WishHud30 {
   set(o,"multiMode",multi);if((Boolean)invoke(o,"canSpinWish"))invoke(o,"startSpin",PaymentType.WISH);}
  public static boolean click(Object owner,double x,double y,int button){
   if(AstralLoom.click(owner,x,y,button))return true;
-  if(!active(owner)||!UiStyle36.modern())return false;
+  if(!active(owner))return false;
   var screen=(net.minecraft.client.gui.screens.Screen)owner;
   var layout=ResonanceKit.Page.of(screen.width,screen.height);var u=ui(owner);
   double a=(x-layout.x())/layout.scale(),b=(y-layout.y())/layout.scale();
@@ -160,7 +146,7 @@ public final class WishHud30 {
  }
  public static boolean dragPreview(Object owner,int button,double deltaX){
   var u=states.get(owner);
-  if(button!=0||u==null||u.draggedModel==null||!active(owner)||!UiStyle36.modern())return false;
+  if(button!=0||u==null||u.draggedModel==null||!active(owner))return false;
   var screen=(net.minecraft.client.gui.screens.Screen)owner;
   // The Fabric screen only passes the sideways movement on, so both directions are read from the mouse itself.
   var client=net.minecraft.client.Minecraft.getInstance();var layout=ResonanceKit.Page.of(screen.width,screen.height);

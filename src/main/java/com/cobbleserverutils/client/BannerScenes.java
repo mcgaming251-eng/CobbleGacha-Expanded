@@ -17,7 +17,7 @@ import java.util.Map;
  * GPT's thirty redrawn banners, each drawn from coordinates and moving in a loop of six seconds. This follows its
  * scenes.js step by step, down to the order in which the random numbers are taken, so that both show the same picture.
  */
-final class BannerScenes {
+class BannerScenes {
     private record Design(String style, int left, int middle, int right, int one, int two) {}
 
     private static final Map<String, Design> DESIGNS = new LinkedHashMap<>();
@@ -54,25 +54,28 @@ final class BannerScenes {
         add("treasures_of_ruin", "wing", 0x600e20, 0x462137, 0x0d092e, 0xff9655, 0xa192ff);
         add("truth_ideals", "helix", 0x070e35, 0x3c3d81, 0x942307, 0x6f97ff, 0xff8931);
         add("wings_of_kanto", "iris", 0xb17217, 0x554a80, 0x003581, 0xffed68, 0x6bdcff);
+        BannerSetScenes.addAll();
     }
 
-    private static void add(String id, String style, int left, int middle, int right, int one, int two) {
+    static void add(String id, String style, int left, int middle, int right, int one, int two) {
         DESIGNS.put(id, new Design(style, left, middle, right, one, two));
     }
 
     static Iterable<String> ids() { return DESIGNS.keySet(); }
 
-    private final BannerPen pen;
-    private final String id, style;
+    final BannerPen pen;
+    final String id, style;
     /** The sky's three colours, then the scene's two lights. */
-    private final int L, M, R, A, B;
+    final int L, M, R, A, B;
     /** How far the loop is, from 0 to 1, and the same as an angle. */
-    private final double F, t;
+    final double F, t;
     private int seed = 1;
 
-    static void draw(BannerPen pen, String id, double time) { new BannerScenes(pen, id, time).scene(); }
+    static void draw(BannerPen pen, String id, double time) {
+        (BannerSetScenes.has(DESIGNS.get(id).style) ? new BannerSetScenes(pen, id, time) : new BannerScenes(pen, id, time)).scene();
+    }
 
-    private BannerScenes(BannerPen pen, String id, double time) {
+    BannerScenes(BannerPen pen, String id, double time) {
         var design = DESIGNS.get(id);
         this.pen = pen;
         this.id = id;
@@ -83,32 +86,32 @@ final class BannerScenes {
         for (char letter : id.toCharArray()) seed = seed * 37 + letter;
     }
 
-    private double rand() {
+    double rand() {
         seed = seed * 1664525 + 1013904223;
         return Integer.toUnsignedLong(seed) / 4294967296d;
     }
 
-    private static int full(int rgb) { return 0xff000000 | rgb; }
-    private static int with(int alpha, int rgb) { return alpha << 24 | rgb; }
+    static int full(int rgb) { return 0xff000000 | rgb; }
+    static int with(int alpha, int rgb) { return alpha << 24 | rgb; }
 
     // ------------------------------------------------------------------ small shapes
 
-    private void path(int argb, double... p) { pen.fill(p, flat(argb)); }
-    private void path(Fill fill, double... p) { pen.fill(p, fill); }
-    private void line(double w, int argb, double... p) { pen.stroke(p, w, flat(argb)); }
-    private void line(double w, Fill fill, double... p) { pen.stroke(p, w, fill); }
-    private void circ(double x, double y, double r, int argb) { pen.circle(x, y, r, flat(argb)); }
-    private void fog(double x, double y, double r, int rgb, double opacity, double aspect) { pen.fog(x, y, r, rgb, opacity, aspect); }
-    private void arc(double x, double y, double r, double start, double end, int argb, double w) { pen.stroke(BannerPen.bend(x, y, r, start, end), w, flat(argb)); }
+    void path(int argb, double... p) { pen.fill(p, flat(argb)); }
+    void path(Fill fill, double... p) { pen.fill(p, fill); }
+    void line(double w, int argb, double... p) { pen.stroke(p, w, flat(argb)); }
+    void line(double w, Fill fill, double... p) { pen.stroke(p, w, fill); }
+    void circ(double x, double y, double r, int argb) { pen.circle(x, y, r, flat(argb)); }
+    void fog(double x, double y, double r, int rgb, double opacity, double aspect) { pen.fog(x, y, r, rgb, opacity, aspect); }
+    void arc(double x, double y, double r, double start, double end, int argb, double w) { pen.stroke(BannerPen.bend(x, y, r, start, end), w, flat(argb)); }
 
-    private void star(double x, double y, double r, int rgb) {
+    void star(double x, double y, double r, int rgb) {
         if (r < .2) return;
         fog(x, y, 5 * r, rgb, .43, 1);
         pen.fan(x, y, new double[] {x - r, y, x - r * .18, y - r * .18, x, y - r * 1.4, x + r * .18, y - r * .18, x + r, y, x + r * .18, y + r * .18, x, y + r * 1.4,
                 x - r * .18, y + r * .18}, flat(0xfffffaff));
     }
 
-    private void clock(double x, double y, double r, int rgb, int dir) {
+    void clock(double x, double y, double r, int rgb, int dir) {
         pen.save();
         pen.translate(x, y);
         pen.scale(1, .98);
@@ -143,7 +146,7 @@ final class BannerScenes {
         pen.alpha = 1;
     }
 
-    private void streak(double x, double y, double dx, double dy, double f, int rgb) {
+    void streak(double x, double y, double dx, double dy, double f, int rgb) {
         double u = x + dx * f, v = y + dy * f;
         pen.save();
         pen.alpha = pow(sin(PI * f), 2);
@@ -152,7 +155,7 @@ final class BannerScenes {
         pen.restore();
     }
 
-    private void ridge(double y, double amplitude, int argb, double phase) {
+    void ridge(double y, double amplitude, int argb, double phase) {
         double[] top = new double[98], ground = new double[98];
         for (int i = 0; i <= 48; i++) {
             top[i * 2] = ground[i * 2] = i * 20;
@@ -219,7 +222,7 @@ final class BannerScenes {
         pen.restore();
     }
 
-    private void ribbon(double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3, double h, Fill fill, int edge) {
+    void ribbon(double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3, double h, Fill fill, int edge) {
         int steps = 24;
         double[] top = new double[steps * 2 + 2], under = new double[steps * 2 + 2];
         top[0] = under[0] = x0;
@@ -282,7 +285,7 @@ final class BannerScenes {
         dust(47, true);
     }
 
-    private void mirror() {
+    void mirror() {
         pen.translate(W, 0);
         pen.scale(-1, 1);
     }
@@ -362,7 +365,7 @@ final class BannerScenes {
         pen.restore();
     }
 
-    private void stream(int n, double y, double amount, double v) {
+    void stream(int n, double y, double amount, double v) {
         for (int i = 0; i < n; i++) {
             double k = i * .47 + v, dy = amount * sin(k + t), d = amount * cos(t - k);
             ribbon(-10, y + 32 * cos(k), 201, y + dy * 1.6, 646, y + d * 1.5, 967, y - 63 * sin(k), 11 + i * 1.4,
@@ -559,6 +562,10 @@ final class BannerScenes {
         pen.rect(0, 0, W, H, grad(0, 0, 0, H, 0x73040425, 0x00000000, 0x52030625));
         fog(575 + 23 * sin(t), 110, 505, B, .126, .4);
         dust(100, false);
+        place();
+    }
+
+    void place() {
         switch (style) {
             case "fold" -> fold();
             case "moon" -> tundra();

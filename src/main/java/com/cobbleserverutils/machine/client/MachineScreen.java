@@ -47,6 +47,7 @@ public final class MachineScreen extends Screen implements com.cobbleserverutils
             else mc.setScreen(new GachaProfileScreen(mc.screen, view));
             return;
         }
+        if(view.section.equals("BANNER_SETS")){if(mc.screen instanceof BannerSetsScreen screen)screen.update(view);return;}
         if(view.section.equals("REWARD_STATS")){com.cobbleserverutils.client.RewardStatsPage.accept(view);return;}
         if(view.section.equals("GOGGLES")){com.cobbleserverutils.client.GogglesHud.accept(view);return;}
         if(view.section.equals("CONSTELLATIONS")){com.cobbleserverutils.client.ConstellationScreen.accept(view);return;}

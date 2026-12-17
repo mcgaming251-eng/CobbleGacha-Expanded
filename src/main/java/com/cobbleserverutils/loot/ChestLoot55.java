@@ -10,7 +10,7 @@ public final class ChestLoot55 {
  public static boolean id(String s){return s!=null&&s.length()<=128&&s.matches("[a-z0-9_.-]+:[a-z0-9/._-]+");}
  public static final Set<String> detectedChests=java.util.concurrent.ConcurrentHashMap.newKeySet();
  public static boolean chest(String table){if(detectedChests.contains(table))return true;int colon=table.indexOf(':');String path=table.substring(colon+1);return path.startsWith("chests/")||path.contains("/chests/");}
- public static boolean matches(Rule r,String table){return r.enabled&&(r.scope.equals("ALL_CHESTS")?chest(table):r.tables.contains(table));}
+ public static boolean matches(Rule r,String table){return r.enabled&&com.cobbleserverutils.mode.ModeRules.item(r.item)&&(r.scope.equals("ALL_CHESTS")?chest(table):r.tables.contains(table));}
  public static Config copy(Config c){return JSON.fromJson(JSON.toJson(c),Config.class);}
  public static Config validate(Config c,Predicate<String> itemExists,Predicate<String> tableExists){
   if(c==null||c.schema!=1||c.rules==null||c.rules.size()>64)throw new IllegalArgumentException("Invalid chest loot configuration (maximum 64 rules)");Set<String> ids=new HashSet<>();

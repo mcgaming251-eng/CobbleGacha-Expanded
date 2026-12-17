@@ -45,7 +45,7 @@ public final class MachineEntity extends BlockEntity {
     }
     @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
         var tag=new net.minecraft.nbt.CompoundTag();var rows=new java.util.ArrayList<MachineWire.Row>();
-        for(var e:ledger.rewards){if(ledger.mode==MachineLedger.Mode.USER && e.stock.isEmpty() || ledger.mode==MachineLedger.Mode.ADMIN && e.limit>=0 && e.remaining<=0)continue;var r=new MachineWire.Row();r.label=e.label;r.icon=e.icon;r.pokemon=e.kind==MachineLedger.Kind.POKEMON;rows.add(r);}
+        for(var e:ledger.rewards){if(!ledger.offered(e) || ledger.mode==MachineLedger.Mode.USER && e.stock.isEmpty() || ledger.mode==MachineLedger.Mode.ADMIN && e.limit>=0 && e.remaining<=0)continue;var r=new MachineWire.Row();r.label=e.label;r.icon=e.icon;r.pokemon=e.kind==MachineLedger.Kind.POKEMON;rows.add(r);}
         MachineData.write(tag,"MachineDisplay",MachineWire.JSON.toJson(rows));tag.putLong("MachineAnimation",openingTick);tag.putInt("MachinePick",animationPick);return tag;
     }
     @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}

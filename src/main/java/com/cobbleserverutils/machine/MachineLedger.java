@@ -95,7 +95,10 @@ public final class MachineLedger {
         return rewards.stream().map(r -> new View(r.id,r.label,r.kind,
             available(r) && total>0 ? r.weight/total : 0, mode==Mode.ADMIN ? (r.limit<0?-1:r.remaining) : r.stock.size(),Map.copyOf(r.stats))).toList();
     }
-    private boolean available(Reward r) {return r.weight>0 && Double.isFinite(r.weight) && (mode==Mode.ADMIN ? r.limit<0 || r.remaining>0 : !r.stock.isEmpty());}
+    /** Set by the server: whether a reward of an admin machine belongs to the gacha mode. Player machines always give what was put in. */
+    public static java.util.function.Predicate<Reward> inMode = r -> true;
+    public boolean offered(Reward r) {return mode!=Mode.ADMIN || inMode.test(r);}
+    private boolean available(Reward r) {return offered(r) && r.weight>0 && Double.isFinite(r.weight) && (mode==Mode.ADMIN ? r.limit<0 || r.remaining>0 : !r.stock.isEmpty());}
     private List<Reward> eligible() {return rewards.stream().filter(this::available).toList();}
     /** Select and reserve before any payment is removed. Caller must commit or cancel on the server thread. */
     public Reservation reserve(UUID player, long tick, double random) {

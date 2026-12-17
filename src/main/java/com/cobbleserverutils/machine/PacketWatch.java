@@ -23,9 +23,11 @@ public final class PacketWatch {
     private static final Set<String> LOOKS = Set.of("REFRESH", "CLOSE", "SECTION", "PAGE", "SEARCH", "PICKER_GROUPS", "EXPAND_GROUP", "UNLOCK", "OP_UNLOCK",
             "PREVIEW_POKEMON", "POKEMON_OPTIONS", "MANAGER_LIST", "EVENT_LIST", "EVENT_PREVIEW", "SCHEDULE_OPEN", "SCHEDULE_CAPTURE", "SCHEDULE_PRESET_LOAD",
             "SCHEDULE_PRESET_PREVIEW", "BANNER_OPEN", "BANNER_HELD", "BANNER_FEATURED", "BANNER_STATUS", "REWARD_STATS", "GACHA_PROFILE_OPEN",
-            "GOGGLES_LOOK", "STARS_OPEN");
+            "GOGGLES_LOOK", "STARS_OPEN", "BANNER_SETS_OPEN");
     private static final Map<UUID, Counter> COUNTERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Asked>> WAITING = new ConcurrentHashMap<>();
+
+    private static final String BUY = "Buy from the shop";
 
     private PacketWatch() {}
 
@@ -76,7 +78,10 @@ public final class PacketWatch {
             String result = result(payload);
             if (result == null && System.currentTimeMillis() - asked.at < 120_000) return;
             waiting.remove(path, asked);
-            if (result != null) ActivityLog.add(player.server, asked.kind, ActivityLog.name(player), asked.text, result, -1);
+            if (result == null) return;
+            ActivityLog.add(player.server, asked.kind, ActivityLog.name(player), asked.text, result, -1);
+            if (payload instanceof DailyResultS2C daily && daily.getSuccess()) com.cobbleserverutils.quest.QuestGoals.countLater(player, "DAILY_REWARD", Map.of(), 1);
+            if (asked.text.equals(BUY) && result.startsWith("Purchased ")) com.cobbleserverutils.quest.QuestGoals.countLater(player, "BUY_OFFER", Map.of(), 1);
         } catch (RuntimeException failure) {
             waiting.remove(path, asked);
             ServerSettings.log("A CobbleGacha answer could not be logged", failure);
@@ -131,7 +136,7 @@ public final class PacketWatch {
 
     private static Asked shop(JsonObject r) {
         String action = string(r, "action"), kind = "SHOP", text = switch (action) {
-            case "BUY" -> "Buy from the shop";
+            case "BUY" -> BUY;
             case "CONVERT" -> "Convert Wishstone";
             case "IV" -> "Use a Potential Prism";
             case "SAVE" -> "Save shop offer " + (r.get("offer") instanceof JsonObject offer ? string(offer, "name") : "");
@@ -164,6 +169,7 @@ public final class PacketWatch {
 
     private static Asked quest(String action) {
         if (action == null) return null;
+        if (action.equals("CLAIM_ALL")) return new Asked("REWARD", "Claim all finished quests", "quest_state67", System.currentTimeMillis());
         if (action.startsWith("CLAIM:")) return new Asked("REWARD", "Claim quest " + action.substring(6), "quest_state67", System.currentTimeMillis());
         if (action.startsWith("SAVE_EDITOR:")) return admin("Edit quests", "quest_state67");
         if (action.startsWith("RESET_ALL:")) return admin("Reset all quests", "quest_state67");
@@ -188,6 +194,8 @@ public final class PacketWatch {
         }
         return admin(switch (action) {
             case "GACHA_PROFILE_SAVE" -> "Change gacha mode to " + value;
+            case "BANNER_SETS_SAVE" -> "Choose default banners" + (value.equals("AUTO") ? ": automatic" : "");
+            case "BANNER_SETS_RESTORE" -> "Restore default banners: " + value;
             case "SCHEDULE_STOP" -> "Stop banner " + string(r, "query");
             case "SCHEDULE_APPLY" -> "Change the banner schedule";
             case "SCHEDULE_PRESET_SAVE" -> "Save schedule preset " + string(r, "query");

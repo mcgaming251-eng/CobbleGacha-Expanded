@@ -45,6 +45,7 @@ public final class WishClient27 implements ClientModInitializer {
         };
     }
 
+    public static String mode() { return state.mode == null ? "" : state.mode; }
     public static boolean mixedMode() { return "MIXED".equals(state.mode); }
     public static boolean companionMode() { return mixedMode() || "WAIFU".equals(state.mode); }
 

@@ -42,6 +42,8 @@ public final class MachineWire {
         public Map<String,String> ranges=new LinkedHashMap<>();
         public Map<String,Integer> stats=new LinkedHashMap<>();
     }
+    /** One of the default banner sets. The states belong to its banners, in order: HERE, CHANGED, DELETED, WAITING or nothing. */
+    public static final class BannerSet {public String id="";public boolean available,on,fits;public List<String> states=new ArrayList<>();}
     /** A mod on the server whose rewards CobbleGacha can use. */
     public static final class Mod {public String id="",name="";public boolean companion;}
     public static final class View {
@@ -62,6 +64,7 @@ public final class MachineWire {
         public Constellations.Page stars;
         public Goggles.Stats goggles;
         public BannerCheck.Facts banner;
+        public List<BannerSet> sets=new ArrayList<>();public boolean automatic,shared;
         public List<String> backups=new ArrayList<>();
         public List<ActivityLog.Entry> log=new ArrayList<>();
         public int logTotal;

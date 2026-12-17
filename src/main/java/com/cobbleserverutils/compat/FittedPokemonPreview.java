@@ -97,9 +97,6 @@ public final class FittedPokemonPreview {
             int alpha=(top>>>24);Window w=new Window(x,y,r,b,((int)(alpha*.88)<<24)|0x0a1121,((int)(alpha*.96)<<24)|0x080e1b,(alpha<<24)|0x71869a);WINDOW.set(w);paintWindow(gui,w);
         }catch(Throwable e){warn(e);}
     }
-    public static void windowBorder(Object gui,int x,int y,int r,int b,int width,int color,Object parsed){
-        try{Window w=WINDOW.get();if(w!=null&&Boolean.TRUE.equals(call(parsed,"pokemon"))){border(gui,w.x,w.y,w.r,w.b,1,w.border);return;}border(gui,x,y,r,b,width,color);}catch(Throwable e){warn(e);}
-    }
     private static void paintWindow(Object gui,Window w)throws Exception{
         call(gui,new String[]{"fillGradient","method_25296"},w.x,w.y,w.r,w.b,w.top,w.bottom);
         border(gui,w.x,w.y,w.r,w.b,1,w.border);

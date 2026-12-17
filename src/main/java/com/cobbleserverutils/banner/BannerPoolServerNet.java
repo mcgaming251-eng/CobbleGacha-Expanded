@@ -228,7 +228,7 @@ public final class BannerPoolServerNet {
          List var10 = com.cobbleserverutils.mode.GachaProfiles.usesPokemon()
             ? csv(var6.getProperty(var9 + "pokemon." + var3, ""))
             : List.of();
-         List var11 = BannerItemStacks.splitItems(var6.getProperty(var9 + "items." + var3, ""));
+         List var11 = com.cobbleserverutils.mode.ModeRules.items(var6.getProperty(var9 + "items." + var3, ""));
          Map var12 = parseAmountMap(var6.getProperty(var9 + "itemAmounts." + var3, ""));
          if (!var10.isEmpty() || !var11.isEmpty()) {
             ArrayList var13 = new ArrayList();
@@ -469,6 +469,7 @@ public final class BannerPoolServerNet {
 
    private static String rateUpsCsv(BannerTestRuntime.BannerDef var0) {
       ArrayList var1 = new ArrayList();
+      if (!com.cobbleserverutils.mode.GachaProfiles.usesPokemon()) return "";
 
       for (String var3 : var0.rateUpIds) {
          if (var3.contains(":")) {

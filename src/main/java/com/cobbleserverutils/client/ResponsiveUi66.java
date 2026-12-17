@@ -26,22 +26,6 @@ public final class ResponsiveUi66 {
       }
    }
 
-   public static float mainScale(int var0, int var1) {
-      return (float)Math.min(2.0, Math.min(Math.max(1.0, var0 * 0.9 - 16.0) / 524.0, Math.max(1.0, var1 * 0.88 - 16.0) / 394.0));
-   }
-
-   public static void background(Object var0, int var1, int var2, int var3, int var4, int var5, int var6) {
-      float var7 = mainScale(var3, var4);
-      int var8 = (int)Math.floor(var3 / 2.0 - var3 / (2.0 * var7));
-      int var9 = (int)Math.floor(var4 / 2.0 - var4 / (2.0 * var7));
-
-      try {
-         invokeAny(var0, new String[]{"fillGradient", "method_25296"}, var8, var9, var3 - var8, var4 - var9, var5, var6);
-      } catch (ReflectiveOperationException var11) {
-         throw new IllegalStateException(var11);
-      }
-   }
-
    public static void renderEditor(Object var0, int var1, int var2) {
       ResponsiveUi66.Viewport var3 = editor(var1, var2);
       Object var4 = null;

@@ -17,7 +17,7 @@ public final class BannerSimulation {
     private BannerSimulation(){}
     public static PullSimulation.Model model(String id,HolderLookup.Provider registries)throws Exception{
         var b=BannerTestRuntime.byId(id);if(b==null)throw new IllegalArgumentException("Select a saved banner");var m=new PullSimulation.Model();m.banner=id;
-        var tuning=BannerTuning.read(id);m.enabled=tuning.enabled.clone();m.weights=BannerTuning.effectiveWeights(tuning);var cfg=ServerUtils.INSTANCE.getConfig();m.multiRare=cfg.getMultiPullGuaranteeRare();
+        var tuning=BannerTuning.live(id);m.enabled=tuning.enabled.clone();m.weights=BannerTuning.effectiveWeights(tuning);var cfg=ServerUtils.INSTANCE.getConfig();m.multiRare=cfg.getMultiPullGuaranteeRare();
         var pity=Pity28.settings();m.limits=Pity28.limits(pity,pity.mode.equals("GLOBAL")?"GLOBAL":WishTypes27.banner(id).name(),Pity28.fallback());
         if(b.fiftyFifty)m.fiftyTier=switch(b.fiftyFiftyTier.toLowerCase(Locale.ROOT)){case "r","rare","raro"->1;case "e","epic","epico"->2;case "u","ultra"->3;default->4;};
         var properties=WishTypes27.properties();String prefix="banner."+id+".";
@@ -31,7 +31,7 @@ public final class BannerSimulation {
                 if(com.cobbleserverutils.mode.GachaProfiles.usesPokemon())
                     for(String mon:new LinkedHashSet<>(Arrays.stream(properties.getProperty(prefix+"pokemon."+name,"").split(",")).map(String::trim).filter(s->!s.isBlank()).toList()))addMon(m,pool,mon,tier,b,overrides);
                 var amounts=BannerCustomRewardHooks.class.getDeclaredMethod("parseAmountMap",String.class);amounts.setAccessible(true);var counts=(Map<?,?>)amounts.invoke(null,properties.getProperty(prefix+"itemAmounts."+name,""));
-                for(String item:BannerItemStacks.splitItems(properties.getProperty(prefix+"items."+name,""))){var count=(int[])counts.get(item);addItem(m,pool,item,count==null?1:count[0],count==null?1:count[1],Math.max(1,b.rateUpMultiplier),registries);}
+                for(String item:com.cobbleserverutils.mode.ModeRules.items(properties.getProperty(prefix+"items."+name,""))){var count=(int[])counts.get(item);addItem(m,pool,item,count==null?1:count[0],count==null?1:count[1],Math.max(1,b.rateUpMultiplier),registries);}
             }else if(tier==0){for(var reward:cfg.getCommonRewards())addItem(m,pool,reward.getItem(),reward.getMin(),reward.getMax(),1,registries);if(pool.isEmpty())addItem(m,pool,"minecraft:iron_ingot",3,3,1,registries);}
             else{
                 List<?> base=switch(tier){case 1->GachaPools.INSTANCE.getRare();case 2->GachaPools.INSTANCE.getEpic();case 3->GachaPools.INSTANCE.getUltra();default->GachaPools.INSTANCE.getLegendary();};

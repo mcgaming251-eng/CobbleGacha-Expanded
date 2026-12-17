@@ -35,12 +35,14 @@ public final class BannerToolbarBridge26 {
         button(gui,width-126,10,110,22,"ADMIN TOOLS",0xff315a52,0xffbff3dc,width);
         button(gui,0,0,0,0,"CHEST LOOT",0xff315a52,0xffbff3dc,width);
         button(gui,0,0,0,0,"SHOP EDITOR",0xff354466,0xffdfd2ff,width);
-        button(gui,0,0,0,0,"ITEM EDITOR",0xff654477,0xffffd7f5,width);
+        if(itemEditor())button(gui,0,0,0,0,"ITEM EDITOR",0xff654477,0xffffd7f5,width);
         button(gui,0,0,0,0,"SYNC STATUS",0xff354466,0xffdfd2ff,width);
     }
     public static void questButton(Object gui,int width,int height){
         if(main())button(gui,0,0,0,0,"QUESTS",0xff315a52,0xffbff3dc,width);
     }
+    /** Its items belong to Pokemon and companions, so the plain item mode has none to edit. */
+    private static boolean itemEditor(){return WishClient27.pokemonMode()||WishClient27.companionMode();}
     public static boolean shopClick(double x,double y,int b,int width){
         if(b!=0||!main())return false;
         if(x>=width-126&&x<width-16&&y>=10&&y<32){call("machine.client.AdminHubScreen","open",new Class<?>[0]);return true;}
@@ -49,7 +51,7 @@ public final class BannerToolbarBridge26 {
         if(l.get("SYNC").contains(x,y)){BankScreen52.openStatus();return true;}
         if(l.get("LOOT").contains(x,y)){ChestLootScreen55.open();return true;}
         if(l.get("SHOP").contains(x,y)){call("economy.ShopClient67","open",new Class<?>[]{boolean.class},true);return true;}
-        if(l.get("PRISM").contains(x,y)){com.cobbleserverutils.machine.client.ItemEditorScreen.open();return true;}
+        if(itemEditor()&&l.get("PRISM").contains(x,y)){com.cobbleserverutils.machine.client.ItemEditorScreen.open();return true;}
         return false;
     }
     public static boolean questClick(double x,double y,int b,int width,int height){

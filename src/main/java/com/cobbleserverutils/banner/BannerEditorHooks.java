@@ -99,8 +99,6 @@ public final class BannerEditorHooks {
    private static Field pePokemon;
    private static Method peGetStack;
    private static Method drawBannerTexture;
-   private static Method drawPixelText;
-   private static Method drawPixelTextCentered;
    private static Method drawItem;
    private static Method fill;
    private static Method createPokemonStackFromId;
@@ -159,12 +157,29 @@ public final class BannerEditorHooks {
       }
    }
 
+   /** The banners of other gacha modes, by id, with P for Pokemon and E for companions. */
+   private static volatile Map<String, String> otherMode = Map.of();
+
+   /** Says which mode a banner needs, or nothing when it can run now. */
+   private static String neededMode(BannerEditorHooks.ViewBanner banner) {
+      String kinds = otherMode.get(banner.id);
+      // The mode may have changed since the list arrived.
+      if (kinds != null && (kinds.contains("P") && WishClient27.pokemonMode() || kinds.contains("E") && WishClient27.companionMode())) return "";
+      return kinds == null ? "" : kinds.equals("E") ? "Needs Waifu or Mixed mode" : kinds.equals("PE") ? "Needs Cobblemon, Waifu or Mixed mode" : "Needs Cobblemon or Mixed mode";
+   }
+
    private static void acceptCatalog(String var0) {
       try {
          LinkedHashMap var1 = new LinkedHashMap();
+         var others = new java.util.HashMap<String, String>();
          if (var0 != null && !var0.isBlank()) {
             for (String var5 : var0.split(";")) {
-               if (!var5.isBlank()) {
+               if (var5.startsWith("OTHER,")) {
+                  for (String entry : unb64(var5.substring(6)).split(",")) {
+                     int at = entry.lastIndexOf('=');
+                     if (at > 0) others.put(entry.substring(0, at), entry.substring(at + 1));
+                  }
+               } else if (!var5.isBlank()) {
                   String[] var6 = var5.split(",", 13);
                   if (var6.length >= 13) {
                      int var7 = Integer.parseInt(var6[0]);
@@ -189,6 +204,7 @@ public final class BannerEditorHooks {
          synchronized (catalog) {
             catalog.clear();
             catalog.putAll(var1);
+            otherMode = others;
             catalogSyncAtMs = System.currentTimeMillis();
          }
 
@@ -525,7 +541,11 @@ public final class BannerEditorHooks {
                      }
                      for (int button = 0; button < 7; button++) {
                         if (!layout.action(button).contains(var0, var2)) continue;
-                        String id = var8.id;
+                        String id = var8.id, needs = neededMode(var8);
+                        if ((button == 1 || button == 2) && !needs.isEmpty()) {
+                           localNotice(false, needs + " to run");
+                           return true;
+                        }
                         switch (button) {
                            case 0 -> {
                               mode = "BUILDER_LOADING";
@@ -720,6 +740,7 @@ public final class BannerEditorHooks {
       }
       var registries = net.minecraft.client.Minecraft.getInstance().level.registryAccess();
       for (DraftEntry entry : draftItems) {
+         if (!com.cobbleserverutils.client.WishClient27.companionMode() && entry.companion()) continue;
          String name = BannerItemStacks.encoded(entry.id) ? "A custom item" : entry.id, problem = "";
          try {
             var stack = BannerItemStacks.parse(entry.id, registries);
@@ -1544,6 +1565,8 @@ public final class BannerEditorHooks {
                try {
                   init(var0);
                   NeonSkin.beginSliders();
+                  // Another gacha mode starts and stops banners, whoever chose it.
+                  if (!catalogKinds.equals(kindsInUse())) requestCatalog();
                   List var3 = banners();
                   if (!var3.isEmpty()) {
                      applyPendingSelection(var3);
@@ -1682,7 +1705,7 @@ public final class BannerEditorHooks {
       for (int i = 0; i < layout.perPage() && page * layout.perPage() + i < banners.size(); i++) {
          BannerEditorHooks.ViewBanner entry = banners.get(page * layout.perPage() + i);
          var row = layout.row(i);
-         String state = entry.active() ? "LIVE" : entry.scheduled ? "IN " + shortDelay(entry.startsInNow()) : "INACTIVE";
+         String state = !neededMode(entry).isEmpty() ? "OTHER MODE" : entry.active() ? "LIVE" : entry.scheduled ? "IN " + shortDelay(entry.startsInNow()) : "INACTIVE";
          NeonSkin.entry(g, row.x(), row.y(), row.w(), row.h(), entry.name, state, tone(entry), entry.index == selectedIndex, row.contains(mx, my));
       }
       if (banners.isEmpty()) {
@@ -1698,7 +1721,7 @@ public final class BannerEditorHooks {
       NeonSkin.panel(g, layout.right(), top, layout.rightWidth(), layout.bottom() - top);
       NeonSkin.heading(g, "Selected banner", left, top + 13);
       NeonSkin.Tone tone = tone(banner);
-      String status = banner.active() ? "LIVE" : banner.scheduled ? "STARTS IN " + longDelay(banner.startsInNow()) : "INACTIVE";
+      String needs = neededMode(banner), status = !needs.isEmpty() ? "DISABLED" : banner.active() ? "LIVE" : banner.scheduled ? "STARTS IN " + longDelay(banner.startsInNow()) : "INACTIVE";
       NeonSkin.heading(g, status, left + inner - NeonSkin.headingWidth(status), top + 13, tone.color);
 
       // The free height goes to the artwork first, then to the reward cards.
@@ -1712,7 +1735,7 @@ public final class BannerEditorHooks {
       float size = Math.min(2.1f, (inner - 40) / (float)Math.max(1, NeonSkin.headingWidth(banner.name)));
       NeonSkin.bigHeading(g, banner.name, left + 18, middle - 12, size);
       int featured = featuredSummary != null && banner.id.equals(featuredBanner) && !rewardPreview ? featuredSummary.size() : 0;
-      String timing = banner.active() ? (banner.permanent ? "Always available" : banner.remainingNow() > 0L ? longDelay(banner.remainingNow()) + " remaining" : "Live now") : banner.scheduled ? "Starts in " + longDelay(banner.startsInNow()) : "Not running";
+      String timing = !needs.isEmpty() ? needs : banner.active() ? (banner.permanent ? "Always available" : banner.remainingNow() > 0L ? longDelay(banner.remainingNow()) + " remaining" : "Live now") : banner.scheduled ? "Starts in " + longDelay(banner.startsInNow()) : "Not running";
       g.drawString(font, (featured == 0 ? "" : featured + (featured == 1 ? " featured reward / " : " featured rewards / ")) + timing, left + 18, middle + 17, NeonSkin.BODY, true);
 
       int featuredTop = heroTop + hero + 12;
@@ -1733,7 +1756,7 @@ public final class BannerEditorHooks {
    }
 
    private static NeonSkin.Tone tone(BannerEditorHooks.ViewBanner banner) {
-      return banner.active() ? NeonSkin.Tone.MINT : banner.scheduled ? NeonSkin.Tone.GOLD : banner.permanent ? NeonSkin.Tone.VIOLET : NeonSkin.Tone.ICE;
+      return !neededMode(banner).isEmpty() ? NeonSkin.Tone.RED : banner.active() ? NeonSkin.Tone.MINT : banner.scheduled ? NeonSkin.Tone.GOLD : banner.permanent ? NeonSkin.Tone.VIOLET : NeonSkin.Tone.ICE;
    }
 
    private static void pageButton(net.minecraft.client.gui.GuiGraphics g, BannerToolbar26.Rect box, String label, boolean enabled, int mx, int my) {
@@ -1957,7 +1980,7 @@ public final class BannerEditorHooks {
          boolean companionMode = com.cobbleserverutils.client.WishClient27.companionMode();
          if ((!pokemonMode && builderTab.equals("POKEMON")) || (!companionMode && builderTab.equals("ENTITY"))) builderTab = initialRewardTab();
          var tabs = rewardTabs();
-         int companions = companionMode ? (int) draftItems.stream().filter(DraftEntry::companion).count() : 0;
+         int companions = (int) draftItems.stream().filter(DraftEntry::companion).count();
          for (int i = 0; i < tabs.size(); i++) {
             String tab = tabs.get(i);
             String label = switch (tab) {
@@ -2431,7 +2454,13 @@ public final class BannerEditorHooks {
       button(var0, var5 + var3 / 2 + 24, var6 + var4 - 38, 36, 22, ">", searchPage + 1 < var10 ? -14077369 : -15065045, -1);
    }
 
+   /** The kinds of character in use when the list was last asked for. */
+   private static String catalogKinds = "";
+
+   private static String kindsInUse() { return (WishClient27.pokemonMode() ? "P" : "") + (WishClient27.companionMode() ? "E" : ""); }
+
    private static void requestCatalog() {
+      catalogKinds = kindsInUse();
       sendActionRaw("CATALOG", false);
    }
 
@@ -2596,6 +2625,15 @@ public final class BannerEditorHooks {
          } else {
             return var6 > 0L ? var6 + "h " + var8 + "m" : Math.max(1L, var8) + "m";
          }
+      }
+   }
+
+   /** The banners this player knows about, for lists in other editors. */
+   public static List<String> bannerIds() {
+      try {
+         return banners().stream().map(banner -> banner.id).sorted().toList();
+      } catch (Exception unknown) {
+         return List.of();
       }
    }
 
@@ -2779,8 +2817,6 @@ public final class BannerEditorHooks {
          peGetStack = var3.getDeclaredMethod("getStack");
          peGetStack.setAccessible(true);
          drawBannerTexture = find(var1, "drawBannerTexture", 6);
-         drawPixelText = find(var1, "drawPixelText", 5);
-         drawPixelTextCentered = find(var1, "drawPixelTextCentered", 5);
          drawItem = find(var1, "drawItem", 4);
 
          try {
@@ -3000,7 +3036,7 @@ public final class BannerEditorHooks {
 
    private static List<DraftEntry> visibleRewards() {
       if (builderTab.equals("POKEMON")) return draftPokemon;
-      if (!com.cobbleserverutils.client.WishClient27.companionMode()) return draftItems;
+      // Companions stay in the draft outside their modes, so that saving keeps them, but are not listed.
       return draftItems.stream().filter(row -> row.companion() == builderTab.equals("ENTITY")).toList();
    }
 

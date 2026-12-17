@@ -10,9 +10,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** Server administration hub: an even 4 x 2 grid of tool tiles, each fully clickable. */
+/** Server administration hub: an even 5 x 2 grid of tool tiles, each fully clickable. */
 public final class AdminHubScreen extends AdminScreenBase {
-    private static final int TILE_W = 218, TILE_H = 184, GAP = 12, LEFT = 26, TOP = 78;
+    private static final int COLUMNS = 5, TILE_W = 172, TILE_H = 184, GAP = 12, LEFT = 26, TOP = 78;
     /** Icons live at textures/gui/admin_hub/<key>.png; a missing one leaves its slot empty instead of drawing a missing texture. */
     private static final Map<String, Boolean> ICON_PRESENT = new HashMap<>();
 
@@ -26,6 +26,11 @@ public final class AdminHubScreen extends AdminScreenBase {
 
     @Override protected void layout() {
         Tool[] tools = {
+            new Tool("banner_editor", "Banners", "Banner editor", "Make banners and change their rewards, rates and look.", NeonSkin.Tone.VIOLET, () -> {
+                onClose();
+                com.cobbleserverutils.banner.BannerEditorHooks.acceptControl("@CBEDITOR|OPEN");
+            }),
+            new Tool("default_banners", "Banners", "Default banners", "Choose which of the mod's own banner sets this server uses.", NeonSkin.Tone.MINT, BannerSetsScreen::open),
             new Tool("banner_schedule", "Banners", "Banner schedule", "Arrange banners on a timeline and save rotation presets.", NeonSkin.Tone.GOLD, ScheduleScreen::open),
             new Tool("server_events", "Events", "Server events", "Apply temporary settings for an event, then restore them after.", NeonSkin.Tone.ICE, EventScreen::open),
             new Tool("test_banner_odds", "Testing", "Test banner odds", "Simulate pulls on saved banners. No wishes or rewards are used.", NeonSkin.Tone.VIOLET, SimulationScreen::open),
@@ -37,7 +42,7 @@ public final class AdminHubScreen extends AdminScreenBase {
         };
         for (int i = 0; i < tools.length; i++) {
             Tool tool = tools[i];
-            int x = LEFT + (i % 4) * (TILE_W + GAP), y = TOP + (i / 4) * (TILE_H + GAP);
+            int x = LEFT + (i % COLUMNS) * (TILE_W + GAP), y = TOP + (i / COLUMNS) * (TILE_H + GAP);
             addRenderableWidget(new Button(x, y, TILE_W, TILE_H, Component.literal(tool.name()), b -> { if (!waiting) tool.open().run(); }, s -> s.get()) {
                 @Override protected void renderWidget(GuiGraphics g, int mx, int my, float dt) { tile(g, tool, getX(), getY(), isHovered()); }
             });
@@ -64,8 +69,17 @@ public final class AdminHubScreen extends AdminScreenBase {
             com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         } else {
             // An item stands in until the tool has its own sprite.
-            var item = tool.key().equals("activity_log") ? net.minecraft.world.item.Items.WRITABLE_BOOK : net.minecraft.world.item.Items.COMPARATOR;
-            g.renderItem(new net.minecraft.world.item.ItemStack(item), x + 27, y + 42);
+            var item = switch (tool.key()) {
+                case "banner_editor" -> net.minecraft.world.item.Items.PAINTING;
+                case "default_banners" -> net.minecraft.world.item.Items.BOOKSHELF;
+                case "activity_log" -> net.minecraft.world.item.Items.WRITABLE_BOOK;
+                default -> net.minecraft.world.item.Items.COMPARATOR;
+            };
+            g.pose().pushPose();
+            g.pose().translate(x + 21, y + 36, 0);
+            g.pose().scale(1.75f, 1.75f, 1);
+            g.renderItem(new net.minecraft.world.item.ItemStack(item), 0, 0);
+            g.pose().popPose();
         }
 
         NeonSkin.bigHeading(g, tool.name(), x + 62, y + 43, Math.min(1.4f, (TILE_W - 74) / (float) Math.max(1, NeonSkin.headingWidth(tool.name()))));

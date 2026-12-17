@@ -66,7 +66,7 @@ public final class GachaProfileScreen extends AdminScreenBase {
         profile = view;
         message = view.message;
         waiting = false;
-        if ("Gacha mode saved.".equals(message)) {
+        if (message != null && message.startsWith("Gacha mode saved.")) {
             selectCurrent();
             if (firstSetup) {
                 onClose();
@@ -89,19 +89,6 @@ public final class GachaProfileScreen extends AdminScreenBase {
     /** Where the detected list starts, under one or two rows of logos. */
     private int detectedTop() { return TOP + 130 + (supported().size() + PER_ROW - 1) / PER_ROW * STEP; }
     private int chipRows() { return (TOP + HEIGHT - 8 - detectedTop() - 26) / 26; }
-
-    private void logo(GuiGraphics graphics, String id, String name, int x, int y, int size) {
-        var texture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cobblegacha_astral", "textures/mods/" + id + ".png");
-        // Evo Waifu Companions brings its own logo along.
-        if (id.equals(com.cobbleserverutils.mode.CompanionRewards.EVO)) texture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id, "textures/item/evowaifu_logo.png");
-        if (minecraft.getResourceManager().getResource(texture).isPresent()) {
-            NeonSkin.picture(graphics, texture, x, y, size);
-            return;
-        }
-        NeonSkin.well(graphics, x, y, size, size, "idle");
-        String letter = name.isEmpty() ? "?" : name.substring(0, 1);
-        graphics.drawString(font, letter, x + (size - font.width(letter)) / 2 + 1, y + (size - 7) / 2, NeonSkin.BODY, false);
-    }
 
     private void helpForMods() {
         if (selected.id.equals("ITEM")) return;
@@ -127,7 +114,7 @@ public final class GachaProfileScreen extends AdminScreenBase {
         for (int i = 0; i < supported.size(); i++) {
             var mod = supported.get(i);
             int x = LEFT + 26 + i % PER_ROW * STEP, y = TOP + 124 + i / PER_ROW * STEP;
-            logo(graphics, mod.id(), mod.name(), x, y, ICON);
+            BannerSetsScreen.logo(graphics, mod.id(), mod.name(), x, y, ICON);
             if (!installed(mod.id())) graphics.fill(x, y, x + ICON, y + ICON, 0xb00a162b);
         }
         int top = detectedTop(), places = chipRows() * 3;
@@ -143,7 +130,7 @@ public final class GachaProfileScreen extends AdminScreenBase {
                 continue;
             }
             var mod = detected.get(i);
-            logo(graphics, mod.id, mod.name, x + 6, y + 3, 17);
+            BannerSetsScreen.logo(graphics, mod.id, mod.name, x + 6, y + 3, 17);
             graphics.drawString(font, NeonSkin.fit(font, mod.name, CHIP_W - 36), x + 28, y + 8, NeonSkin.BODY, false);
         }
     }
@@ -162,6 +149,7 @@ public final class GachaProfileScreen extends AdminScreenBase {
                     });
             control.active = available;
         }
+        if (!firstSetup) button(42, 482, 160, "Default banners", "Choose which of the mod's own banner sets this server uses.", BannerSetsScreen::open);
         button(649, 482, 123, firstSetup ? "Set up later" : "Back", this::onClose);
         button(786, 482, 132, firstSetup ? "Save and start" : "Save mode", () -> {
             var request = new MachineWire.Request();

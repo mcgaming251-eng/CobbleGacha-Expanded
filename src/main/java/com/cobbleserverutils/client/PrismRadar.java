@@ -59,6 +59,20 @@ final class PrismRadar {
         draw(g, pixels, value, NAME, a, still, (i, grown) -> value[i] < 0 ? "-" : String.valueOf(Math.round(value[i] * grown)));
     }
 
+    /** A species' own stats in the order of the bars' list of IVs, of which none goes over 255. Its best one sparkles. */
+    static void base(GuiGraphics g, float pixels, int[] stats, double a, boolean still) {
+        double[] value = new double[6];
+        for (int i = 0; i < 6; i++) value[i] = 31 * Math.clamp(stats[IV[i]], 0, 255) / 255d;
+        draw(g, pixels, value, NAME, a, still, (i, grown) -> String.valueOf(Math.round(stats[IV[i]] * grown)));
+    }
+
+    /** The panel without a chart. */
+    static void plain(GuiGraphics g, float pixels) {
+        PrismPen.begin(g, pixels, false);
+        panel();
+        PrismPen.end();
+    }
+
     /** What to print for a stat, of which the given part has been counted up. */
     private interface Number { String at(int stat, double grown); }
 
@@ -110,7 +124,7 @@ final class PrismRadar {
     private static void chart(double[] value, double[] grown, double a, boolean still) {
         double[][] at = new double[6][];
         for (int i = 0; i < 6; i++) at[i] = spoke(i, 23.5 * value[i] / 31 * grown[i]);
-        double sweep = 40 + 66 * (a * .42 % 1);
+        double sweep = 40 + 66 * (a * .42 % 1), best = Math.max(1, Arrays.stream(value).max().orElse(31));
         for (int i = 0; i < 6; i++) {
             double[] p = at[i], q = at[(i + 1) % 6];
             int from = PrismPen.fade(COLOR[i], .5), to = PrismPen.fade(COLOR[(i + 1) % 6], .5);
@@ -130,7 +144,7 @@ final class PrismRadar {
             PrismPen.glow(x, y, 3.4, 3.4, PrismPen.fade(COLOR[i], .6 * grown[i]));
             PrismPen.dot(x, y, 1.3, PrismPen.fade(COLOR[i], grown[i]));
             PrismPen.dot(x, y, .75, PrismPen.fade(0xffffffff, grown[i]));
-            if (value[i] < 31) continue;
+            if (value[i] < best) continue;
             double s = 2.5 + (still ? 0 : Math.sin(a * 4 + i));
             PrismPen.glint(x, y, s * .85, s, PrismPen.fade(0xffffffff, grown[i]));
         }

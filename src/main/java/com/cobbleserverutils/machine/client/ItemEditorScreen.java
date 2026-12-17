@@ -34,6 +34,9 @@ public final class ItemEditorScreen extends AdminScreenBase {
         final String label;
         final NeonSkin.Tone tone;
         Tab(String label, NeonSkin.Tone tone) { this.label = label; this.tone = tone; }
+        /** Whether the server's gacha mode uses it. */
+        boolean offered() { return this == PRISM ? com.cobbleserverutils.client.WishClient27.pokemonMode() : com.cobbleserverutils.client.WishClient27.companionMode(); }
+        static Tab first() { return PRISM.offered() ? PRISM : STARS; }
         Item item() { return this == PRISM ? Economy67.IV_PRISM : this == STARS ? StarItem.fragment : net.minecraft.world.item.Items.TOTEM_OF_UNDYING; }
     }
     private record Label(int x, int y, int width, String name, String about) {}
@@ -51,6 +54,8 @@ public final class ItemEditorScreen extends AdminScreenBase {
     private ItemEditorScreen(Screen parent) { super("Item editor", parent); }
 
     public static void open() {
+        if (!tab.offered()) tab = Tab.first();
+        if (!tab.offered()) return;
         var client = Minecraft.getInstance();
         var screen = new ItemEditorScreen(client.screen);
         client.setScreen(screen);
@@ -149,8 +154,10 @@ public final class ItemEditorScreen extends AdminScreenBase {
     @Override protected void layout() {
         labels.clear();
         boxes.clear();
+        int place = 0;
         for (Tab each : Tab.values()) {
-            var button = addRenderableWidget(new Button(26 + each.ordinal() * 200, 72, 190, 32, Component.literal(each.label), b -> {
+            if (!each.offered()) continue;
+            var button = addRenderableWidget(new Button(26 + place++ * 200, 72, 190, 32, Component.literal(each.label), b -> {
                 if (waiting || tab == each) return;
                 tab = each;
                 message = "";

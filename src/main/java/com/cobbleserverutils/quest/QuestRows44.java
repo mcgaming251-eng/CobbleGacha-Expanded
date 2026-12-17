@@ -1,6 +1,5 @@
 package com.cobbleserverutils.quest;
 import com.cobbleserverutils.client.CelestialKit;
-import com.cobbleserverutils.client.EditorSkin43;
 import com.cobbleserverutils.client.NeonSkin;
 import com.cobbleserverutils.economy.CurrencyTextures18;
 import net.minecraft.*;
@@ -20,23 +19,6 @@ public final class QuestRows44 {
     }catch(Exception e){throw new IllegalStateException(e);}}
     private static net.minecraft.client.gui.Font font(){return net.minecraft.client.Minecraft.getInstance().font;}
     private static void text(net.minecraft.client.gui.GuiGraphics g,String value,int x,int y,int width,int color){g.drawString(font(),font().plainSubstrByWidth(value,Math.max(1,width)),x,y,color);}
-    public static void row(net.minecraft.client.gui.GuiGraphics g,QuestView67.Quest q,int x,int y,int w,int h,int accent,int mx,int my){
-        if(q==null)return;
-        QuestSkin36.rowPanel(g,x,y,w,h,q.claimed?0xff536578:accent);
-        g.fillGradient(x+2,y+2,x+w-132,y+h-2,(accent&0xffffff)|0x28000000,0x00102030);
-        QuestIcons12.draw(g,QuestCatalog12.icon(q.type),x+10,y+11,1);
-        text(g,q.title,x+32,y+7,w-340,0xffedf4ff);
-        text(g,q.description,x+32,y+18,w-340,0xffa7bad1);
-        call("drawQuestRewards",g,q,x+w-154,y+7,mx,my);
-        int barW=w-170,barY=y+h-20;
-        int filled=(int)(barW*Math.max(0,Math.min(1,q.progress/(double)Math.max(1,q.target))));
-        g.fill(x+32,barY,x+32+barW,barY+3,0xff26374b);
-        if(filled>0)g.fill(x+32,barY,x+32+filled,barY+3,accent);
-        String count=q.progress+" / "+q.target;
-        text(g,count,x+32+barW-font().width(count),y+h-11,barW,0xffb7ccdc);
-        String label=q.claimed?"CLAIMED":q.complete?"CLAIM REWARD":String.valueOf(call("resetText",q.resetsAtEpochMs));
-        EditorSkin43.widget(g,x+w-118,y+12,106,24,label,accent,q.complete&&!q.claimed,mx>=x+w-118&&mx<x+w-12&&my>=y+12&&my<y+36);
-    }
     /** A reward in the celestial frame: the icon above and the amount below it. */
     public static void celestialSlot(net.minecraft.client.gui.GuiGraphics g,Object slot,int x,int y,int size){
         int kind=(Integer)field(slot,"kind"),amount=(Integer)field(slot,"amount");
@@ -49,15 +31,6 @@ public final class QuestRows44 {
         if(kind>=0&&kind<=3&&!(kind==1&&field(slot,"stack") instanceof net.minecraft.world.item.ItemStack))CurrencyTextures18.draw(g,kind,x,y,size);
         else if(field(slot,"stack") instanceof net.minecraft.world.item.ItemStack stack){var pose=g.pose();pose.pushPose();try{pose.translate(x,y,0);pose.scale(size/16f,size/16f,1);g.renderItem(stack,0,0);g.flush();}finally{pose.popPose();}}
         else QuestIcons12.draw(g,kind==5?"COLLECTION":"ADVENTURE",x+(size-16)/2,y+(size-16)/2,1);
-    }
-    public static void slot(net.minecraft.client.gui.GuiGraphics g,Object slot,int x,int y,int size){
-        int kind=(Integer)field(slot,"kind"),amount=(Integer)field(slot,"amount");
-        int accent=switch(kind){case 0->0xff88bbff;case 1->0xffffd877;case 2->0xff8ce7e1;case 3->0xffd8a9ff;default->0xffa8d5cc;};
-        if(NeonSkin.on())NeonSkin.well(g,x,y,size,size,"idle");else{g.fill(x,y,x+size,y+size,0xff668596);g.fill(x+1,y+1,x+size-1,y+size-1,0xff102030);g.fill(x+2,y+2,x+size-2,y+3,accent);}
-        icon(g,slot,kind,x+4,y+3,size-8);
-        String value=String.valueOf(call("compactAmount",amount));int width=Math.min(size-2,font().width(value)+2);
-        g.fill(x+size-width-1,y+size-10,x+size-1,y+size-1,0xdc091522);
-        text(g,value,x+size-2-font().width(value),y+size-9,size-2,0xffedf4ff);
     }
     public static void tooltip(net.minecraft.client.gui.GuiGraphics g,Object hover,int mx,int my,int width,int height){
         if(hover==null||mx<0||my<0)return;Object slot=field(hover,"slot");if(slot==null)return;

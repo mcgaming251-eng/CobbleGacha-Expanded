@@ -100,7 +100,7 @@ public final class CompanionRewards {
     /** Evo Waifu Companions, which exists for NeoForge only. */
     public static final String EVO = "evowaifucompanion";
     /** The companion mods whose entities get stars, custom armour looks and banner rewards. */
-    public static final java.util.Set<String> PROVIDERS = java.util.Set.of("gachawaifus", "touhou_little_maid", "waifucraft", EVO);
+    public static final java.util.Set<String> PROVIDERS = ModeRules.PROVIDERS;
 
     private CompanionRewards() {}
 
@@ -145,7 +145,8 @@ public final class CompanionRewards {
     }
 
     public static List<String> filterItemSearch(List<String> ids, String source) {
-        if (!"items_only".equalsIgnoreCase(source) || !GachaProfiles.usesCompanions()) return ids;
+        // Where companions are not part of the gacha, no item list offers them.
+        if (!"items_only".equalsIgnoreCase(source) && GachaProfiles.usesCompanions()) return ids;
         var companions = GachaProfiles.companionRewards().stream().map(ResourceLocation::toString).collect(java.util.stream.Collectors.toSet());
         return ids.stream().filter(id -> !companions.contains(id)).toList();
     }

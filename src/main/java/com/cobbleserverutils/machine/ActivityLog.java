@@ -81,6 +81,7 @@ public final class ActivityLog {
         var out = new StringJoiner(", ");
         String[] names = {"Common", "Rare", "Epic", "Ultra", "Legendary"};
         for (var r : sorted) out.add(r.getDescription() + " [" + names[r.getTier().ordinal()] + "]");
+        com.cobbleserverutils.quest.QuestGoals.pulled(player, results, banner);
         add(player.server, "PULL", name(player), "Wish x" + results.size() + " on " + banner, out.toString(), sorted.getFirst().getTier().ordinal());
     }
 

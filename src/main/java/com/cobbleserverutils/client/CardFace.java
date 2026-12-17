@@ -91,8 +91,15 @@ final class CardFace {
         ResonanceArt.end();
     }
 
+    /** Deleting a picture makes the game draw to the bare window, which in the middle of a frame loses the rest of that frame. */
+    static void release(TextureTarget picture) {
+        int bound = GlStateManager.getBoundFramebuffer();
+        picture.destroyBuffers();
+        GlStateManager._glBindFramebuffer(0x8D40, bound);
+    }
+
     void close() {
-        if (target != null) target.destroyBuffers();
+        if (target != null) release(target);
         target = null;
         painted = false;
     }

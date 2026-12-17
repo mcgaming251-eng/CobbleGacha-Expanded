@@ -41,12 +41,54 @@ final class PrismCard {
     private final int[] types;
     private static boolean warned;
 
+    /**
+     * What a card of the gallery says where a won card has its number, its rarity and the IVs. stats are a species' own
+     * six, or null, which leaves the chart to a companion or to the name of the landscape and the finish.
+     */
+    record Print(String serial, String label, int[] stats, String scene, String finish) {}
+    private final Print print;
+
+    /** A card of the gallery: a Pokemon when there is a stack of one, and an empty design otherwise. */
+    PrismCard(String name, String design, int[] types, Object pokemon, Print print) {
+        rarity = 0;
+        description = name;
+        parsed = new PokemonCardSupport.Parsed(name, name, null, pokemon != null, pokemon, null, 1);
+        companion = ItemStack.EMPTY;
+        this.name = name.toUpperCase(Locale.ROOT);
+        this.design = design;
+        this.types = types;
+        this.print = print;
+        number = PrismArt.fronts().indexOf(design);
+        level = "";
+        shiny = false;
+        category = "pokemon";
+    }
+
+    /** A card of the gallery with the companion that an item summons. */
+    PrismCard(ItemStack companion, String design, Print print) {
+        rarity = Math.max(0, Arrays.asList(COMPANION).indexOf(design));
+        description = name = companionName(companion);
+        parsed = new PokemonCardSupport.Parsed(name, name, null, false, null, companion, 1);
+        this.companion = RewardModelPreview.entity(companion) == null ? ItemStack.EMPTY : companion;
+        this.design = design;
+        types = new int[0];
+        this.print = print;
+        number = PrismArt.fronts().indexOf(design);
+        level = "";
+        shiny = false;
+        category = "waifu";
+    }
+
+    /** The design of a companion that has no rarity, always the same one for her. */
+    static String companionDesign(String id) { return COMPANION[Math.floorMod(id.hashCode(), COMPANION.length)]; }
+
     PrismCard(int rarity, String description) { this(rarity, description, ItemStack.EMPTY); }
 
     /** offered is the banner's own item, which knows how a companion was set up; empty when there is none. */
     PrismCard(int rarity, String description, ItemStack offered) {
         this.rarity = Math.clamp(rarity, 0, 4);
         this.description = description;
+        print = null;
         parsed = PokemonCardSupport.parse(description);
         types = parsed.pokemon() ? types(parsed) : new int[0];
         ItemStack item = parsed.pokemon() ? ItemStack.EMPTY : offered.isEmpty() ? item(parsed) : offered;
@@ -108,6 +150,9 @@ final class PrismCard {
     List<String> pictures() {
         return design == null ? List.of(back()) : List.of(back(), "front/" + design + "_a.jpg", "front/" + design + "_b.jpg", "front/" + design + "_s.jpg");
     }
+
+    /** The pictures of the front alone. */
+    List<String> fronts() { return List.of("front/" + design + "_a.jpg", "front/" + design + "_b.jpg", "front/" + design + "_s.jpg"); }
 
     private static void picture(GuiGraphics g, String name, double x, double y, double w, double h, double strength) {
         int id = PrismArt.get(name);
@@ -210,10 +255,10 @@ final class PrismCard {
         PrismPen.end();
 
         picture(g, "front/" + design + "_s.jpg", 14, 35, 140, 100, 1);
-        model(g, pixels, index, foil);
+        if (parsed.pokemon() || !companion.isEmpty()) model(g, pixels, index, foil);
         if (shiny) shiny(g, pixels, foil);
 
-        print(g, name, 11.6, 26.6, 12.2 * Math.min(1, (companion.isEmpty() ? 105 : 142) / PrismType.width(name, 12.2, -.24)), -.24, -.075, false);
+        print(g, name, 11.6, 26.6, 12.2 * Math.min(1, (!companion.isEmpty() ? 142 : print == null ? 105 : types.length == 2 ? 112 : 125) / PrismType.width(name, 12.2, -.24)), -.24, -.075, false);
         if (!level.isEmpty()) print(g, "LV. " + level, 115, 13.2, 7.5, .12, -.075, true);
         PrismPen.begin(g, pixels, false);
         for (int j = 0; j < types.length; j++) {
@@ -230,12 +275,18 @@ final class PrismCard {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(12, 148, 0);
-        if (companion.isEmpty()) PrismRadar.draw(g, pixels, parsed.ivs(), still ? 4 : a, still);
+        if (print != null && print.stats != null) PrismRadar.base(g, pixels, print.stats, still ? 4 : a, still);
+        else if (print != null && companion.isEmpty()) {
+            PrismRadar.plain(g, pixels);
+            PrismType.draw(g, print.scene, 72 - PrismType.width(print.scene, 9, 0) / 2, 27, 9, 0, 0, 1, 0xfffff0c8, 0xfffff0c8);
+            PrismType.draw(g, print.finish, 72 - PrismType.width(print.finish, 6.6, 0) / 2, 41, 6.6, 0, 0, 1, 0xffa7c2e8, 0xffa7c2e8);
+        } else if (companion.isEmpty()) PrismRadar.draw(g, pixels, parsed.ivs(), still ? 4 : a, still);
         else if (RewardModelPreview.entity(companion) instanceof LivingEntity entity) PrismRadar.draw(g, pixels, entity, still ? 4 : a, still);
         pose.popPose();
         seal(g, pixels, foil * .9 + m);
-        print(g, companion.isEmpty() ? String.format(Locale.ROOT, "%03d / %03d", number + 1, PrismArt.fronts().size()) : "x " + parsed.itemCount(), 36, 226.9, 6.4, .22, 0, false);
-        print(g, PackClient46.rarity(rarity), 143, 227.1, 6.9, .64, -.11, true);
+        print(g, print != null ? print.serial : companion.isEmpty() ? String.format(Locale.ROOT, "%03d / %03d", number + 1, PrismArt.fronts().size()) : "x " + parsed.itemCount(), 36, 226.9, 6.4, .22, 0, false);
+        String label = print == null ? PackClient46.rarity(rarity) : print.label;
+        print(g, label, 143, 227.1, 6.9 * Math.min(1, 66 / PrismType.width(label, 6.9, .64)), .64, -.11, true);
     }
 
     private static void print(GuiGraphics g, String text, double x, double y, double size, double spacing, double slant, boolean right) {
@@ -244,7 +295,7 @@ final class PrismCard {
         PrismType.draw(g, text, x, y, size, spacing, slant, 1, INK);
     }
 
-    private static void icon(GuiGraphics g, int type, double x, double y, double size) {
+    static void icon(GuiGraphics g, int type, double x, double y, double size) {
         g.flush();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

@@ -280,14 +280,16 @@ final class ResonancePages {
             u.companionRewards = false;
             u.poolPage = 0;
         }));
+        // Only the kinds this banner really gives get a tab.
+        if (groups.stream().anyMatch(group -> !group.entries.isEmpty())) groups.removeIf(group -> group.entries.isEmpty());
         return groups;
     }
 
     private static Group chosen(WishHud30.Ui u, List<Group> groups) {
-        if (WishClient27.pokemonMode() && u.pokemonRewards) return groups.getFirst();
-        boolean entities = WishClient27.mixedMode() ? Boolean.TRUE.equals(u.companionRewards)
-                : WishClient27.companionMode() && (u.companionRewards == null ? !groups.getFirst().entries.isEmpty() : u.companionRewards);
-        return entities ? groups.get(groups.size() - 2) : groups.getLast();
+        boolean pokemon = WishClient27.pokemonMode() && u.pokemonRewards;
+        boolean entities = WishClient27.companionMode() && (u.companionRewards == null ? !WishClient27.mixedMode() : u.companionRewards);
+        String view = pokemon ? "POKEMON" : entities ? "ENTITY" : "ITEMS";
+        return groups.stream().filter(group -> group.view.equals(view)).findFirst().orElse(groups.getFirst());
     }
 
     static float rewardTabs(WishHud30.Ui u, int banner, float right) {
