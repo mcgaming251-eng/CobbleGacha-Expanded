@@ -1,10 +1,44 @@
-# CobbleGacha Expanded
+![Gacha Time! • Minecraft 1.21.1 • Fabric and NeoForge](docs/gacha-time/cover.jpg)
 
-A gacha mod for Minecraft 1.21.1 on **NeoForge** and **Fabric**. Players collect wishes, spend them on banners and win items, Pokémon or companions. Server owners can change almost everything in game, without editing files.
+**Which banner are you saving for?** Finish quests, collect wishes and watch for your favourite Pokémon to take the spotlight. Check the odds and your pity counter before you spend a wish.
 
-**Status: 5.0.0 alpha.** It is being tested on both loaders. Back up your world before you install or update it.
+**Playing CobbleGacha Expanded 4.3?** You’ll need Cobblemon for that release. The GIFs below preview **Gacha Time! 1.0**, including the new option to play with items alone.
+
+## Watch the crystal change colour
+
+Follow a meteor through the clouds, watch the Astral Loom shatter or tear open a five-card pack. The pack saves its best card for last.
+
+![A wish becomes a meteor, a crystal shatters and a card pack opens](docs/gacha-time/wishes.gif)
+
+## Fill the gaps in your collection
+
+Find a new Pokémon on a banner and its card joins your gallery. Inspect its IVs, browse 171 type designs and earn wishes as you complete regional goals.
+
+![Eevee turns over in a five-card pack and opens for a closer look](docs/gacha-time/cards.gif)
+
+## Give a favourite companion another star
+
+With a supported companion mod, duplicate pulls become Star Fragments. Light all six stars to unlock bonuses for that companion.
+
+![Six stars light up around a companion as her bonuses grow](docs/gacha-time/stars.gif)
+
+## Build an arcade with friends
+
+Pick from 20 gacha and claw machines. Stock a cabinet with your own prizes, then invite friends to try their luck.
+
+![Five themed machines in a Minecraft arcade](docs/gacha-time/arcade.gif)
+
+## Make the next event yours
+
+Choose featured rewards, set their rates and schedule the next banner from inside Minecraft. Play with items, Pokémon, companions or a mix of all three.
+
+![Selecting featured rewards and scheduling banners in the editor](docs/gacha-time/editor.gif)
+
+[Modrinth](https://modrinth.com/mod/gacha-time) · [Installation](#install) · [Commands](#commands) · [Server guides](#guides)
 
 ## Requirements
+
+These requirements apply to the **Gacha Time! 1.0 preview**. The development builds still use the earlier 5.0.0-alpha version numbers. Back up your world and configuration before testing.
 
 | | NeoForge | Fabric |
 | --- | --- | --- |
@@ -17,7 +51,7 @@ A gacha mod for Minecraft 1.21.1 on **NeoForge** and **Fabric**. Players collect
 ## Install
 
 1. Download the jar for your loader. The NeoForge and Fabric jars are not interchangeable.
-2. Put it in the `mods` folder together with the mods above. On a server, every player needs the same version too.
+2. Put it in the `mods` folder together with the required dependencies above. On a server, every player needs the same version too.
 3. Start the game and press **G**, or type `/gacha`.
 4. The first time, an operator picks what the gacha is about: **Items**, **Cobblemon**, **Waifu** or **Mixed**.
 
@@ -52,7 +86,7 @@ Banners, quests and cards follow the mode, and banners that do not fit it wait u
 
 ## Supported mods
 
-None of these are required.
+These integrations are optional in the preview. WaifuCraft and Evo Waifu Companions are NeoForge-only.
 
 - **Pokémon:** Cobblemon, Mega Showdown and many add-ons. See the [list of banner sets](BANNER-SETS.md).
 - **Companions:** Gacha Odyssey, WaifuCraft, Touhou Little Maid and Evo Waifu Companions.
@@ -118,6 +152,6 @@ To try changes, use `gradlew.bat runClient` and `gradlew.bat runServer`. They ke
 
 ## Credits and license
 
-CobbleGacha Expanded is a heavily changed fork of [CobblemonServerUtils](https://github.com/viniciusmorenorogato-crypto/CobblemonServerUtils) by **vinic**. It keeps the internal mod id `cobbleserverutils`, so existing worlds and settings keep working.
+Gacha Time! (formerly CobbleGacha Expanded) is a fork of [CobblemonServerUtils](https://github.com/viniciusmorenorogato-crypto/CobblemonServerUtils) by **vinic**. It keeps the internal mod id `cobbleserverutils`, which is also used in existing configuration paths.
 
 The code is released under the [MPL-2.0](LICENSE). The original parts stay under the MIT license. See [NOTICE.md](NOTICE.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for details. Pokémon, Minecraft and other names and characters belong to their owners, and this is not an official product of any of them.
